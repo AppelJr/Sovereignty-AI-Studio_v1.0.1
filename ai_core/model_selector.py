@@ -45,7 +45,8 @@ class ModelCategory(Enum):
     GPT42 = "GPT-4.2 Series"
     GPT55 = "GPT-5.5 Codex"
     CLAUDE = "Claude Models"
-    QWEN = "Qwen Models"
+    DEVASSIST420 = "DevAssist420 Local Model"
+    SOVEREIGNTY_AI = "Sovereignty AI Provider"
 
 
 # ---------------------------------------------------------------------------
@@ -57,8 +58,8 @@ class ModelCategory(Enum):
 
 CATEGORY_MODELS: Dict[ModelCategory, List[Tuple[str, str]]] = {
     ModelCategory.JUDGE: [
-        # This instance routes all selection logic — it's THE judge, not a peer.
-        ("judge-model-super-grok-heavy-4-3", "judge-grok-4-3"),
+        # Stable routing alias; the provider's live catalog resolves the actual model ID.
+        ("Sovereignty AI Judge", "sovereignty-ai-judge"),
     ],
     ModelCategory.CORE_GROK: [
         ("Grok-4.2-314B", "Grok-4.2-314B"),
@@ -139,9 +140,11 @@ CATEGORY_MODELS: Dict[ModelCategory, List[Tuple[str, str]]] = {
         ("claude-sonnet-4.5", "claude-sonnet-4-5-20250929"),
         ("claude-haiku-4.5", "claude-haiku-4-5-20251001"),
     ],
-    ModelCategory.QWEN: [
-        ("qwen-7b", "Qwen/Qwen-3.6-7B-Instruct"),
-        ("qwen-72b", "Qwen/Qwen-3.6-72B-Instruct"),
+    ModelCategory.DEVASSIST420: [
+        ("DevAssist420", "devassist420"),
+    ],
+    ModelCategory.SOVEREIGNTY_AI: [
+        ("Sovereignty AI", "sovereignty-ai"),
     ],
 }
 
@@ -198,8 +201,8 @@ def get_category_for_model(model: str) -> Optional[ModelCategory]:
 # Model factory judge just is the bouncer and model choosing brain
 # ---------------------------------------------------------------------------
 
-_SILICON_FLOW_MODELS = {"super-grok-heavy-4-3", "claude-Opus-4.7", "GPT-5.5Codex-max", "qwen-3.6"}
-_JUDGE_MODEL = "judge-model-super-grok-heavy-4-3"
+_SILICON_FLOW_MODELS = {"super-grok-heavy-4-3", "claude-Opus-4.7", "GPT-5.5Codex-max"}
+_JUDGE_MODEL = "sovereignty-ai-judge"
 
 
 def build_judge(model: Optional[str] = None, **kwargs: Any) -> Any:
@@ -238,15 +241,21 @@ def build_judge(model: Optional[str] = None, **kwargs: Any) -> Any:
                 f"Available: {available}"
             )
 
-    # Judge model — always SiliconFlowAPI
-    if model == _JUDGE_MODEL:
+    # DevAssist420 is a local model participant; never silently proxy it remotely.
+    if model_version == "devassist420":
+        from ai_core.providers.devassist420_model import DevAssist420ModelAdapter
+        return DevAssist420ModelAdapter(**kwargs)
+
+    # Sovereignty AI and its Judge alias use the self-hosted sovereign endpoint.
+    if model_version in {"sovereignty-ai", _JUDGE_MODEL}:
+        from ai_core.providers.sovereign_api import SovereignAPIProvider
+        return SovereignAPIProvider(**kwargs)
+
+    # Legacy configured wrapper families remain adapter-backed.
+    if model_version in _SILICON_FLOW_MODELS:
         return _silicon_flow(model_version, **kwargs)
 
-    # SiliconFlow models
-    if model in _SILICON_FLOW_MODELS:
-        return _silicon_flow(model_version, **kwargs)
-
-    # Default: OpenAI-compatible wrapper
+    # Default: configured sovereign API wrapper
     return _openai_wrapper(model_version, **kwargs)
 
 
