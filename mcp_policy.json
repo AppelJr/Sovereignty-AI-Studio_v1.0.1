@@ -9,7 +9,7 @@
     "require_attestation": true
   },
   "provider_policy": {
-    "allow": ["openai", "anthropic", "xai", "github_copilot", "qwen"],
+    "allow": ["sovereignty_ai", "openai", "anthropic", "xai", "github_copilot"],
     "deny": ["llama", "gemini", "firebase", "vertexai", "meta"],
     "unknown_provider": "DENY"
   },
