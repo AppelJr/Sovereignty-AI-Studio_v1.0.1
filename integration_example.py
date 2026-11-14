@@ -121,13 +121,13 @@ async def initialize_with_fixers():
 
     # Initialize model fixer
     model_fixer = ModelFixer()
-    model_fixer.register_fallback("claude", "gpt-4")
+    model_fixer.register_fallback("claude-opus", "devassist420")
 
     # Fix model selection
     try:
         model = model_fixer.fix_model_selection(
-            "claude-3-opus",
-            available_models=["gpt-4", "gpt-3.5-turbo"],
+            "claude-opus",
+            available_models=["devassist420", "sovereignty-ai"],
         )
         log.info("Selected model: %s", model)
     except AIModelError as e:
