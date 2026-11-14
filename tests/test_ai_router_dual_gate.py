@@ -52,7 +52,10 @@ class ModelBackend:
 class Provider:
     def __init__(self, result=None, error=None, name="xai"):
         self.name = name
-        self.result = result or {"text": "Rayleigh scattering explains the blue sky."}
+        self.result = result or {
+            "text": "Rayleigh scattering explains the blue sky.",
+            "model": "fixture-grok-model",
+        }
         self.error = error
         self.calls = 0
 
@@ -178,6 +181,10 @@ def test_composed_pass_and_dual_gate_release_record_receipt():
     result = run_chat(router)
     expected = "sha3-512:" + hashlib.sha3_512(result["text"].encode()).hexdigest()
     assert result["text"] == "Rayleigh scattering explains the blue sky."
+    assert result["provider_id"] == "xai"
+    assert result["model_id"] == "fixture-grok-model"
+    assert router.model_watcher.status()["last_observed"]["provider_id"] == "xai"
+    assert router.model_watcher.status()["last_observed"]["model_id"] == "fixture-grok-model"
     assert result["release_receipt"]["output_hash"] == expected
     assert result["release_receipt"]["release_status"] == "PASS"
     assert result["release_receipt"]["evidence_receipt"]["event_type"] == "OUTENV_RELEASE_AUTHORIZED"
@@ -187,6 +194,10 @@ def test_composed_pass_and_dual_gate_release_record_receipt():
     assert judge_events[-1]["memory_loaded"] is True
     assert events[-1]["event"] == "OUTENV_RELEASE_AUTHORIZED"
     assert events[-1]["authorization"] == "gate-proof-async-test"
+    model_receipt = next(item for item in events if item.get("what") == "PROVIDER_MODEL_OBSERVED")
+    assert model_receipt["provider_id"] == "xai"
+    assert model_receipt["model_id"] == "fixture-grok-model"
+    assert model_receipt["identity_confirmed"] is True
 
 
 def test_non_pass_is_escrowed_and_never_falls_back():
