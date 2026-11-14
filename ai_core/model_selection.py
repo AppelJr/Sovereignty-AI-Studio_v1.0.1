@@ -61,7 +61,6 @@ _KNOWN_MODEL_IDS = (
     "grok-4-2",
     # Sovereign provider aliases; concrete model IDs come from live catalogs.
     "devassist420",
-    "sovereignty-ai",
     # Judge / routing
     "sgh-judge",
 )
@@ -102,9 +101,7 @@ def _infer_family_backend(model_id: str) -> tuple[str, str]:
     if mid.startswith("grok-"):
         return "grok", "cloud_xai"
     if mid == "devassist420":
-        return "devassist420", "local"
-    if mid in {"sovereignty-ai", "sovereignty_ai", "sovereign-api"}:
-        return "sovereignty_ai", "sovereign_api"
+        return "sovereignty_ai", "local_gguf"
     if mid == "sgh-judge":
         return "judge", "local"
     return "unknown", "unknown"
@@ -149,7 +146,7 @@ def select_model(model_id: str, *, task: str = "chat") -> ModelSelection:
     known_or_providerish = (
         effective in _KNOWN_MODEL_IDS
         or effective.startswith(("claude-", "gpt-", "grok-"))
-        or effective in ("devassist420", "sovereignty-ai", "sovereignty_ai", "sovereign-api", "sgh-judge")
+        or effective in ("devassist420", "sgh-judge")
     )
     if not known_or_providerish:
         raise UnknownModelError(effective, suggestions=suggest_models(effective))
