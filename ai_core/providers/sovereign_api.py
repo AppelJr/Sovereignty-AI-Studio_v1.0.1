@@ -91,6 +91,7 @@ class SovereignAPIProvider:
         if not isinstance(body, dict):
             raise RuntimeError("Sovereignty AI model catalog response must be an object")
         models = body.get("data", body.get("models"))
+        default_model = body.get("default_model")
         if not isinstance(models, list):
             raise RuntimeError("Sovereignty AI model catalog is missing data/models list")
 
@@ -115,7 +116,7 @@ class SovereignAPIProvider:
             seen.add(model_id)
             result.append({
                 "id": model_id,
-                "default": is_default,
+                "default": is_default or model_id == default_model,
                 "status": "available",
             })
         if not result:
