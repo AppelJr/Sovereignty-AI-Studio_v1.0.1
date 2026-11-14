@@ -324,9 +324,8 @@ class AIRouter:
                 )
             candidate = provider_result["text"]
             actual_model_id = provider_result.get("model")
-            if not isinstance(actual_model_id, str) or not actual_model_id.strip():
-                actual_model_id = model if isinstance(model, str) and model.strip() else "unreported"
-            actual_model_id = actual_model_id.strip()
+            identity_confirmed = isinstance(actual_model_id, str) and bool(actual_model_id.strip())
+            actual_model_id = actual_model_id.strip() if identity_confirmed else "unreported"
             latency_ms = (time.perf_counter() - provider_started) * 1000.0
 
             model_event = {
@@ -355,10 +354,11 @@ class AIRouter:
                 "memory_loaded": "UNKNOWN",
                 "network_accessed": True,
                 "files_changed": [],
-                "result": "OBSERVED" if actual_model_id != "unreported" else "UNREPORTED",
+                "result": "OBSERVED" if identity_confirmed else "UNREPORTED",
                 "task_id": task_id,
                 "provider_id": provider_name,
                 "model_id": actual_model_id,
+                "identity_confirmed": identity_confirmed,
                 "model_version": provider_result.get("model_version"),
                 "model_fingerprint": provider_result.get("model_fingerprint"),
                 "latency_ms": latency_ms,
