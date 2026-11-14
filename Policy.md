@@ -1466,3 +1466,20 @@ OWNER
     → retains ultimate authority
 
 That is the finalized contract. It keeps self-healing inside the delegated security boundary rather than allowing recovery infrastructure to evolve into a second policy engine. 
+
+
+## Model catalog and provider identity addendum
+
+The AI model watcher does not maintain pinned model-version lists. Provider adapters are the source of truth:
+
+- `DevAssist420ModelAdapter.list_models()` advertises the stable `devassist420` alias only when the local model file and inference runtime are ready.
+- `SovereignAPIProvider.list_models()` reads the self-hosted `/models` catalog and accepts only provider-returned model IDs and explicit defaults.
+- Claude, OpenAI/GPT, and xAI/Grok remain separate provider lanes when their adapters are explicitly configured.
+- Qwen is not a built-in model-selection provider or fallback.
+- Multiple-model catalogs without an explicit default are ambiguous and cannot be selected automatically.
+- `select_route_async()` refreshes the catalog before selection. `select_route()` returns provider ID, provider label, exact model ID, catalog source, refresh time, and selection reason.
+- Response events must carry the actual `provider_id` and `model_id`. Missing identity is reported as `unreported`; it is never inferred from a friendly agent name.
+- `status()` distinguishes the last selected route from the last observed provider response. A selected route is not proof that inference executed.
+- Model errors are scoped by provider and model ID. Cross-provider fallback is opt-in and must be authorized by the authority/policy gate.
+
+This watcher is observational and advisory. It does not grant capabilities, authorize provider access, or convert a model response into authority.
