@@ -37,7 +37,9 @@ class ModelFixer:
             model: Primary model name
             fallback: Fallback model name
         """
-        self._fallback_models[model] = fallback
+        if not isinstance(model, str) or not model.strip() or not isinstance(fallback, str) or not fallback.strip():
+            raise ValueError("model and fallback must be non-empty strings")
+        self._fallback_models[model.strip().lower()] = fallback.strip()
         log.info("Registered fallback: %s → %s", model, fallback)
 
     def get_fallback_model(self, model: str) -> Optional[str]:
@@ -198,8 +200,10 @@ class ModelFixer:
             return "gpt"
         elif "grok" in model_lower or "xai" in model_lower:
             return "grok"
-        elif "qwen" in model_lower or "alibaba" in model_lower:
-            return "qwen"
+        elif "devassist420" in model_lower or "local_gguf" in model_lower:
+            return "devassist420"
+        elif "sovereignty_ai" in model_lower or "sovereign_api" in model_lower:
+            return "sovereignty_ai"
         elif "llama" in model_lower or "meta" in model_lower:
             return "llama"
         elif "gemini" in model_lower or "google" in model_lower:
