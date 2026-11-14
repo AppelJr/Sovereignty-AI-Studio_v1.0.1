@@ -301,7 +301,7 @@ class AIModelWatcher:
         log.warning("Model error provider=%s model=%s total=%d",
                     provider, model_id, self._model_errors[key])
         if self._model_fixer and model_id != "unreported":
-            self._model_fixer.mark_model_failed(model_id)
+            self._model_fixer.mark_model_failed(key)
 
     def select_route(self, request: Mapping[str, Any]) -> dict[str, Any]:
         """Return an explicit provider + provider-advertised model selection."""
@@ -354,7 +354,7 @@ class AIModelWatcher:
 
             if chosen is None:
                 continue
-            if self._model_fixer and self._model_fixer.is_model_failed(chosen["id"]):
+            if self._model_fixer and self._model_fixer.is_model_failed(self._key(provider_id, chosen["id"])):
                 continue
             return {
                 "provider_id": provider_id,
