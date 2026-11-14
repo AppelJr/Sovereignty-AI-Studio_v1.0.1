@@ -22,6 +22,50 @@ class XAIProvider:
         if not self.api_key:
             raise ValueError("XAI_API_KEY is not configured")
 
+    async def list_models(self) -> list[dict]:
+        """Discover text-capable Grok models from xAI's language-model catalog."""
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
+            response = await client.get(
+                f"{XAI_API_BASE}/language-models",
+                headers=headers,
+            )
+            response.raise_for_status()
+            payload = response.json()
+
+        raw_models = payload.get("data", payload.get("models")) if isinstance(payload, dict) else None
+        if not isinstance(raw_models, list):
+            raise RuntimeError("xAI language-model catalog response is malformed")
+
+        models = []
+        for item in raw_models:
+            if not isinstance(item, dict):
+                continue
+            model_id = item.get("id")
+            inputs = item.get("input_modalities", [])
+            outputs = item.get("output_modalities", [])
+            if not isinstance(model_id, str) or not model_id.startswith("grok-"):
+                continue
+            if "text" not in inputs or "text" not in outputs:
+                continue
+            created = item.get("created")
+            if not isinstance(created, int) or isinstance(created, bool):
+                continue
+            models.append({
+                "id": model_id,
+                "created": created,
+                "status": "available",
+                "capabilities": ["text"],
+            })
+
+        if not models:
+            raise RuntimeError("xAI returned no active text-capable Grok models")
+        newest = max(item["created"] for item in models)
+        newest_items = [item for item in models if item["created"] == newest]
+        if len(newest_items) == 1:
+            newest_items[0]["default"] = True
+        return models
+
     async def chat(
         self,
         prompt: str,
