@@ -16,7 +16,7 @@ import math
 import os
 from collections import defaultdict, deque
 from datetime import datetime, timezone
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 log = logging.getLogger("watchers.ai_model")
 
@@ -74,10 +74,12 @@ class AIModelWatcher:
         provider_adapters: Mapping[str, Any] | None = None,
         provider_order: tuple[str, ...] | None = None,
         judge_provider: str | None = None,
+        network_authorizer: Callable[[str], Any] | None = None,
         latency_window: int = 100,
     ) -> None:
         self._bus = bus
         self._model_fixer = model_fixer
+        self._network_authorizer = network_authorizer
         self._provider_adapters = {
             _normalise_provider(key): value
             for key, value in (provider_adapters or {}).items()
@@ -155,6 +157,17 @@ class AIModelWatcher:
         errors: dict[str, str] = {}
         for provider_id, adapter in self._provider_adapters.items():
             try:
+                if getattr(adapter, "network_required", False) is True:
+                    if self._network_authorizer is None:
+                        errors[provider_id] = "network_not_authorized"
+                        continue
+                    authorized = self._network_authorizer(provider_id)
+                    if asyncio.iscoroutine(authorized):
+                        authorized = await authorized
+                    if authorized is not True:
+                        errors[provider_id] = "network_not_authorized"
+                        continue
+
                 listed = None
                 list_method = getattr(adapter, "list_models", None)
                 if callable(list_method):
