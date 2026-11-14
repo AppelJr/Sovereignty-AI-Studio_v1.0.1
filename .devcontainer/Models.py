@@ -94,7 +94,7 @@ DEVASSIST420_MODELS: List[ModelEntry] = [
     ModelEntry("devassist420", "DevAssist420 local model"),
 ]
 SOVEREIGNTY_AI_PROVIDER_MODELS: List[ModelEntry] = [
-    ModelEntry("sovereignty-ai", "Sovereignty AI self-hosted provider"),
+    ModelEntry("sovereignty_ai", "Sovereignty AI provider"),
 ]
 
 # constants.py
