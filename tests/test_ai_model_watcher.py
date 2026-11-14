@@ -134,7 +134,7 @@ def test_error_event_marks_exact_model_failed():
         "model_id": "devassist420",
     }))
 
-    assert fixer.failed == ["devassist420"]
+    assert fixer.failed == ["devassist420:devassist420"]
     assert watcher.get_model_stats("devassist420", "devassist420")["error_count"] == 1
 
 
