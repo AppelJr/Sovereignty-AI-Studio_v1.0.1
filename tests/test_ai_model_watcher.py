@@ -152,3 +152,10 @@ def test_latency_samples_are_bounded_and_reject_invalid_values():
     stats = watcher.get_model_stats("devassist420", "devassist420")
     assert stats["latency_samples"] == 2
     assert stats["avg_latency_ms"] == 25
+
+def test_model_selector_registry_exposes_sovereign_providers_not_qwen():
+    from ai_core.model_selector import CATEGORY_MODELS, ModelCategory
+
+    assert ModelCategory.DEVASSIST420 in CATEGORY_MODELS
+    assert ModelCategory.SOVEREIGNTY_AI in CATEGORY_MODELS
+    assert not hasattr(ModelCategory, "QWEN")
