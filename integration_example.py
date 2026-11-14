@@ -199,12 +199,27 @@ async def setup_ai_model_watcher(bus):
     from fixers import ModelFixer
 
     model_fixer = ModelFixer()
-    watcher = AIModelWatcher(bus, model_fixer)
+    from ai_core.providers.devassist420_model import DevAssist420ModelAdapter
+    from ai_core.providers.sovereign_api import SovereignAPIProvider
+
+    provider_adapters = {
+        "devassist420": DevAssist420ModelAdapter(),
+        "sovereignty_ai": SovereignAPIProvider(),
+    }
+    watcher = AIModelWatcher(
+        bus,
+        model_fixer,
+        provider_adapters=provider_adapters,
+    )
 
     await watcher.start()
 
-    # Watcher now monitors all AI events...
-    # Get statistics
+    # Select from the providers' current advertised catalogs.
+    # The route contains the exact provider and model ID; no version is guessed.
+    route = await watcher.select_route_async({"use_judge": False})
+    log.info("Selected provider/model: %s", route)
+
+    # Get observed provider/model and catalog statistics.
     stats = watcher.status()
     log.info("AI model stats: %s", stats)
 
