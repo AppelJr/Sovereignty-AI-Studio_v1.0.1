@@ -90,8 +90,11 @@ GPT_MODELS: Dict[str, List[ModelEntry]] = {
 }
 
 
-# Qwen models
-QWEN_MODELS: List[ModelEntry] = [
-    ModelEntry("qwen-7b", "Qwen/Qwen2.5-7B-Instruct"),
-    ModelEntry("qwen-72b", "Qwen/Qwen2.5-72B-Instruct"),
+# Stable sovereign provider aliases. Concrete model IDs are discovered at runtime.
+DEVASSIST420_MODELS: List[ModelEntry] = [
+    ModelEntry("devassist420", "DevAssist420 local model"),
+]
+
+SOVEREIGNTY_AI_PROVIDER_MODELS: List[ModelEntry] = [
+    ModelEntry("sovereignty-ai", "Sovereignty AI self-hosted provider"),
 ]
