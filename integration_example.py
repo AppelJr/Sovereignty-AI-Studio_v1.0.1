@@ -199,10 +199,11 @@ async def setup_ai_model_watcher(bus):
     from fixers import ModelFixer
 
     model_fixer = ModelFixer()
-    from ai_core.providers.sovereign_api import SovereignAPIProvider
+    from ai_core.providers.devassist420_model import DevAssist420ModelAdapter
 
+    # DevAssist420 is the model; the logical provider lane is Sovereignty AI.
     provider_adapters = {
-        "sovereignty_ai": SovereignAPIProvider(),
+        "sovereignty_ai": DevAssist420ModelAdapter(),
     }
     watcher = AIModelWatcher(
         bus,
