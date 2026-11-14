@@ -8,8 +8,8 @@ import httpx
 from typing import Optional
 
 ANTHROPIC_API_BASE = "https://api.anthropic.com/v1"
-ANTHROPIC_VERSION = "2023-06-01"
-DEFAULT_MODEL = "claude-opus-4-5"
+ANTHROPIC_VERSION = "2026-10-21"
+DEFAULT_MODEL = None  # Resolved from the live provider catalog.
 REQUEST_TIMEOUT = 60.0
 
 
@@ -78,19 +78,24 @@ class AnthropicProvider:
         self,
         prompt: str,
         system: str = "You are a helpful AI assistant.",
-        model: str = DEFAULT_MODEL,
+        model: Optional[str] = DEFAULT_MODEL,
         max_tokens: int = 1024,
         temperature: float = 0.7,
     ) -> dict:
         """Send a messages request. Returns normalized response dict."""
         start = time.monotonic()
+        if not model:
+            catalog = await self.list_models()
+            model = next((item["id"] for item in catalog if item.get("default") is True), None)
+            if not model:
+                raise RuntimeError("Anthropic catalog has no current active Claude model")
         headers = {
             "x-api-key": self.api_key,
             "anthropic-version": ANTHROPIC_VERSION,
             "Content-Type": "application/json",
         }
         body = {
-            "model": model,
+            "model": actual_model,
             "system": system,
             "messages": [{"role": "user", "content": prompt}],
             "max_tokens": max_tokens,
@@ -107,6 +112,7 @@ class AnthropicProvider:
 
         latency_ms = (time.monotonic() - start) * 1000
         text = data["content"][0]["text"]
+        actual_model = data.get("model") if isinstance(data.get("model"), str) else model
         usage = data.get("usage", {})
         return {
             "provider": self.name,
