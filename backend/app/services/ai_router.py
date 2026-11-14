@@ -288,6 +288,19 @@ class AIRouter:
                 retryable = isinstance(exc, httpx.TransportError) or (
                     status_code == 429 or (status_code is not None and 500 <= status_code <= 599)
                 )
+                if isinstance(model, str) and model.strip():
+                    try:
+                        await self._model_event_bus.publish("model_error", {
+                            "provider_id": provider_name,
+                            "model_id": model.strip(),
+                            "error_type": type(exc).__name__,
+                            "http_status": status_code,
+                        })
+                    except Exception as event_exc:
+                        logger.warning(
+                            "Model watcher error event delivery failed: %s",
+                            type(event_exc).__name__,
+                        )
                 self._append_evidence({
                     "who": "DevAssist420",
                     "what": "PROVIDER_TRANSPORT_FAILURE" if retryable else "PROVIDER_TERMINAL_FAILURE",
