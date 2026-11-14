@@ -7,7 +7,6 @@ into existing code like bridge.py, memory modules, and watchers.
 
 import asyncio
 import logging
-import os
 
 # Import error handling
 from errors import (
@@ -122,13 +121,15 @@ async def initialize_with_fixers():
 
     # Initialize model fixer
     model_fixer = ModelFixer()
+    # This records a candidate only; the Gate must separately authorize any
+    # cross-provider dispatch before the candidate can be used.
     model_fixer.register_fallback("claude-opus", "devassist420")
 
     # Fix model selection
     try:
         model = model_fixer.fix_model_selection(
             "claude-opus",
-            available_models=["devassist420", "sovereignty-ai"],
+            available_models=["devassist420"],
         )
         log.info("Selected model: %s", model)
     except AIModelError as e:
@@ -201,17 +202,20 @@ async def setup_ai_model_watcher(bus):
 
     model_fixer = ModelFixer()
     from ai_core.providers.devassist420_model import DevAssist420ModelAdapter
-    from backend.app.services.providers.anthropic_provider import AnthropicProvider
-    from backend.app.services.providers.openai_provider import OpenAIProvider
-    from backend.app.services.providers.xai_provider import XAIProvider
 
-    # DevAssist420 is the local model; Sovereignty AI is its logical provider lane.
+    # DevAssist420 is the model; Sovereignty AI is its provider lane.
     provider_adapters = {
         "sovereignty_ai": DevAssist420ModelAdapter(),
     }
 
-    # External model discovery is opt-in and also requires the provider's own key.
-    if os.getenv("SOVEREIGN_EXTERNAL_MODEL_DISCOVERY") == "1":
+    # External adapters are injected only when the Gate supplies an
+    # authorization callback for model-catalog network access.
+    network_authorizer = None
+    if network_authorizer is not None:
+        from backend.app.services.providers.anthropic_provider import AnthropicProvider
+        from backend.app.services.providers.openai_provider import OpenAIProvider
+        from backend.app.services.providers.xai_provider import XAIProvider
+
         for provider_id, provider_type in (
             ("xai", XAIProvider),
             ("anthropic", AnthropicProvider),
@@ -226,6 +230,7 @@ async def setup_ai_model_watcher(bus):
         bus,
         model_fixer,
         provider_adapters=provider_adapters,
+        network_authorizer=network_authorizer,
     )
 
     await watcher.start()
