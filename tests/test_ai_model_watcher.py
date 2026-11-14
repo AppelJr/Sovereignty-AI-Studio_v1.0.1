@@ -169,3 +169,33 @@ def test_start_and_async_selection_refresh_live_catalog():
     assert route["provider_id"] == "sovereignty_ai"
     assert route["model_id"] == "devassist420"
     assert watcher.status()["last_selected"]["model_id"] == "devassist420"
+
+def test_network_provider_catalog_requires_gate_authorization():
+    class NetworkProvider:
+        network_required = True
+
+        def __init__(self):
+            self.calls = 0
+
+        def list_models(self):
+            self.calls += 1
+            return [{"id": "gpt-current", "default": True}]
+
+    blocked_provider = NetworkProvider()
+    blocked = AIModelWatcher(
+        FakeBus(),
+        provider_adapters={"openai": blocked_provider},
+    )
+    blocked_snapshot = asyncio.run(blocked.refresh_catalog())
+    assert blocked_provider.calls == 0
+    assert blocked_snapshot["errors"]["openai"] == "network_not_authorized"
+
+    authorized_provider = NetworkProvider()
+    authorized = AIModelWatcher(
+        FakeBus(),
+        provider_adapters={"openai": authorized_provider},
+        network_authorizer=lambda provider_id: provider_id == "openai",
+    )
+    allowed_snapshot = asyncio.run(authorized.refresh_catalog())
+    assert authorized_provider.calls == 1
+    assert allowed_snapshot["providers"]["openai"]["default_model"] == "gpt-current"
