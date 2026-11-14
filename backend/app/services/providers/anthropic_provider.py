@@ -23,6 +23,57 @@ class AnthropicProvider:
         if not self.api_key:
             raise ValueError("ANTHROPIC_API_KEY is not configured")
 
+    async def list_models(self) -> list[dict]:
+        """Discover active Claude models; Anthropic orders newer releases first."""
+        headers = {
+            "x-api-key": self.api_key,
+            "anthropic-version": ANTHROPIC_VERSION,
+            "Content-Type": "application/json",
+        }
+        models = []
+        after_id = None
+        for _page in range(20):
+            params = {"limit": 1000, "lifecycle": "active"}
+            if after_id:
+                params["after_id"] = after_id
+            async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
+                response = await client.get(
+                    f"{ANTHROPIC_API_BASE}/models",
+                    headers=headers,
+                    params=params,
+                )
+                response.raise_for_status()
+                payload = response.json()
+            if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+                raise RuntimeError("Anthropic model catalog response is malformed")
+            for item in payload["data"]:
+                if not isinstance(item, dict):
+                    continue
+                model_id = item.get("id")
+                if not isinstance(model_id, str) or not model_id:
+                    continue
+                if item.get("lifecycle", "active") != "active":
+                    continue
+                models.append({
+                    "id": model_id,
+                    "created_at": item.get("created_at"),
+                    "status": "available",
+                    "capabilities": [
+                        key for key, value in (item.get("capabilities") or {}).items()
+                        if isinstance(value, dict) and value.get("supported") is True
+                    ],
+                })
+            if payload.get("has_more") is not True:
+                break
+            after_id = payload.get("last_id")
+            if not isinstance(after_id, str) or not after_id:
+                raise RuntimeError("Anthropic pagination metadata is incomplete")
+        if not models:
+            raise RuntimeError("Anthropic returned no active Claude models")
+        # The official API documents newest-first ordering; preserve that order.
+        models[0]["default"] = True
+        return models
+
     async def chat(
         self,
         prompt: str,
