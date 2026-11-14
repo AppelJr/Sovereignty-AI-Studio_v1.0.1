@@ -446,6 +446,16 @@ class TestModelSelector:
         with pytest.raises(ValueError, match="model must be specified"):
             build_judge()
 
+
+    def test_legacy_src_catalog_is_provider_first_and_has_no_qwen(self):
+        from src.utils.constance import CATEGORY_MODELS as legacy_categories
+        from src.utils.constance import ModelCategory as LegacyModelCategory
+
+        assert LegacyModelCategory.DEVASSIST420 in legacy_categories
+        assert LegacyModelCategory.SOVEREIGNTY_AI_PROVIDER in legacy_categories
+        assert not hasattr(LegacyModelCategory, "QWEN")
+        assert legacy_categories[LegacyModelCategory.DEVASSIST420][0].name == "devassist420"
+
     def test_build_judge_uses_provider_aliases_without_pinned_model_ids(self):
         from ai_core.model_selector import build_judge
         from ai_core.providers.devassist420_model import DevAssist420ModelAdapter
