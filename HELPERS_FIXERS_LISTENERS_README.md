@@ -297,14 +297,14 @@ Located in `/watchers/`, provides enhanced event listeners.
 ```python
 from watchers import AIModelWatcher
 from fixers import ModelFixer
-from ai_core.providers.sovereign_api import SovereignAPIProvider
+from ai_core.providers.devassist420_model import DevAssist420ModelAdapter
 
 model_fixer = ModelFixer()
 watcher = AIModelWatcher(
     event_bus,
     model_fixer,
     provider_adapters={
-        "sovereignty_ai": SovereignAPIProvider(),
+        "sovereignty_ai": DevAssist420ModelAdapter(),
     },
 )
 
