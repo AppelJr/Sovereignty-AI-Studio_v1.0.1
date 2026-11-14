@@ -25,10 +25,19 @@ _PROVIDER_ALIASES = {
     "local_gguf": "devassist420",
     "sovereignty_ai": "sovereignty_ai",
     "sovereign_api": "sovereignty_ai",
+    "anthropic": "anthropic",
+    "claude": "anthropic",
+    "openai": "openai",
+    "gpt": "openai",
+    "xai": "xai",
+    "grok": "xai",
 }
 _PROVIDER_LABELS = {
     "devassist420": "DevAssist420",
     "sovereignty_ai": "Sovereignty AI",
+    "anthropic": "Anthropic",
+    "openai": "OpenAI",
+    "xai": "xAI",
 }
 
 
@@ -77,7 +86,7 @@ class AIModelWatcher:
             item.strip()
             for item in os.getenv(
                 "SOVEREIGN_MODEL_PROVIDER_ORDER",
-                "devassist420,sovereignty_ai",
+                "devassist420,sovereignty_ai,xai,anthropic,openai",
             ).split(",")
             if item.strip()
         )
