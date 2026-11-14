@@ -76,9 +76,12 @@ class SovereignAPIProvider:
         {"models": [{"id": "...", "default": true}]}. The endpoint must
         explicitly identify a default when it advertises multiple models.
         """
+        headers = {"Accept": "application/json"}
+        if self._jwt_token:
+            headers["Authorization"] = f"Bearer {self._jwt_token}"
         req = urllib.request.Request(
             f"{self._api_url}/models",
-            headers={"Accept": "application/json"},
+            headers=headers,
             method="GET",
         )
         try:
