@@ -263,7 +263,7 @@ fixer.mark_model_failed("claude-3")
 if fixer.is_model_failed("claude-3"):
     # Use fallback
 
-# Get model family (claude, gpt, grok, qwen, etc.)
+# Get model family/provider lane (claude, gpt, grok, devassist420, sovereignty_ai)
 family = fixer.get_model_family("devassist420")  # Returns "devassist420"
 ```
 
