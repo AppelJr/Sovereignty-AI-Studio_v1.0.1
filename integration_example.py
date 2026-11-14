@@ -194,7 +194,7 @@ async def setup_health_monitoring():
 
 
 # Example 6: Using AI model watcher
-async def setup_ai_model_watcher(bus):
+async def setup_ai_model_watcher(bus, network_authorizer=None):
     """
     Example AI model watcher setup.
     """
@@ -210,7 +210,6 @@ async def setup_ai_model_watcher(bus):
 
     # External adapters are injected only when the Gate supplies an
     # authorization callback for model-catalog network access.
-    network_authorizer = None
     if network_authorizer is not None:
         from backend.app.services.providers.anthropic_provider import AnthropicProvider
         from backend.app.services.providers.openai_provider import OpenAIProvider
