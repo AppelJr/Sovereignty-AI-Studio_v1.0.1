@@ -1,16 +1,28 @@
 from enum import Enum
 from typing import Dict, List, Union
 
-from models import (
-    ModelEntry,
-    CORE_GROK_MODELS,
-    MEDICAL_MODELS,
-    SOVEREIGN_MODELS,
-    SECURITY_MODELS,
-    GPT_MODELS,
-    DEVASSIST420_MODELS,
-    SOVEREIGNTY_AI_PROVIDER_MODELS,
-)
+try:
+    from src.models.model_Definitions import (
+        ModelEntry,
+        CORE_GROK_MODELS,
+        MEDICAL_MODELS,
+        SOVEREIGN_MODELS,
+        SECURITY_MODELS,
+        GPT_MODELS,
+        DEVASSIST420_MODELS,
+        SOVEREIGNTY_AI_PROVIDER_MODELS,
+    )
+except ImportError:
+    from models.model_Definitions import (
+        ModelEntry,
+        CORE_GROK_MODELS,
+        MEDICAL_MODELS,
+        SOVEREIGN_MODELS,
+        SECURITY_MODELS,
+        GPT_MODELS,
+        DEVASSIST420_MODELS,
+        SOVEREIGNTY_AI_PROVIDER_MODELS,
+    )
 
 class ModelCategory(Enum):
     CORE_GROK = "Core Grok"
