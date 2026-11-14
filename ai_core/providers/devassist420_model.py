@@ -31,7 +31,10 @@ class DevAssist420ModelAdapter:
         return self.model_id
 
     def list_models(self) -> list[dict[str, Any]]:
-        """Advertise the configured local model without downloading or probing."""
+        """Advertise only a locally configured and runtime-ready model."""
+        health = self.health()
+        if health.get("ok") is not True:
+            return []
         return [{
             "id": self.model_id,
             "default": True,
