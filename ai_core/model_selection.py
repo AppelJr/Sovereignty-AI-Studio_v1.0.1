@@ -2,7 +2,7 @@
 AI model selection & routing helpers.
 
 This module centralizes:
-- Normalization of model identifiers across providers (Claude/GPT/Grok/Qwen)
+- Normalization of provider/model identifiers across supported lanes (Claude/GPT/Grok/DevAssist420/Sovereignty AI)
 - On-device model selection via local GGUF/ONNX paths (no external SaaS required)
 - Judge-model routing helpers (for eval/scoring style tasks)
 """
@@ -59,9 +59,9 @@ _KNOWN_MODEL_IDS = (
     "grok-4-3",
     "grok-4-3-mini",
     "grok-4-2",
-    # Qwen (typically on-device / self-hosted)
-    "qwen-7b",
-    "qwen-72b",
+    # Sovereign provider aliases; concrete model IDs come from live catalogs.
+    "devassist420",
+    "sovereignty-ai",
     # Judge / routing
     "sgh-judge",
 )
@@ -101,8 +101,10 @@ def _infer_family_backend(model_id: str) -> tuple[str, str]:
         return "gpt", "cloud_openai"
     if mid.startswith("grok-"):
         return "grok", "cloud_xai"
-    if mid.startswith("qwen-") or mid.startswith("qwen/"):
-        return "qwen", "local"
+    if mid == "devassist420":
+        return "devassist420", "local"
+    if mid in {"sovereignty-ai", "sovereignty_ai", "sovereign-api"}:
+        return "sovereignty_ai", "sovereign_api"
     if mid == "sgh-judge":
         return "judge", "local"
     return "unknown", "unknown"
@@ -146,8 +148,8 @@ def select_model(model_id: str, *, task: str = "chat") -> ModelSelection:
     # accept it anyway (we only use it for routing hints).
     known_or_providerish = (
         effective in _KNOWN_MODEL_IDS
-        or effective.startswith(("claude-", "gpt-", "grok-", "qwen-"))
-        or effective in ("sgh-judge",)
+        or effective.startswith(("claude-", "gpt-", "grok-"))
+        or effective in ("devassist420", "sovereignty-ai", "sovereignty_ai", "sovereign-api", "sgh-judge")
     )
     if not known_or_providerish:
         raise UnknownModelError(effective, suggestions=suggest_models(effective))
