@@ -46,7 +46,7 @@ class ModelCategory(Enum):
     GPT55 = "GPT-5.5 Codex"
     CLAUDE = "Claude Models"
     DEVASSIST420 = "DevAssist420 Local Model"
-    SOVEREIGNTY_AI = "Sovereignty AI Provider"
+    SOVEREIGNTY_AI_PROVIDER = "Sovereignty AI Provider"
 
 
 # ---------------------------------------------------------------------------
@@ -143,8 +143,8 @@ CATEGORY_MODELS: Dict[ModelCategory, List[Tuple[str, str]]] = {
     ModelCategory.DEVASSIST420: [
         ("DevAssist420", "devassist420"),
     ],
-    ModelCategory.SOVEREIGNTY_AI: [
-        ("Sovereignty AI", "sovereignty-ai"),
+    ModelCategory.SOVEREIGNTY_AI_PROVIDER: [
+        ("Sovereignty AI Provider", "sovereignty_ai"),
     ],
 }
 
@@ -247,7 +247,7 @@ def build_judge(model: Optional[str] = None, **kwargs: Any) -> Any:
         return DevAssist420ModelAdapter(**kwargs)
 
     # Sovereignty AI and its Judge alias use the self-hosted sovereign endpoint.
-    if model in {"Sovereignty AI", "Sovereignty AI Judge"} or model_version in {"sovereignty-ai", _JUDGE_MODEL}:
+    if model in {"Sovereignty AI", "Sovereignty AI Judge"} or model_version in {"sovereignty_ai", _JUDGE_MODEL}:
         from ai_core.providers.sovereign_api import SovereignAPIProvider
         return SovereignAPIProvider(**kwargs)
 
