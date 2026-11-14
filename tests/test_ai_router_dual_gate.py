@@ -391,7 +391,6 @@ def test_router_records_exact_model_error_when_model_was_explicit():
     provider = Provider(error=httpx.ConnectTimeout("network timeout"))
     router, _ = make_router({"xai": provider})
 
-    result = None
     with pytest.raises(RuntimeError, match="All configured AI providers failed"):
         run_chat(router, model="grok-model-explicit")
 
