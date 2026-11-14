@@ -28,6 +28,7 @@ class SovereignAPIProvider:
     """
 
     name = "sovereignty_ai"
+    network_required = True
     provider_id = "sovereignty_ai"
 
     def __init__(
