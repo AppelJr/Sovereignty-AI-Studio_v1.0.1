@@ -67,6 +67,14 @@ class AIModelWatcher:
         except Exception as exc:
             raise ModelRoutingDenied(f"SCAR append failed for {event_type}") from exc
 
+    @staticmethod
+    def _plain(value: Any) -> Any:
+        if isinstance(value, Mapping):
+            return {key: AIModelWatcher._plain(item) for key, item in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [AIModelWatcher._plain(item) for item in value]
+        return value
+
     def _load_verified_cache(self) -> None:
         try:
             events = self._scar.events
@@ -75,7 +83,7 @@ class AIModelWatcher:
         for event in reversed(events):
             if event.event_type == "MODEL_REGISTRY_REFRESH":
                 try:
-                    self._registry = ModelRegistryDocument.parse(event.metadata.get("registry_document"))
+                    self._registry = ModelRegistryDocument.parse(self._plain(event.metadata.get("registry_document")) )
                     recorded = datetime.fromisoformat(event.timestamp.replace("Z", "+00:00"))
                     if recorded.tzinfo is None:
                         raise ValueError("SCAR timestamp lacks timezone")
@@ -104,9 +112,21 @@ class AIModelWatcher:
             )
             self._registry, self._registry_verified_at = registry, self._now()
             return True
-        except (RegistryValidationError, ModelRoutingDenied):
+        except RegistryValidationError as exc:
+            self._append(
+                "MODEL_REGISTRY_REFRESH_FAILED", actor_id="registry-provider",
+                event_class=EventClass.SECURITY,
+                metadata={"failure_class": "SCHEMA_INVALID", "reason": str(exc)},
+            )
+            raise
+        except ModelRoutingDenied:
             raise
         except Exception as exc:
+            self._append(
+                "MODEL_REGISTRY_REFRESH_FAILED", actor_id="registry-provider",
+                event_class=EventClass.SECURITY,
+                metadata={"failure_class": type(exc).__name__},
+            )
             log.warning("Live registry unavailable: %s", type(exc).__name__)
             if self._cache_is_fresh():
                 return False
