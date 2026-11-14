@@ -8,7 +8,7 @@ import httpx
 from typing import Optional
 
 XAI_API_BASE = "https://api.x.ai/v1"
-DEFAULT_MODEL = "grok-3"
+DEFAULT_MODEL = None  # Resolved from the live provider catalog.
 REQUEST_TIMEOUT = 60.0
 
 
@@ -70,18 +70,23 @@ class XAIProvider:
         self,
         prompt: str,
         system: str = "You are a helpful AI assistant.",
-        model: str = DEFAULT_MODEL,
+        model: Optional[str] = DEFAULT_MODEL,
         max_tokens: int = 1024,
         temperature: float = 0.7,
     ) -> dict:
         """Send a chat completion request via xAI-compatible API."""
         start = time.monotonic()
+        if not model:
+            catalog = await self.list_models()
+            model = next((item["id"] for item in catalog if item.get("default") is True), None)
+            if not model:
+                raise RuntimeError("xAI catalog has no unambiguous current text model")
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
         }
         body = {
-            "model": model,
+            "model": actual_model,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": prompt},
@@ -100,6 +105,7 @@ class XAIProvider:
 
         latency_ms = (time.monotonic() - start) * 1000
         choice = data["choices"][0]["message"]["content"]
+        actual_model = data.get("model") if isinstance(data.get("model"), str) else model
         usage = data.get("usage", {})
         return {
             "provider": self.name,
