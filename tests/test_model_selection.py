@@ -35,3 +35,11 @@ def test_select_model_unknown() -> None:
     with pytest.raises(UnknownModelError):
         select_model("definitely-not-a-model", task="chat")
 
+
+def test_sovereign_provider_aliases_are_stable_and_qwen_is_not_registered(monkeypatch):
+    from ai_core.model_selection import known_models
+
+    assert "devassist420" in known_models()
+    assert "sovereignty-ai" in known_models()
+    with pytest.raises(UnknownModelError):
+        select_model("qwen-72b", task="chat")
