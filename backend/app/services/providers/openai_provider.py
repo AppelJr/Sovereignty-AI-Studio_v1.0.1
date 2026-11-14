@@ -8,7 +8,7 @@ import httpx
 from typing import Optional
 
 OPENAI_API_BASE = "https://api.openai.com/v1"
-DEFAULT_MODEL = "gpt-4o"
+DEFAULT_MODEL = None  # Resolved from the live provider catalog.
 REQUEST_TIMEOUT = 60.0
 
 
@@ -68,18 +68,23 @@ class OpenAIProvider:
         self,
         prompt: str,
         system: str = "You are a helpful AI assistant.",
-        model: str = DEFAULT_MODEL,
+        model: Optional[str] = DEFAULT_MODEL,
         max_tokens: int = 1024,
         temperature: float = 0.7,
     ) -> dict:
         """Send a chat completion request. Returns normalized response dict."""
         start = time.monotonic()
+        if not model:
+            catalog = await self.list_models()
+            model = next((item["id"] for item in catalog if item.get("default") is True), None)
+            if not model:
+                raise RuntimeError("OpenAI catalog has no unambiguous current chat model")
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
         }
         body = {
-            "model": model,
+            "model": actual_model,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": prompt},
@@ -98,6 +103,7 @@ class OpenAIProvider:
 
         latency_ms = (time.monotonic() - start) * 1000
         choice = data["choices"][0]["message"]["content"]
+        actual_model = data.get("model") if isinstance(data.get("model"), str) else model
         usage = data.get("usage", {})
         return {
             "provider": self.name,
