@@ -27,6 +27,9 @@ class SovereignAPIProvider:
     Authentication is via Bearer JWT from the SOVEREIGN_API_JWT env var.
     """
 
+    name = "sovereignty_ai"
+    provider_id = "sovereignty_ai"
+
     def __init__(
         self,
         api_url: Optional[str] = None,
@@ -64,6 +67,60 @@ class SovereignAPIProvider:
             or parsed.fragment
         ):
             raise ValueError("Sovereign API must use an approved loopback or internal service URL")
+
+    def list_models(self) -> List[Dict[str, Any]]:
+        """Discover the live model catalog from the local Sovereignty API.
+
+        Expected response: OpenAI-compatible {"data": [{"id": "..."}]} or
+        {"models": [{"id": "...", "default": true}]}. The endpoint must
+        explicitly identify a default when it advertises multiple models.
+        """
+        req = urllib.request.Request(
+            f"{self._api_url}/models",
+            headers={"Accept": "application/json"},
+            method="GET",
+        )
+        try:
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+                req, timeout=self._timeout
+            ) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+        except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+            raise RuntimeError("Sovereignty AI model discovery failed") from exc
+
+        if not isinstance(body, dict):
+            raise RuntimeError("Sovereignty AI model catalog response must be an object")
+        models = body.get("data", body.get("models"))
+        if not isinstance(models, list):
+            raise RuntimeError("Sovereignty AI model catalog is missing data/models list")
+
+        result: List[Dict[str, Any]] = []
+        seen = set()
+        for item in models:
+            if isinstance(item, str):
+                model_id, is_default = item, False
+            elif isinstance(item, dict):
+                model_id = item.get("id") or item.get("model_id")
+                is_default = item.get("default") is True
+            else:
+                continue
+            if (
+                not isinstance(model_id, str)
+                or not model_id.strip()
+                or len(model_id) > 256
+                or any(ord(char) < 32 for char in model_id)
+                or model_id in seen
+            ):
+                continue
+            seen.add(model_id)
+            result.append({
+                "id": model_id,
+                "default": is_default,
+                "status": "available",
+            })
+        if not result:
+            raise RuntimeError("Sovereignty AI returned no usable model IDs")
+        return result
 
     def chat(
         self,
