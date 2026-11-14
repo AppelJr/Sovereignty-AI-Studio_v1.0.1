@@ -1472,8 +1472,8 @@ That is the finalized contract. It keeps self-healing inside the delegated secur
 
 The AI model watcher does not maintain pinned model-version lists. Provider adapters are the source of truth:
 
-- `DevAssist420ModelAdapter.list_models()` advertises the stable `devassist420` alias only when the local model file and inference runtime are ready.
-- `SovereignAPIProvider.list_models()` reads the self-hosted `/models` catalog and accepts only provider-returned model IDs and explicit defaults.
+- `DevAssist420ModelAdapter.list_models()` advertises the stable `devassist420` model alias only when the local model file and inference runtime are ready. The watcher registers this adapter under the logical `sovereignty_ai` provider lane; `local_gguf` remains the implementation connector identity.
+- `SovereignAPIProvider.list_models()` is available only for deployments that expose the self-hosted `/models` catalog; an absent or malformed endpoint yields no selectable models.
 - Claude, OpenAI/GPT, and xAI/Grok remain separate provider lanes when their adapters are explicitly configured.
 - Qwen is not a built-in model-selection provider or fallback.
 - Multiple-model catalogs without an explicit default are ambiguous and cannot be selected automatically.
