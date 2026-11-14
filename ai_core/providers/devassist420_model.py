@@ -25,6 +25,20 @@ class DevAssist420ModelAdapter:
     model_id = "devassist420"
     network_accessed = False
 
+    @property
+    def default_model(self) -> str:
+        """Stable local alias; the actual weights remain device-configured."""
+        return self.model_id
+
+    def list_models(self) -> list[dict[str, Any]]:
+        """Advertise the configured local model without downloading or probing."""
+        return [{
+            "id": self.model_id,
+            "default": True,
+            "status": "available",
+            "capabilities": ["text"],
+        }]
+
     def __init__(self, model_path: Optional[str] = None) -> None:
         configured_path = (
             model_path
