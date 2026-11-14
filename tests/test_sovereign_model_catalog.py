@@ -51,7 +51,7 @@ def test_sovereignty_api_discovers_provider_advertised_models(monkeypatch):
 
     provider = sovereign_api.SovereignAPIProvider(
         api_url="http://localhost:9898/api/ai",
-        jwt_token="",
+        jwt_token="test-token",
     )
     models = provider.list_models()
 
@@ -63,6 +63,7 @@ def test_sovereignty_api_discovers_provider_advertised_models(monkeypatch):
     assert models[0]["default"] is True
     assert models[1]["capabilities"] == ["chat", "judge"]
     assert opener.request.full_url == "http://localhost:9898/api/ai/models"
+    assert opener.request.get_header("Authorization") == "Bearer test-token"
     assert opener.timeout == 60
 
 
