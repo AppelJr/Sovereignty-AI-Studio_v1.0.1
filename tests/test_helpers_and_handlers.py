@@ -407,11 +407,9 @@ class TestModelSelector:
         model_map = generate_model_map()
         assert "super-grok-heavy-4-2" in model_map
 
-    def test_medical_hipaa_models_first(self):
-        """HIPAA-compliant medical models must appear at the start of MEDICAL."""
-        medical_names = [name for name, _ in CATEGORY_MODELS[ModelCategory.MEDICAL]]
-        assert "SuperGrok-4.20-Med-HIPAA" in medical_names[:2]
-        assert "Grok-Med-HIPAA" in medical_names[:2]
+    def test_medical_profile_routes_through_sovereignty_provider(self):
+        medical_entries = CATEGORY_MODELS[ModelCategory.MEDICAL]
+        assert medical_entries[0] == ("Sovereignty AI Medical Profile", "sovereignty_ai")
 
     def test_get_category_for_known_model(self):
         cat = get_category_for_model("gpt-4o")
@@ -431,10 +429,10 @@ class TestModelSelector:
         # No duplicate display names (ignoring legacy alias)
         assert len(names) == len(set(names))
 
-    def test_claude_current_aliases_present(self):
+    def test_claude_aliases_resolve_provider_not_pinned_model(self):
         model_map = generate_model_map()
         for alias in ("claude-opus", "claude-sonnet", "claude-haiku"):
-            assert alias in model_map
+            assert model_map[alias] == "anthropic"
 
     def test_build_judge_unknown_model_raises(self, monkeypatch):
         from ai_core.model_selector import build_judge
