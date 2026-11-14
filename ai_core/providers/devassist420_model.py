@@ -24,6 +24,7 @@ class DevAssist420ModelAdapter:
     provider_id = "local_gguf"
     model_id = "devassist420"
     network_accessed = False
+    network_required = False
 
     @property
     def default_model(self) -> str:
