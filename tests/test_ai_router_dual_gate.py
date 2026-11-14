@@ -386,3 +386,15 @@ def test_router_does_not_infer_model_when_provider_omits_identity():
     receipt = next(item for item in events if item.get("what") == "PROVIDER_MODEL_UNREPORTED")
     assert receipt["identity_confirmed"] is False
     assert receipt["result"] == "UNREPORTED"
+
+def test_router_records_exact_model_error_when_model_was_explicit():
+    provider = Provider(error=httpx.ConnectTimeout("network timeout"))
+    router, _ = make_router({"xai": provider})
+
+    result = None
+    with pytest.raises(RuntimeError, match="All configured AI providers failed"):
+        run_chat(router, model="grok-model-explicit")
+
+    status = router.model_watcher.status()
+    assert status["model_errors"]["xai:grok-model-explicit"] == 1
+    assert status["total_errors"] == 1
