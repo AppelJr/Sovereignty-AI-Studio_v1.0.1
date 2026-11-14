@@ -105,3 +105,18 @@ def test_sovereign_bridge_registers_devassist420_as_default_local_model(monkeypa
     assert isinstance(provider, FakeAdapter)
     assert provider.model_path == "/models/devassist420.gguf"
     assert bridge.health()["local_gguf"]["model_id"] == "devassist420"
+
+def test_devassist_adapter_does_not_advertise_unready_local_model(monkeypatch):
+    class UnreadyGGUF(FakeGGUF):
+        def health(self):
+            return {
+                "ok": False,
+                "model_exists": False,
+                "runtime_available": True,
+                "loaded": False,
+            }
+
+    monkeypatch.setattr(devassist420_model, "GGUFProvider", UnreadyGGUF)
+    adapter = devassist420_model.DevAssist420ModelAdapter()
+
+    assert adapter.list_models() == []
