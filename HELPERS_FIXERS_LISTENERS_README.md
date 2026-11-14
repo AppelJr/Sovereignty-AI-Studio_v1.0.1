@@ -248,13 +248,13 @@ from fixers import ModelFixer
 fixer = ModelFixer()
 
 # Register fallback models
-fixer.register_fallback("claude", "gpt-4")
+fixer.register_fallback("claude-opus", "devassist420")
 
 # Get fallback for failed model
 fallback = fixer.get_fallback_model("claude")
 
 # Fix model selection (finds available alternative)
-model = fixer.fix_model_selection("claude-3-opus", available_models)
+model = fixer.fix_model_selection("claude-opus", ["devassist420", "sovereignty-ai"])
 
 # Mark model as failed
 fixer.mark_model_failed("claude-3")
@@ -264,7 +264,7 @@ if fixer.is_model_failed("claude-3"):
     # Use fallback
 
 # Get model family (claude, gpt, grok, qwen, etc.)
-family = fixer.get_model_family("claude-3-opus")  # Returns "claude"
+family = fixer.get_model_family("devassist420")  # Returns "devassist420"
 ```
 
 ### Health Monitor
@@ -297,21 +297,30 @@ Located in `/watchers/`, provides enhanced event listeners.
 ```python
 from watchers import AIModelWatcher
 from fixers import ModelFixer
+from ai_core.providers.devassist420_model import DevAssist420ModelAdapter
+from ai_core.providers.sovereign_api import SovereignAPIProvider
 
 model_fixer = ModelFixer()
-watcher = AIModelWatcher(event_bus, model_fixer)
+watcher = AIModelWatcher(
+    event_bus,
+    model_fixer,
+    provider_adapters={
+        "devassist420": DevAssist420ModelAdapter(),
+        "sovereignty_ai": SovereignAPIProvider(),
+    },
+)
 
-# Start watching AI model events
+# Startup discovers current provider-advertised models.
 await watcher.start()
 
-# Select appropriate model for request
-model = watcher.select_model({"use_judge": True})
+# Refresh before selection and return exact provider + model ID.
+route = await watcher.select_route_async({"use_judge": True})
+# route: provider_id, provider_name, model_id, catalog source, timestamp
 
-# Get model statistics
-stats = watcher.get_model_stats("claude-3-opus")
-# Returns: {"usage_count": 100, "error_count": 2, "error_rate": 0.02, "avg_latency_ms": 450}
+# Statistics are scoped by provider and exact model ID.
+stats = watcher.get_model_stats(route["model_id"], route["provider_id"])
 
-# Get overall status
+# Status shows last selected and last actually observed provider/model.
 status = watcher.status()
 ```
 
