@@ -8,7 +8,8 @@ from models import (
     SOVEREIGN_MODELS,
     SECURITY_MODELS,
     GPT_MODELS,
-    QWEN_MODELS,
+    DEVASSIST420_MODELS,
+    SOVEREIGNTY_AI_PROVIDER_MODELS,
 )
 
 class ModelCategory(Enum):
@@ -18,7 +19,8 @@ class ModelCategory(Enum):
     SOVEREIGN_AI = "Sovereign AI"
     EXPERIMENTAL = "Experimental"
     GPT = "GPT Series"
-    QWEN = "Qwen Models"
+    DEVASSIST420 = "DevAssist420 Local Model"
+    SOVEREIGNTY_AI_PROVIDER = "Sovereignty AI Provider"
 
 
 CATEGORY_MODELS: Dict[ModelCategory, Union[List[ModelEntry], Dict[str, List[ModelEntry]]]] = {
@@ -27,7 +29,8 @@ CATEGORY_MODELS: Dict[ModelCategory, Union[List[ModelEntry], Dict[str, List[Mode
     ModelCategory.SECURITY: SECURITY_MODELS,
     ModelCategory.SOVEREIGN_AI: SOVEREIGN_MODELS,
     ModelCategory.GPT: GPT_MODELS,
-    ModelCategory.QWEN: QWEN_MODELS,
+    ModelCategory.DEVASSIST420: DEVASSIST420_MODELS,
+    ModelCategory.SOVEREIGNTY_AI_PROVIDER: SOVEREIGNTY_AI_PROVIDER_MODELS,
 }
 
 
