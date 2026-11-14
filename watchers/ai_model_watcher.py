@@ -105,6 +105,9 @@ class AIModelWatcher:
     async def refresh_registry(self) -> bool:
         try:
             registry = ModelRegistryDocument.parse(await self._call_registry())
+            age = (self._now() - registry.generated_at).total_seconds()
+            if age < 0 or age > CACHE_MAX_AGE_SECONDS:
+                raise RegistryValidationError("registry generated_at is outside the 24-hour freshness window")
             self._append(
                 "MODEL_REGISTRY_REFRESH", actor_id=f"registry:{registry.registry_id}",
                 event_class=EventClass.MODEL_REGISTRY,
@@ -285,7 +288,6 @@ class AIModelWatcher:
             metadata={"model_id": model.model_id, "provider_id": model.provider_id,
                       "version": model.version, "version_status": model.version_status},
         )
-        self._model_usage[model.model_id] = self._model_usage.get(model.model_id, 0) + 1
         return model.model_id
 
     async def _on_ai_chat(self, event: dict) -> None:
