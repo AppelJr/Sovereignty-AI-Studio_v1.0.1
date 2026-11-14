@@ -372,3 +372,17 @@ def test_unselected_provider_cannot_be_called_without_its_own_scope():
             "Explain the sky.", authorization_proof=restricted, task_id=TASK
         ))
     assert provider.calls == 0
+
+def test_router_does_not_infer_model_when_provider_omits_identity():
+    provider = Provider(result={"text": "Candidate without model metadata."})
+    events = []
+    router, _ = make_router({"xai": provider}, evidence=events.append)
+
+    result = run_chat(router)
+
+    assert result["provider_id"] == "xai"
+    assert result["model_id"] == "unreported"
+    assert router.model_watcher.status()["last_observed"]["model_id"] == "unreported"
+    receipt = next(item for item in events if item.get("what") == "PROVIDER_MODEL_UNREPORTED")
+    assert receipt["identity_confirmed"] is False
+    assert receipt["result"] == "UNREPORTED"
