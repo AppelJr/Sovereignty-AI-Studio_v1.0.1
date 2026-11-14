@@ -118,7 +118,7 @@ class AIModelWatcher:
         return f"{_normalise_provider(provider)}:{model_id}"
 
     async def start(self) -> None:
-        """Subscribe once; catalog refresh remains explicit and provider-owned."""
+        """Subscribe once and refresh configured catalogs under provider policy."""
         if self._started:
             return
         self._bus.subscribe("ai_chat", self._on_ai_chat)
@@ -147,11 +147,12 @@ class AIModelWatcher:
         log.info("AIModelWatcher stopped")
 
     async def refresh_catalog(self) -> dict[str, Any]:
-        """Refresh models from adapter metadata; never invent a model version.
+        """Refresh provider catalogs without guessing model IDs.
 
-        An adapter may expose async or synchronous list_models(). DevAssist420's
-        local adapter may instead expose its single configured model_id. A
-        provider with multiple models must explicitly advertise its default.
+        Network-requiring adapters are skipped unless the injected Gate
+        network_authorizer explicitly permits discovery for that provider.
+        An adapter may expose async or synchronous list_models(). A provider
+        with multiple models must explicitly advertise its default.
         """
         refreshed: dict[str, dict[str, Any]] = {}
         errors: dict[str, str] = {}
