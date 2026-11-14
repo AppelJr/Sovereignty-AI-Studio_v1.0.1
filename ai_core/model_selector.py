@@ -14,7 +14,7 @@ Usage::
 
     from ai_core.model_selector import build_judge, get_models_summary
 
-    instance = build_judge(model="SuperGrok-Heavy-4-3")
+    instance = build_judge(model="Sovereignty AI Judge")
     summary  = get_models_summary()
 """
 
@@ -242,12 +242,12 @@ def build_judge(model: Optional[str] = None, **kwargs: Any) -> Any:
             )
 
     # DevAssist420 is a local model participant; never silently proxy it remotely.
-    if model_version == "devassist420":
+    if model == "DevAssist420" or model_version == "devassist420":
         from ai_core.providers.devassist420_model import DevAssist420ModelAdapter
         return DevAssist420ModelAdapter(**kwargs)
 
     # Sovereignty AI and its Judge alias use the self-hosted sovereign endpoint.
-    if model_version in {"sovereignty-ai", _JUDGE_MODEL}:
+    if model in {"Sovereignty AI", "Sovereignty AI Judge"} or model_version in {"sovereignty-ai", _JUDGE_MODEL}:
         from ai_core.providers.sovereign_api import SovereignAPIProvider
         return SovereignAPIProvider(**kwargs)
 
