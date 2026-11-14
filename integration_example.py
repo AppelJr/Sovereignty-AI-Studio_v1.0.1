@@ -200,11 +200,26 @@ async def setup_ai_model_watcher(bus):
 
     model_fixer = ModelFixer()
     from ai_core.providers.devassist420_model import DevAssist420ModelAdapter
+    from backend.app.services.providers.anthropic_provider import AnthropicProvider
+    from backend.app.services.providers.openai_provider import OpenAIProvider
+    from backend.app.services.providers.xai_provider import XAIProvider
 
-    # DevAssist420 is the model; the logical provider lane is Sovereignty AI.
+    # DevAssist420 is the local model; Sovereignty AI is its logical provider lane.
     provider_adapters = {
         "sovereignty_ai": DevAssist420ModelAdapter(),
     }
+
+    # Optional external provider lanes are enabled only when their own keys exist.
+    for provider_id, provider_type in (
+        ("xai", XAIProvider),
+        ("anthropic", AnthropicProvider),
+        ("openai", OpenAIProvider),
+    ):
+        try:
+            provider_adapters[provider_id] = provider_type()
+        except ValueError:
+            log.info("Provider lane not configured; omitted: %s", provider_id)
+
     watcher = AIModelWatcher(
         bus,
         model_fixer,
