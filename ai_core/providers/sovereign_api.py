@@ -99,10 +99,11 @@ class SovereignAPIProvider:
         seen = set()
         for item in models:
             if isinstance(item, str):
-                model_id, is_default = item, False
+                model_id, is_default, capabilities = item, False, []
             elif isinstance(item, dict):
                 model_id = item.get("id") or item.get("model_id")
                 is_default = item.get("default") is True
+                capabilities = item.get("capabilities", [])
             else:
                 continue
             if (
@@ -117,6 +118,7 @@ class SovereignAPIProvider:
             result.append({
                 "id": model_id,
                 "default": is_default or model_id == default_model,
+                "capabilities": capabilities if isinstance(capabilities, list) else [],
                 "status": "available",
             })
         if not result:
