@@ -159,3 +159,19 @@ def test_model_selector_registry_exposes_sovereign_providers_not_qwen():
     assert ModelCategory.DEVASSIST420 in CATEGORY_MODELS
     assert ModelCategory.SOVEREIGNTY_AI in CATEGORY_MODELS
     assert not hasattr(ModelCategory, "QWEN")
+
+def test_start_and_async_selection_refresh_live_catalog():
+    bus = FakeBus()
+    provider = FakeSovereignty(["sovereignty-chat-current"])
+    watcher = AIModelWatcher(bus, provider_adapters={"sovereignty_ai": provider})
+
+    async def scenario():
+        await watcher.start()
+        route = await watcher.select_route_async({"provider": "Sovereignty AI"})
+        await watcher.stop()
+        return route
+
+    route = asyncio.run(scenario())
+    assert route["provider_id"] == "sovereignty_ai"
+    assert route["model_id"] == "sovereignty-chat-current"
+    assert watcher.status()["last_selected"]["model_id"] == "sovereignty-chat-current"
