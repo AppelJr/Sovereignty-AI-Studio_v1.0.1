@@ -297,7 +297,6 @@ Located in `/watchers/`, provides enhanced event listeners.
 ```python
 from watchers import AIModelWatcher
 from fixers import ModelFixer
-from ai_core.providers.devassist420_model import DevAssist420ModelAdapter
 from ai_core.providers.sovereign_api import SovereignAPIProvider
 
 model_fixer = ModelFixer()
@@ -305,7 +304,6 @@ watcher = AIModelWatcher(
     event_bus,
     model_fixer,
     provider_adapters={
-        "devassist420": DevAssist420ModelAdapter(),
         "sovereignty_ai": SovereignAPIProvider(),
     },
 )
@@ -315,7 +313,7 @@ await watcher.start()
 
 # Refresh before selection and return exact provider + model ID.
 route = await watcher.select_route_async({"use_judge": True})
-# route: provider_id, provider_name, model_id, catalog source, timestamp
+# route: provider_id="sovereignty_ai", model_id="devassist420" (when provider advertises it), catalog source, timestamp
 
 # Statistics are scoped by provider and exact model ID.
 stats = watcher.get_model_stats(route["model_id"], route["provider_id"])
