@@ -118,7 +118,11 @@ class SovereignAPIProvider:
             seen.add(model_id)
             result.append({
                 "id": model_id,
+                "display_name": item.get("name", model_id) if isinstance(item, dict) else model_id,
                 "default": is_default or model_id == default_model,
+                "version": item.get("version") if isinstance(item, dict) else None,
+                "fingerprint": item.get("fingerprint") if isinstance(item, dict) else None,
+                "aliases": item.get("aliases", []) if isinstance(item, dict) else [],
                 "capabilities": capabilities if isinstance(capabilities, list) else [],
                 "status": "available",
             })
