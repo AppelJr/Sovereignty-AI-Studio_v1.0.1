@@ -16,6 +16,7 @@ class OpenAIProvider:
     """Wraps OpenAI Chat Completions API."""
 
     name = "openai"
+    network_required = True
 
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key or os.getenv("OPENAI_API_KEY", "")
