@@ -21,8 +21,9 @@ from typing import Any, Mapping
 log = logging.getLogger("watchers.ai_model")
 
 _PROVIDER_ALIASES = {
-    "devassist420": "devassist420",
-    "local_gguf": "devassist420",
+    # DevAssist420 is a model identity; Sovereignty AI is its provider lane.
+    "devassist420": "sovereignty_ai",
+    "local_gguf": "sovereignty_ai",
     "sovereignty_ai": "sovereignty_ai",
     "sovereign_api": "sovereignty_ai",
     "anthropic": "anthropic",
@@ -33,7 +34,6 @@ _PROVIDER_ALIASES = {
     "grok": "xai",
 }
 _PROVIDER_LABELS = {
-    "devassist420": "DevAssist420",
     "sovereignty_ai": "Sovereignty AI",
     "anthropic": "Anthropic",
     "openai": "OpenAI",
@@ -86,7 +86,7 @@ class AIModelWatcher:
             item.strip()
             for item in os.getenv(
                 "SOVEREIGN_MODEL_PROVIDER_ORDER",
-                "devassist420,sovereignty_ai,xai,anthropic,openai",
+                "sovereignty_ai,xai,anthropic,openai",
             ).split(",")
             if item.strip()
         )
