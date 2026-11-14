@@ -39,15 +39,15 @@ def test_catalog_uses_provider_advertised_model_ids_and_defaults():
     watcher = AIModelWatcher(
         bus,
         provider_adapters={
-            "sovereignty_ai": FakeSovereignty(["devassist420", "sovereignty-chat-current"]),
+            "sovereignty_ai": FakeSovereignty(["sovereignty-chat-2026-11", "devassist420"]),
         },
     )
 
     snapshot = asyncio.run(watcher.refresh_catalog())
 
-    assert snapshot["providers"]["sovereignty_ai"]["default_model"] == "sovereignty-chat-current"
+    assert snapshot["providers"]["sovereignty_ai"]["default_model"] == "devassist420"
     assert watcher.select_route({})["provider_id"] == "sovereignty_ai"
-    assert watcher.select_route({"provider": "Sovereignty AI"})["model_id"] == "sovereignty-chat-current"
+    assert watcher.select_route({"provider": "Sovereignty AI"})["model_id"] == "devassist420"
     assert watcher.select_route({"provider": "DevAssist420"})["model_id"] == "devassist420"
 
 
