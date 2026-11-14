@@ -15,7 +15,7 @@ from ai_core.model_selection import known_models, select_model
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Select and route AI model ids")
     parser.add_argument("--list", action="store_true", help="List known model ids")
-    parser.add_argument("--model", help="Model identifier (e.g. qwen-7b, grok-4-3)")
+    parser.add_argument("--model", help="Provider/model identifier (e.g. devassist420, sovereignty-ai, grok-4-3)")
     parser.add_argument("--task", default="chat", choices=["chat", "judge"])
     args = parser.parse_args(argv)
 
