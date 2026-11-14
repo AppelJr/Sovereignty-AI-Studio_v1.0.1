@@ -7,6 +7,7 @@ into existing code like bridge.py, memory modules, and watchers.
 
 import asyncio
 import logging
+import os
 
 # Import error handling
 from errors import (
@@ -209,16 +210,17 @@ async def setup_ai_model_watcher(bus):
         "sovereignty_ai": DevAssist420ModelAdapter(),
     }
 
-    # Optional external provider lanes are enabled only when their own keys exist.
-    for provider_id, provider_type in (
-        ("xai", XAIProvider),
-        ("anthropic", AnthropicProvider),
-        ("openai", OpenAIProvider),
-    ):
-        try:
-            provider_adapters[provider_id] = provider_type()
-        except ValueError:
-            log.info("Provider lane not configured; omitted: %s", provider_id)
+    # External model discovery is opt-in and also requires the provider's own key.
+    if os.getenv("SOVEREIGN_EXTERNAL_MODEL_DISCOVERY") == "1":
+        for provider_id, provider_type in (
+            ("xai", XAIProvider),
+            ("anthropic", AnthropicProvider),
+            ("openai", OpenAIProvider),
+        ):
+            try:
+                provider_adapters[provider_id] = provider_type()
+            except ValueError:
+                log.info("Provider lane not configured; omitted: %s", provider_id)
 
     watcher = AIModelWatcher(
         bus,
