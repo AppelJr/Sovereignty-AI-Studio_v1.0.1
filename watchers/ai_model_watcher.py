@@ -1,206 +1,321 @@
-"""
-AI Model Selection Watcher
-
-Monitors AI model selection events and routes requests to appropriate models.
-Supports Claude, GPT, Grok, Qwen families, and "judge" model routing logic.
-"""
+"""Contract v1.1 AI model watcher: registry-bound, SCAR-backed, fail-closed."""
+from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
-from typing import Optional
+import math
+from collections import deque
+from datetime import datetime, timezone
+from typing import Any, Callable, Mapping
+
+from ai_core.model_registry import ModelRegistryDocument, RegistryValidationError
+from sovereign.scar.ledger import EventClass, SCARActor
 
 log = logging.getLogger("watchers.ai_model")
+EVENT_CHANNELS = ("ai_chat", "ai_response", "model_error")
+CACHE_MAX_AGE_SECONDS = 24 * 60 * 60
+
+
+class ModelRoutingDenied(RuntimeError):
+    """Raised when model routing cannot be proven compliant."""
 
 
 class AIModelWatcher:
-    """
-    Watches AI model selection and routing events.
-    Integrates with EventBus to monitor model usage and health.
-    """
+    """Select only runtime-advertised models and record every material decision."""
 
-    def __init__(self, bus, model_fixer=None):
+    def __init__(
+        self,
+        bus: Any,
+        model_fixer: Any = None,
+        registry_provider: Callable[[], Any] | None = None,
+        scar: Any = None,
+        *,
+        review_verifier: Callable[[Mapping[str, Any], str], Mapping[str, Any]] | None = None,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
+        if bus is None or registry_provider is None or scar is None:
+            raise ValueError("bus, registry_provider, and verified durable SCAR are required")
+        if not callable(getattr(scar, "append_event", None)) or not hasattr(scar, "events"):
+            raise ValueError("SCAR must expose append_event() and verified events")
         self._bus = bus
         self._model_fixer = model_fixer
-        self._task: Optional[asyncio.Task] = None
-
-        # Model usage statistics
+        self._registry_provider = registry_provider
+        self._scar = scar
+        self._review_verifier = review_verifier
+        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._started = False
         self._model_usage: dict[str, int] = {}
         self._model_errors: dict[str, int] = {}
-        self._model_latencies: dict[str, list[float]] = {}
+        self._model_latencies: dict[str, deque[float]] = {}
+        self._registry: ModelRegistryDocument | None = None
+        self._registry_verified_at: datetime | None = None
+        self._load_verified_cache()
 
-        # Available model families
-        self._model_families = {
-            "claude": ["claude-3-opus", "claude-3-sonnet", "claude-3-haiku", "claude-sonnet-4-5"],
-            "gpt": ["gpt-4", "gpt-4-turbo", "gpt-3.5-turbo"],
-            "grok": ["grok-1", "grok-2"],
-            "qwen": ["qwen-2-72b", "qwen-1.5-14b"],
-        }
+    def _now(self) -> datetime:
+        value = self._clock()
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ModelRoutingDenied("clock must return timezone-aware datetime")
+        return value.astimezone(timezone.utc)
 
-        # Judge model for routing
-        self._judge_model = "claude-sonnet-4-5"
+    def _append(self, event_type: str, *, actor_id: str, event_class: EventClass,
+                metadata: Mapping[str, Any]) -> Any:
+        if not isinstance(actor_id, str) or not actor_id.strip():
+            raise ModelRoutingDenied("empty actor_id")
+        payload = dict(metadata)
+        payload["actor_id"] = actor_id
+        payload["scope"] = "model-routing"
+        try:
+            return self._scar.append_event(
+                event_type,
+                actor=SCARActor.DEVICE,
+                event_class=event_class,
+                metadata=payload,
+            )
+        except Exception as exc:
+            raise ModelRoutingDenied(f"SCAR append failed for {event_type}") from exc
 
-    async def start(self) -> None:
-        """Start the AI model watcher."""
-        if self._task and not self._task.done():
+    def _load_verified_cache(self) -> None:
+        """Only DurableSCARLedger.events is accepted; it verifies signatures and chain."""
+        try:
+            events = self._scar.events
+        except Exception as exc:
+            raise ModelRoutingDenied("SCAR history cannot be verified") from exc
+        for event in reversed(events):
+            if event.event_type != "MODEL_REGISTRY_REFRESH":
+                continue
+            metadata = event.metadata
+            raw = metadata.get("registry_document")
+            try:
+                registry = ModelRegistryDocument.parse(raw)
+                recorded = datetime.fromisoformat(event.timestamp.replace("Z", "+00:00"))
+                if recorded.tzinfo is None:
+                    raise ValueError("SCAR timestamp lacks timezone")
+                recorded = recorded.astimezone(timezone.utc)
+            except Exception as exc:
+                raise ModelRoutingDenied("last SCAR registry advertisement is malformed") from exc
+            self._registry = registry
+            self._registry_verified_at = recorded
             return
 
-        # Subscribe to relevant events
+    def _cache_is_fresh(self) -> bool:
+        if self._registry is None or self._registry_verified_at is None:
+            return False
+        age = (self._now() - self._registry_verified_at).total_seconds()
+        return 0 <= age <= CACHE_MAX_AGE_SECONDS
+
+    async def _call_registry(self) -> Any:
+        result = self._registry_provider()
+        if inspect.isawaitable(result):
+            result = await result
+        return result
+
+    async def refresh_registry(self) -> bool:
+        """Refresh live registry; on unreachability, retain only a fresh verified cache."""
+        try:
+            raw = await self._call_registry()
+            registry = ModelRegistryDocument.parse(raw)
+            event = self._append(
+                "MODEL_REGISTRY_REFRESH",
+                actor_id=f"registry:{registry.registry_id}",
+                event_class=EventClass.MODEL_REGISTRY,
+                metadata={"registry_document": registry.as_dict()},
+            )
+            self._registry = registry
+            self._registry_verified_at = self._now()
+            log.info("Verified model registry refresh event=%s", getattr(event, "event_hash", "recorded"))
+            return True
+        except (RegistryValidationError, ModelRoutingDenied):
+            raise
+        except Exception as exc:
+            log.warning("Live registry unavailable: %s", type(exc).__name__)
+            if self._cache_is_fresh():
+                return False
+            raise ModelRoutingDenied("no live registry and no fresh verified SCAR cache") from exc
+
+    async def start(self) -> None:
+        if self._started:
+            return
+        # Subscribe only to the contract's three channels.
         self._bus.subscribe("ai_chat", self._on_ai_chat)
         self._bus.subscribe("ai_response", self._on_ai_response)
         self._bus.subscribe("model_error", self._on_model_error)
-
-        log.info("AIModelWatcher started")
+        try:
+            await self.refresh_registry()
+        except Exception:
+            self._bus.unsubscribe("ai_chat", self._on_ai_chat)
+            self._bus.unsubscribe("ai_response", self._on_ai_response)
+            self._bus.unsubscribe("model_error", self._on_model_error)
+            raise
+        self._started = True
 
     async def stop(self) -> None:
-        """Stop the AI model watcher."""
-        # Unsubscribe from events
+        if not self._started:
+            return
         self._bus.unsubscribe("ai_chat", self._on_ai_chat)
         self._bus.unsubscribe("ai_response", self._on_ai_response)
         self._bus.unsubscribe("model_error", self._on_model_error)
+        self._started = False
 
-        log.info("AIModelWatcher stopped")
+    def _model_failed(self, model_id: str) -> bool:
+        if self._model_fixer is None:
+            return False
+        try:
+            return bool(self._model_fixer.is_model_failed(model_id))
+        except Exception as exc:
+            raise ModelRoutingDenied("model_fixer health state is unavailable") from exc
+
+    def _resolve(self, model_id: str) -> Any:
+        if not self._cache_is_fresh() or self._registry is None:
+            raise ModelRoutingDenied("model registry missing or older than 24 hours")
+        for model in self._registry.models:
+            if model.model_id == model_id:
+                if model.status != "ready" or self._model_failed(model.model_id):
+                    raise ModelRoutingDenied(f"model {model_id!r} is not eligible")
+                return model
+        raise ModelRoutingDenied(f"model_id {model_id!r} is not advertised")
+
+    def _review(self, request: Mapping[str, Any], model_id: str) -> None:
+        if self._review_verifier is None:
+            raise ModelRoutingDenied("independent review-of-review verifier is not configured")
+        try:
+            receipt = self._review_verifier(request, model_id)
+        except Exception as exc:
+            raise ModelRoutingDenied("review-of-review verification failed") from exc
+        if not isinstance(receipt, Mapping) or set(receipt) != {"layer1", "layer2"}:
+            raise ModelRoutingDenied("review receipt schema invalid")
+        first, second = receipt["layer1"], receipt["layer2"]
+        required = {"reviewer_id", "verdict", "scope", "evidence_refs", "findings"}
+        for label, layer in (("layer1", first), ("layer2", second)):
+            if not isinstance(layer, Mapping) or set(layer) != required:
+                raise ModelRoutingDenied(f"{label} review schema invalid")
+            if any(not isinstance(layer.get(k), str) or not layer[k].strip()
+                   for k in ("reviewer_id", "verdict", "scope")):
+                raise ModelRoutingDenied(f"{label} reviewer identity/verdict/scope invalid")
+            if layer["scope"] != "model-routing" or layer["verdict"] != "ALLOW":
+                raise ModelRoutingDenied(f"{label} review did not authorize this route")
+            refs = layer["evidence_refs"]
+            if not isinstance(refs, list) or not refs or any(
+                not isinstance(ref, str) or not ref.strip() for ref in refs
+            ):
+                raise ModelRoutingDenied(f"{label} evidence references missing")
+            if not isinstance(layer["findings"], list):
+                raise ModelRoutingDenied(f"{label} findings must be an array")
+        if first["reviewer_id"] == second["reviewer_id"]:
+            raise ModelRoutingDenied("Layer 1 and Layer 2 reviewers must be independent")
+        first_event = self._append(
+            "REVIEW_LAYER1",
+            actor_id=first["reviewer_id"],
+            event_class=EventClass.AUDIT,
+            metadata={"model_id": model_id, "verdict": first["verdict"],
+                      "findings": first["findings"], "evidence_refs": first["evidence_refs"]},
+        )
+        first_hash = getattr(first_event, "event_hash", None)
+        if not isinstance(first_hash, str) or not first_hash:
+            raise ModelRoutingDenied("Layer 1 SCAR event hash unavailable")
+        self._append(
+            "REVIEW_LAYER2",
+            actor_id=second["reviewer_id"],
+            event_class=EventClass.AUDIT,
+            metadata={"model_id": model_id, "verdict": second["verdict"],
+                      "findings": second["findings"], "evidence_refs": second["evidence_refs"],
+                      "layer1_event_hash": first_hash},
+        )
+
+    def select_model(self, request: Mapping[str, Any]) -> str:
+        if not isinstance(request, Mapping):
+            raise ModelRoutingDenied("request must be an object")
+        if not self._cache_is_fresh() or self._registry is None:
+            raise ModelRoutingDenied("no fresh verified model registry")
+        requested = request.get("model_id")
+        if requested is None and request.get("use_judge") is True:
+            requested = request.get("judge_model_id")
+        if requested is None:
+            eligible = [
+                model for model in self._registry.models
+                if model.status == "ready" and not self._model_failed(model.model_id)
+            ]
+            if not eligible:
+                raise ModelRoutingDenied("no eligible advertised model")
+            def score(model: Any) -> tuple[float, str]:
+                samples = list(self._model_latencies.get(model.model_id, ()))
+                usage = self._model_usage.get(model.model_id, 0)
+                errors = self._model_errors.get(model.model_id, 0)
+                error_rate = errors / usage if usage else 0.0
+                latency = sum(samples) / len(samples) if samples else 0.0
+                return (1.0 - error_rate - latency / 10000.0, model.model_id)
+            requested = max(eligible, key=score).model_id
+        if not isinstance(requested, str) or not requested:
+            raise ModelRoutingDenied("requested model_id is invalid")
+        model = self._resolve(requested)  # exact identity comparison; no aliases/substrings
+        self._append(
+            "MODEL_RESOLVED", actor_id=model.model_id,
+            event_class=EventClass.MODEL_REGISTRY,
+            metadata={"model_id": model.model_id, "family": model.family,
+                      "provider_id": model.provider_id, "version": model.version,
+                      "version_status": model.version_status,
+                      "registry_id": self._registry.registry_id},
+        )
+        self._review(request, model.model_id)
+        self._append(
+            "MODEL_SELECTED", actor_id=model.model_id,
+            event_class=EventClass.ROUTING,
+            metadata={"model_id": model.model_id, "provider_id": model.provider_id,
+                      "version": model.version, "version_status": model.version_status},
+        )
+        self._model_usage[model.model_id] = self._model_usage.get(model.model_id, 0) + 1
+        return model.model_id
 
     async def _on_ai_chat(self, event: dict) -> None:
-        """Handle AI chat events."""
-        agent = event.get("agent", "unknown")
-        model = self._extract_model_from_agent(agent)
-
-        # Track usage
-        self._model_usage[model] = self._model_usage.get(model, 0) + 1
-
-        log.debug("AI chat request for model: %s", model)
+        model_id = event.get("model_id")
+        if isinstance(model_id, str) and model_id:
+            self._model_usage[model_id] = self._model_usage.get(model_id, 0) + 1
 
     async def _on_ai_response(self, event: dict) -> None:
-        """Handle AI response events."""
-        agent = event.get("agent", "unknown")
-        model = self._extract_model_from_agent(agent)
-
-        # Track latency if available
-        if "latency_ms" in event:
-            if model not in self._model_latencies:
-                self._model_latencies[model] = []
-            self._model_latencies[model].append(event["latency_ms"])
-
-            # Keep only last 100 latencies
-            if len(self._model_latencies[model]) > 100:
-                self._model_latencies[model].pop(0)
-
-        log.debug("AI response from model: %s", model)
+        model_id, latency = event.get("model_id"), event.get("latency_ms")
+        if isinstance(model_id, str) and model_id and isinstance(latency, (int, float)):
+            if math.isfinite(latency) and latency >= 0:
+                samples = self._model_latencies.setdefault(model_id, deque(maxlen=100))
+                samples.append(float(latency))
 
     async def _on_model_error(self, event: dict) -> None:
-        """Handle model error events."""
-        model = event.get("model", "unknown")
+        model_id = event.get("model_id")
+        if not isinstance(model_id, str) or not model_id:
+            raise ModelRoutingDenied("model_error requires exact model_id")
+        self._model_errors[model_id] = self._model_errors.get(model_id, 0) + 1
+        self._append(
+            "MODEL_ERROR", actor_id=model_id, event_class=EventClass.SECURITY,
+            metadata={"model_id": model_id, "error_code": str(event.get("error_code", "UNSPECIFIED"))},
+        )
+        if self._model_fixer is not None:
+            try:
+                self._model_fixer.mark_model_failed(model_id)
+            except Exception as exc:
+                raise ModelRoutingDenied("failed-model quarantine could not be recorded") from exc
 
-        # Track errors
-        self._model_errors[model] = self._model_errors.get(model, 0) + 1
-
-        log.warning("Model error for: %s (total: %d)", model, self._model_errors[model])
-
-        # Mark model as failed in fixer if available
-        if self._model_fixer:
-            self._model_fixer.mark_model_failed(model)
-
-    def _extract_model_from_agent(self, agent: str) -> str:
-        """Extract model name from agent string."""
-        agent_lower = agent.lower()
-
-        # Check for model families
-        for family in self._model_families:
-            if family in agent_lower:
-                return family
-
-        return agent
-
-    def select_model(self, request: dict) -> str:
-        """
-        Select appropriate model for request.
-
-        Args:
-            request: Request dictionary with context
-
-        Returns:
-            Selected model name
-        """
-        # Check if specific model requested
-        if "model" in request:
-            requested = request["model"]
-            if self._is_model_available(requested):
-                return requested
-
-        # Use judge model for complex routing
-        if request.get("use_judge", False):
-            return self._judge_model
-
-        # Default to best available model
-        return self._get_best_model()
-
-    def _is_model_available(self, model: str) -> bool:
-        """Check if model is available and not failed."""
-        if self._model_fixer and self._model_fixer.is_model_failed(model):
-            return False
-
-        # Check if model exists in any family
-        model_lower = model.lower()
-        for family_models in self._model_families.values():
-            if any(model_lower in m.lower() or m.lower() in model_lower for m in family_models):
-                return True
-
-        return False
-
-    def _get_best_model(self) -> str:
-        """Get best available model based on performance metrics."""
-        # Prefer models with low error rates and good latency
-        best_model = None
-        best_score = float("-inf")
-
-        for family, models in self._model_families.items():
-            for model in models:
-                if self._model_fixer and self._model_fixer.is_model_failed(model):
-                    continue
-
-                # Calculate score based on usage, errors, and latency
-                usage = self._model_usage.get(model, 0)
-                errors = self._model_errors.get(model, 0)
-                error_rate = errors / usage if usage > 0 else 0
-
-                avg_latency = 0
-                if model in self._model_latencies and self._model_latencies[model]:
-                    avg_latency = sum(self._model_latencies[model]) / len(self._model_latencies[model])
-
-                # Score: lower error rate and latency is better
-                score = 1.0 - error_rate - (avg_latency / 10000.0)
-
-                if score > best_score:
-                    best_score = score
-                    best_model = model
-
-        # Default to judge model if no good option found
-        return best_model or self._judge_model
-
-    def get_model_stats(self, model: str) -> dict:
-        """Get statistics for a specific model."""
-        usage = self._model_usage.get(model, 0)
-        errors = self._model_errors.get(model, 0)
-        latencies = self._model_latencies.get(model, [])
-
-        avg_latency = sum(latencies) / len(latencies) if latencies else 0
-        error_rate = errors / usage if usage > 0 else 0
-
+    def get_model_stats(self, model_id: str) -> dict[str, Any]:
+        samples = list(self._model_latencies.get(model_id, ()))
+        usage, errors = self._model_usage.get(model_id, 0), self._model_errors.get(model_id, 0)
         return {
-            "usage_count": usage,
-            "error_count": errors,
-            "error_rate": error_rate,
-            "avg_latency_ms": avg_latency,
-            "latency_samples": len(latencies),
+            "usage_count": usage, "error_count": errors,
+            "error_rate": errors / usage if usage else 0.0,
+            "avg_latency_ms": sum(samples) / len(samples) if samples else 0.0,
+            "latency_samples": len(samples),
         }
 
-    def status(self) -> dict:
-        """Get current AI model watcher status."""
+    def status(self) -> dict[str, Any]:
+        fresh = self._cache_is_fresh()
         return {
-            "judge_model": self._judge_model,
-            "model_families": self._model_families,
+            "contract_id": "SOVEREIGNTY-ONE:CONTRACT:AI-MODEL-WATCHER-REVIEW-OF-REVIEW:v1.1",
+            "registry_available": self._registry is not None,
+            "registry_fresh": fresh,
+            "registry_id": self._registry.registry_id if self._registry else None,
+            "registry_verified_at": self._registry_verified_at.isoformat() if self._registry_verified_at else None,
+            "model_ids": [m.model_id for m in self._registry.models] if fresh and self._registry else [],
             "model_usage": dict(self._model_usage),
             "model_errors": dict(self._model_errors),
             "total_requests": sum(self._model_usage.values()),
             "total_errors": sum(self._model_errors.values()),
+            "subscribed_channels": list(EVENT_CHANNELS) if self._started else [],
+            "timestamp_utc": self._now().isoformat(),
         }
