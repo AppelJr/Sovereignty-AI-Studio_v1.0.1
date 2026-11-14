@@ -57,6 +57,7 @@ class AnthropicProvider:
                     continue
                 models.append({
                     "id": model_id,
+                    "display_name": item.get("display_name", model_id),
                     "created_at": item.get("created_at"),
                     "status": "available",
                     "capabilities": [
