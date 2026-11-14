@@ -445,3 +445,17 @@ class TestModelSelector:
         monkeypatch.delenv("LOCAL_LLM", raising=False)
         with pytest.raises(ValueError, match="model must be specified"):
             build_judge()
+
+    def test_build_judge_uses_provider_aliases_without_pinned_model_ids(self):
+        from ai_core.model_selector import build_judge
+        from ai_core.providers.devassist420_model import DevAssist420ModelAdapter
+        from ai_core.providers.sovereign_api import SovereignAPIProvider
+        from backend.app.services.providers.anthropic_provider import AnthropicProvider
+        from backend.app.services.providers.openai_provider import OpenAIProvider
+        from backend.app.services.providers.xai_provider import XAIProvider
+
+        assert isinstance(build_judge(model="DevAssist420"), DevAssist420ModelAdapter)
+        assert isinstance(build_judge(model="Sovereignty AI Provider", api_url="http://localhost:9899/api/ai"), SovereignAPIProvider)
+        assert isinstance(build_judge(model="Anthropic / Claude Provider", api_key="test"), AnthropicProvider)
+        assert isinstance(build_judge(model="OpenAI / GPT Provider", api_key="test"), OpenAIProvider)
+        assert isinstance(build_judge(model="xAI / Grok Provider", api_key="test"), XAIProvider)
