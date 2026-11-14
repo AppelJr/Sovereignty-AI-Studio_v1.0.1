@@ -108,6 +108,7 @@ class AIModelWatcher:
         self._catalog: dict[str, dict[str, Any]] = {}
         self._catalog_refreshed_at: str | None = None
         self._last_observed: dict[str, Any] | None = None
+        self._last_selected: dict[str, Any] | None = None
         self._started = False
 
     @staticmethod
@@ -123,6 +124,13 @@ class AIModelWatcher:
         self._bus.subscribe("model_error", self._on_model_error)
         self._bus.subscribe("model_catalog_updated", self._on_model_catalog_updated)
         self._started = True
+        if self._provider_adapters:
+            snapshot = await self.refresh_catalog()
+            log.info(
+                "AIModelWatcher catalog refreshed providers=%d errors=%d",
+                len(snapshot["providers"]),
+                len(snapshot["errors"]),
+            )
         log.info("AIModelWatcher started; providers=%s", self._provider_order)
 
     async def stop(self) -> None:
@@ -356,7 +364,7 @@ class AIModelWatcher:
                 continue
             if self._model_fixer and self._model_fixer.is_model_failed(self._key(provider_id, chosen["id"])):
                 continue
-            return {
+            selected = {
                 "provider_id": provider_id,
                 "provider_name": entry["provider_name"],
                 "model_id": chosen["id"],
@@ -365,10 +373,18 @@ class AIModelWatcher:
                 "selection_reason": "judge_policy" if use_judge else (
                     "explicit_request" if requested_model else "provider_default"
                 ),
+                "selected_at": _utc_now(),
             }
+            self._last_selected = dict(selected)
+            return selected
         raise ModelSelectionUnavailable(
             "No eligible provider-advertised model found; refresh provider catalogs or inspect provider policy"
         )
+
+    async def select_route_async(self, request: Mapping[str, Any]) -> dict[str, Any]:
+        """Refresh provider catalogs before selecting the currently advertised model."""
+        await self.refresh_catalog()
+        return self.select_route(request)
 
     def select_model(self, request: dict) -> str:
         """Backward-compatible model-only selector; prefer select_route() for provenance."""
@@ -416,6 +432,7 @@ class AIModelWatcher:
             "provider_order": list(self._provider_order),
             "judge_provider": self._judge_provider,
             "catalog_refreshed_at": self._catalog_refreshed_at,
+            "last_selected": dict(self._last_selected) if self._last_selected else None,
             "last_observed": dict(self._last_observed) if self._last_observed else None,
             "model_usage": dict(self._model_usage),
             "model_errors": dict(self._model_errors),
