@@ -38,6 +38,7 @@ class DevAssist420ModelAdapter:
             return []
         return [{
             "id": self.model_id,
+            "display_name": "DevAssist420",
             "default": True,
             "status": "available",
             "capabilities": ["text"],
