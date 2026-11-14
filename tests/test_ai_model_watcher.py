@@ -99,6 +99,8 @@ def test_response_event_records_exact_provider_and_model_identity():
         await bus.emit("ai_response", {
             "provider_id": "sovereign_api",
             "model_id": "sovereignty-chat-2026-11",
+            "model_version": "provider-revision-17",
+            "model_fingerprint": "sha256:provider-fingerprint",
             "latency_ms": 125.5,
         })
         await watcher.stop()
@@ -108,6 +110,8 @@ def test_response_event_records_exact_provider_and_model_identity():
     assert status["last_observed"]["provider_id"] == "sovereignty_ai"
     assert status["last_observed"]["provider_name"] == "Sovereignty AI"
     assert status["last_observed"]["model_id"] == "sovereignty-chat-2026-11"
+    assert status["last_observed"]["model_version"] == "provider-revision-17"
+    assert status["last_observed"]["model_fingerprint"] == "sha256:provider-fingerprint"
     assert status["total_requests"] == 0
     assert status["total_errors"] == 0
 
@@ -199,3 +203,27 @@ def test_network_provider_catalog_requires_gate_authorization():
     allowed_snapshot = asyncio.run(authorized.refresh_catalog())
     assert authorized_provider.calls == 1
     assert allowed_snapshot["providers"]["openai"]["default_model"] == "gpt-current"
+
+def test_selected_route_preserves_provider_model_metadata():
+    class MetadataProvider:
+        def list_models(self):
+            return [{
+                "id": "devassist420",
+                "display_name": "DevAssist420",
+                "version": "local-configured-revision",
+                "fingerprint": "sha256:local-model-fingerprint",
+                "default": True,
+                "capabilities": ["text"],
+            }]
+
+    watcher = AIModelWatcher(
+        FakeBus(),
+        provider_adapters={"sovereignty_ai": MetadataProvider()},
+    )
+    asyncio.run(watcher.refresh_catalog())
+    route = watcher.select_route({"model": "devassist420"})
+
+    assert route["provider_id"] == "sovereignty_ai"
+    assert route["model_id"] == "devassist420"
+    assert route["model_metadata"]["display_name"] == "DevAssist420"
+    assert route["model_metadata"]["fingerprint"] == "sha256:local-model-fingerprint"
