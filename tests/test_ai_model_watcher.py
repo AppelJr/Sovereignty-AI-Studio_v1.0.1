@@ -151,7 +151,7 @@ def test_model_selector_registry_exposes_sovereign_providers_not_qwen():
     from ai_core.model_selector import CATEGORY_MODELS, ModelCategory
 
     assert ModelCategory.DEVASSIST420 in CATEGORY_MODELS
-    assert ModelCategory.SOVEREIGNTY_AI in CATEGORY_MODELS
+    assert ModelCategory.SOVEREIGNTY_AI_PROVIDER in CATEGORY_MODELS
     assert not hasattr(ModelCategory, "QWEN")
 
 def test_start_and_async_selection_refresh_live_catalog():
