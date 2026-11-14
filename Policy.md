@@ -1474,7 +1474,7 @@ The AI model watcher does not maintain pinned model-version lists. Provider adap
 
 - `DevAssist420ModelAdapter.list_models()` advertises the stable `devassist420` model alias only when the local model file and inference runtime are ready. The watcher registers this adapter under the logical `sovereignty_ai` provider lane; `local_gguf` remains the implementation connector identity.
 - `SovereignAPIProvider.list_models()` is available only for deployments that expose the self-hosted `/models` catalog; an absent or malformed endpoint yields no selectable models.
-- Claude, OpenAI/GPT, and xAI/Grok expose live model catalogs from their official provider APIs. External catalog discovery is disabled by default in the integration example and requires `SOVEREIGN_EXTERNAL_MODEL_DISCOVERY=1` plus the provider's own API key.
+- Claude, OpenAI/GPT, and xAI/Grok expose live model catalogs from their official provider APIs. Their adapters declare `network_required=True`; the watcher will not call them unless a Gate-backed `network_authorizer(provider_id)` explicitly returns `True` and the provider's own API key is configured.
 - Judge selection requires an explicitly advertised `judge` capability or a provider-supplied task default; the watcher never guesses a judge model.
 - Qwen is not a built-in model-selection provider or fallback.
 - Multiple-model catalogs without an explicit default are ambiguous and cannot be selected automatically.
