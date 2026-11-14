@@ -41,7 +41,7 @@ def _utc_now() -> str:
 
 
 def _normalise_provider(value: Any) -> str:
-    raw = str(value or "").strip().lower()
+    raw = str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
     return _PROVIDER_ALIASES.get(raw, raw)
 
 
@@ -326,8 +326,9 @@ class AIModelWatcher:
                 if callable(resolver):
                     chosen_id = resolver("judge")
                     if asyncio.iscoroutine(chosen_id):
+                        chosen_id.close()
                         raise ModelSelectionUnavailable(
-                            "async judge resolver requires awaitable select_route_async()"
+                            "judge resolver must be synchronous; use advertised judge capabilities"
                         )
                     chosen = next((item for item in models if item["id"] == chosen_id), None)
                 else:
