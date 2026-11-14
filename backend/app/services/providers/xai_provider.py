@@ -54,7 +54,11 @@ class XAIProvider:
                 continue
             models.append({
                 "id": model_id,
+                "display_name": item.get("name", model_id),
                 "created": created,
+                "version": item.get("version"),
+                "fingerprint": item.get("fingerprint"),
+                "aliases": item.get("aliases", []),
                 "status": "available",
                 "capabilities": ["text"],
             })
