@@ -11,8 +11,9 @@ class ModelCategory(Enum):
     REGIONAL = "Regional / Legal"
     EXPERIMENTAL = "Experimental"
     GPT4 = "GPT-4 Series"
-    GPT35 = "GPT-3.5 Series"
-    QWEN = "Qwen Models"
+    GPT = "OpenAI Provider"
+    DEVASSIST420 = "DevAssist420 Model"
+    SOVEREIGNTY_AI_PROVIDER = "Sovereignty AI Provider"
 
 
 CATEGORY_MODELS: Dict[ModelCategory, List[Tuple[str, str]]] = {
