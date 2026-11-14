@@ -190,7 +190,7 @@ class ModelFixer:
             model: Model name
 
         Returns:
-            Model family (claude, gpt, grok, qwen, or unknown)
+            Model family (claude, gpt, grok, devassist420, sovereignty_ai, or unknown)
         """
         model_lower = model.lower()
 
