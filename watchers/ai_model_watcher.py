@@ -226,6 +226,7 @@ class AIModelWatcher:
                 key: {
                     "provider_name": value["provider_name"],
                     "model_ids": [item["id"] for item in value["models"]],
+                    "models": [dict(item) for item in value["models"]],
                     "default_model": value["default_model"],
                     "source": value["source"],
                 }
@@ -251,13 +252,24 @@ class AIModelWatcher:
             if not _valid_model_id(model_id) or model_id in seen:
                 continue
             seen.add(model_id)
-            result.append({
+            capabilities = record.get("capabilities", [])
+            aliases = record.get("aliases", [])
+            item = {
                 "id": model_id,
                 "default": record.get("default") is True,
-                "capabilities": list(record.get("capabilities", []))
-                if isinstance(record.get("capabilities", []), (list, tuple)) else [],
+                "capabilities": list(capabilities) if isinstance(capabilities, (list, tuple)) else [],
                 "status": str(record.get("status", "available")).lower(),
-            })
+            }
+            for field in ("display_name", "version", "created_at", "fingerprint", "shutdown_date"):
+                value = record.get(field)
+                if isinstance(value, str) and value:
+                    item[field] = value
+            created = record.get("created")
+            if isinstance(created, int) and not isinstance(created, bool):
+                item["created"] = created
+            if isinstance(aliases, (list, tuple)):
+                item["aliases"] = [alias for alias in aliases if isinstance(alias, str)]
+            result.append(item)
         return [item for item in result if item["status"] in {"available", "active", "ready"}]
 
     async def _on_model_catalog_updated(self, event: dict) -> None:
@@ -311,6 +323,8 @@ class AIModelWatcher:
             "provider_id": provider,
             "provider_name": _PROVIDER_LABELS.get(provider, provider),
             "model_id": model_id,
+            "model_version": event.get("model_version") if isinstance(event.get("model_version"), str) else None,
+            "model_fingerprint": event.get("model_fingerprint") if isinstance(event.get("model_fingerprint"), str) else None,
             "observed_at": _utc_now(),
             "source": "provider_response_event",
         }
@@ -382,6 +396,10 @@ class AIModelWatcher:
                 "provider_id": provider_id,
                 "provider_name": entry["provider_name"],
                 "model_id": chosen["id"],
+                "model_metadata": {
+                    key: value for key, value in chosen.items()
+                    if key not in {"id", "default", "status"}
+                },
                 "model_source": entry["source"],
                 "catalog_refreshed_at": entry["refreshed_at"],
                 "selection_reason": "judge_policy" if use_judge else (
@@ -437,6 +455,7 @@ class AIModelWatcher:
                 key: {
                     "provider_name": entry["provider_name"],
                     "model_ids": [item["id"] for item in entry["models"]],
+                    "models": [dict(item) for item in entry["models"]],
                     "default_model": entry["default_model"],
                     "source": entry["source"],
                     "refreshed_at": entry["refreshed_at"],
