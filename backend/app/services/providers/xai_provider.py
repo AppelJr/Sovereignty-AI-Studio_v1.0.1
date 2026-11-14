@@ -16,6 +16,7 @@ class XAIProvider:
     """Wraps xAI (Grok) Chat Completions API."""
 
     name = "xai"
+    network_required = True
 
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key or os.getenv("XAI_API_KEY", "")
