@@ -100,12 +100,14 @@ class BridgeServer:
     persistent memory, token management, and event watchers.
     """
 
-    def __init__(self, host: str = HOST, port: int = PORT):
+    def __init__(self, host: str = HOST, port: int = PORT, *, model_watcher=None):
         self.host = host
         self.port = port
         self.clients: set = set()
         self._server = None
         self._stopping = False
+        # Supplied by the owner-controlled startup composition; never self-created with fake authority.
+        self._model_watcher = model_watcher
 
         # Memory
         MemoryStore, MemoryHydrator = _try_import_memory()
@@ -159,46 +161,27 @@ class BridgeServer:
     # ------------------------------------------------------------------
 
     async def _chat_sovereign(self, msg: str, sys_prompt: str, agent: str = "sovereign") -> str:
-        """Route to the local sovereign AI bridge — no external SaaS."""
+        """Governed inference only. No direct provider or HTTP fallback exists."""
+        if self._model_watcher is None:
+            log.error("Model watcher is not injected; inference denied")
+            return "[Sovereign bridge denied: MODEL_GOVERNANCE_NOT_CONFIGURED]"
         try:
             from ai_core.sovereign_bridge import SovereignBridge
-
-            bridge = SovereignBridge()
+            bridge = SovereignBridge(model_watcher=self._model_watcher)
             messages = []
             if sys_prompt:
                 messages.append({"role": "system", "content": sys_prompt})
             messages.append({"role": "user", "content": msg})
-            return bridge.chat(messages)
-        except Exception as e:  # noqa: BLE001
-            log.warning("Sovereign bridge failed, falling back to HTTP: %s", e)
-
-        # HTTP fallback to the sovereign API endpoint
-        try:
-            messages = [{"role": "user", "content": msg}]
-            if sys_prompt:
-                messages.insert(0, {"role": "system", "content": sys_prompt})
-            body = json.dumps({
-                "messages": messages,
-                "max_tokens": 2048,
-                "context": {"agent": agent},
-            }).encode()
-            req = urllib.request.Request(
-                f"{SOVEREIGN_API_URL}/chat",
-                data=body,
-                headers={"Content-Type": "application/json"},
-                method="POST",
+            # actor_id, approval_id and scope must be supplied by the authenticated
+            # Sovereignty-AI-Gate request context; agent labels are not identities.
+            return await asyncio.to_thread(
+                bridge.chat, messages,
+                context={"agent": agent},
+                max_tokens=2048,
             )
-            with urllib.request.urlopen(req, timeout=30) as r:
-                data = json.loads(r.read())
-                return (
-                    data.get("text")
-                    or data.get("response")
-                    or (data.get("choices", [{}])[0].get("message", {}).get("content", ""))
-                    or "[no response]"
-                )
-        except Exception as e:  # noqa: BLE001
-            log.error("Sovereign API error: %s", e)
-            return f"[Sovereign bridge error: {e}]"
+        except Exception as exc:  # noqa: BLE001
+            log.error("Governed inference denied (%s)", type(exc).__name__)
+            return f"[Sovereign bridge denied: {type(exc).__name__}]"
 
     async def ai_chat(self, ws, msg: str, agent: str, context: str, system: str = "", session: str = "default"):
         sys_prompt = system or (
