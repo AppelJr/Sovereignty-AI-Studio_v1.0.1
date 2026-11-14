@@ -61,11 +61,11 @@ class TestModelFixer:
         fixer.register_fallback("claude", "gpt")
         assert fixer.get_fallback_model("claude") == "gpt"
 
-    def test_get_fallback_model_family(self):
+    def test_cross_provider_fallback_is_not_guessed(self):
         fixer = ModelFixer()
-        fallback = fixer.get_fallback_model("claude-3-opus")
-        assert fallback is not None
-        assert "gpt" in fallback.lower()
+        assert fixer.get_fallback_model("claude-3-opus") is None
+        fixer.register_fallback("claude-3-opus", "devassist420")
+        assert fixer.get_fallback_model("claude-3-opus") == "devassist420"
 
     def test_fix_model_selection(self):
         fixer = ModelFixer()
@@ -75,9 +75,10 @@ class TestModelFixer:
         model = fixer.fix_model_selection("gpt-4", available)
         assert model == "gpt-4"
 
-        # Test fallback
+        # Cross-provider fallback must be explicitly registered.
+        fixer.register_fallback("claude", "gpt-4")
         model = fixer.fix_model_selection("claude", available)
-        assert model in available
+        assert model == "gpt-4"
 
     def test_fix_model_selection_no_match(self):
         fixer = ModelFixer()
@@ -112,7 +113,9 @@ class TestModelFixer:
         assert fixer.get_model_family("claude-3-opus") == "claude"
         assert fixer.get_model_family("gpt-4") == "gpt"
         assert fixer.get_model_family("grok-1") == "grok"
-        assert fixer.get_model_family("qwen-2-72b") == "qwen"
+        assert fixer.get_model_family("devassist420") == "devassist420"
+        assert fixer.get_model_family("sovereignty_ai") == "sovereignty_ai"
+        assert fixer.get_model_family("qwen-2-72b") == "unknown"
         assert fixer.get_model_family("unknown-model") == "unknown"
 
     def test_reset_failed_models(self):
