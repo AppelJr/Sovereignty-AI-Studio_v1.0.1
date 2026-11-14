@@ -1,204 +1,412 @@
-"""
-AI Model Selection Watcher
+"""Provider-aware model watcher with live catalog discovery.
 
-Monitors AI model selection events and routes requests to appropriate models.
-Supports Claude, GPT, Grok, Qwen families, and "judge" model routing logic.
+Model IDs are never guessed or hard-coded here. Provider adapters are the
+source of truth: adapters expose list_models() and, when multiple models are
+available, an explicit default_model (or default_model_for_task(task)).
+Every selection and observed response reports both provider and exact model ID.
+
+DevAssist420 is the device-local model participant. Sovereignty AI is the
+sovereign API provider. Neither component is an authorization authority.
 """
+from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Optional
+import math
+import os
+from collections import defaultdict, deque
+from datetime import datetime, timezone
+from typing import Any, Mapping
 
 log = logging.getLogger("watchers.ai_model")
 
+_PROVIDER_ALIASES = {
+    "devassist420": "devassist420",
+    "local_gguf": "devassist420",
+    "sovereignty_ai": "sovereignty_ai",
+    "sovereign_api": "sovereignty_ai",
+}
+_PROVIDER_LABELS = {
+    "devassist420": "DevAssist420",
+    "sovereignty_ai": "Sovereignty AI",
+}
+
+
+class ModelSelectionUnavailable(RuntimeError):
+    """No provider-advertised model is eligible for the requested route."""
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _normalise_provider(value: Any) -> str:
+    raw = str(value or "").strip().lower()
+    return _PROVIDER_ALIASES.get(raw, raw)
+
+
+def _valid_model_id(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and bool(value.strip())
+        and len(value) <= 256
+        and not any(ord(char) < 32 for char in value)
+    )
+
 
 class AIModelWatcher:
-    """
-    Watches AI model selection and routing events.
-    Integrates with EventBus to monitor model usage and health.
-    """
+    """Observe model usage and select only models advertised by live adapters."""
 
-    def __init__(self, bus, model_fixer=None):
+    def __init__(
+        self,
+        bus,
+        model_fixer=None,
+        *,
+        provider_adapters: Mapping[str, Any] | None = None,
+        provider_order: tuple[str, ...] | None = None,
+        judge_provider: str | None = None,
+        latency_window: int = 100,
+    ) -> None:
         self._bus = bus
         self._model_fixer = model_fixer
-        self._task: Optional[asyncio.Task] = None
-
-        # Model usage statistics
-        self._model_usage: dict[str, int] = {}
-        self._model_errors: dict[str, int] = {}
-        self._model_latencies: dict[str, list[float]] = {}
-
-        # Available model families
-        self._model_families = {
-            "claude": ["claude-3-opus", "claude-3-sonnet", "claude-3-haiku", "claude-sonnet-4-5"],
-            "gpt": ["gpt-4", "gpt-4-turbo", "gpt-3.5-turbo"],
-            "grok": ["grok-1", "grok-2"],
-            "qwen": ["qwen-2-72b", "qwen-1.5-14b"],
+        self._provider_adapters = {
+            _normalise_provider(key): value
+            for key, value in (provider_adapters or {}).items()
         }
+        configured_order = provider_order or tuple(
+            item.strip()
+            for item in os.getenv(
+                "SOVEREIGN_MODEL_PROVIDER_ORDER",
+                "devassist420,sovereignty_ai",
+            ).split(",")
+            if item.strip()
+        )
+        self._provider_order = tuple(dict.fromkeys(
+            _normalise_provider(item) for item in configured_order
+        ))
+        self._judge_provider = _normalise_provider(
+            judge_provider or os.getenv("SOVEREIGN_JUDGE_PROVIDER", "sovereignty_ai")
+        )
+        if latency_window < 1 or latency_window > 1000:
+            raise ValueError("latency_window must be between 1 and 1000")
+        self._latency_window = latency_window
 
-        # Judge model for routing
-        self._judge_model = "claude-sonnet-4-5"
+        self._model_usage: dict[str, int] = defaultdict(int)
+        self._model_errors: dict[str, int] = defaultdict(int)
+        self._model_latencies: dict[str, deque[float]] = defaultdict(
+            lambda: deque(maxlen=self._latency_window)
+        )
+        self._catalog: dict[str, dict[str, Any]] = {}
+        self._catalog_refreshed_at: str | None = None
+        self._last_observed: dict[str, Any] | None = None
+        self._started = False
+
+    @staticmethod
+    def _key(provider: str, model_id: str) -> str:
+        return f"{_normalise_provider(provider)}:{model_id}"
 
     async def start(self) -> None:
-        """Start the AI model watcher."""
-        if self._task and not self._task.done():
+        """Subscribe once; catalog refresh remains explicit and provider-owned."""
+        if self._started:
             return
-
-        # Subscribe to relevant events
         self._bus.subscribe("ai_chat", self._on_ai_chat)
         self._bus.subscribe("ai_response", self._on_ai_response)
         self._bus.subscribe("model_error", self._on_model_error)
-
-        log.info("AIModelWatcher started")
+        self._bus.subscribe("model_catalog_updated", self._on_model_catalog_updated)
+        self._started = True
+        log.info("AIModelWatcher started; providers=%s", self._provider_order)
 
     async def stop(self) -> None:
-        """Stop the AI model watcher."""
-        # Unsubscribe from events
+        """Unsubscribe idempotently."""
+        if not self._started:
+            return
         self._bus.unsubscribe("ai_chat", self._on_ai_chat)
         self._bus.unsubscribe("ai_response", self._on_ai_response)
         self._bus.unsubscribe("model_error", self._on_model_error)
-
+        self._bus.unsubscribe("model_catalog_updated", self._on_model_catalog_updated)
+        self._started = False
         log.info("AIModelWatcher stopped")
 
+    async def refresh_catalog(self) -> dict[str, Any]:
+        """Refresh models from adapter metadata; never invent a model version.
+
+        An adapter may expose async or synchronous list_models(). DevAssist420's
+        local adapter may instead expose its single configured model_id. A
+        provider with multiple models must explicitly advertise its default.
+        """
+        refreshed: dict[str, dict[str, Any]] = {}
+        errors: dict[str, str] = {}
+        for provider_id, adapter in self._provider_adapters.items():
+            try:
+                listed = None
+                list_method = getattr(adapter, "list_models", None)
+                if callable(list_method):
+                    listed = list_method()
+                    if asyncio.iscoroutine(listed):
+                        listed = await listed
+                elif _valid_model_id(getattr(adapter, "model_id", None)):
+                    listed = [{"id": adapter.model_id, "default": True}]
+
+                default_model = getattr(adapter, "default_model", None)
+                if callable(default_model):
+                    default_model = default_model()
+                    if asyncio.iscoroutine(default_model):
+                        default_model = await default_model
+
+                task_defaults = getattr(adapter, "default_model_for_task", None)
+                models = self._normalise_catalog_items(listed)
+                if not models:
+                    raise ModelSelectionUnavailable("adapter advertised no models")
+
+                if not _valid_model_id(default_model):
+                    defaults = [item["id"] for item in models if item.get("default") is True]
+                    if len(defaults) == 1:
+                        default_model = defaults[0]
+                    elif len(models) == 1:
+                        default_model = models[0]["id"]
+                    else:
+                        default_model = None
+
+                if default_model is not None and default_model not in {
+                    item["id"] for item in models
+                }:
+                    raise ModelSelectionUnavailable(
+                        "adapter default_model is not present in its advertised catalog"
+                    )
+
+                refreshed[provider_id] = {
+                    "provider_id": provider_id,
+                    "provider_name": _PROVIDER_LABELS.get(provider_id, provider_id),
+                    "models": models,
+                    "default_model": default_model,
+                    "default_model_for_task": task_defaults if callable(task_defaults) else None,
+                    "refreshed_at": _utc_now(),
+                    "source": "provider_adapter",
+                }
+            except Exception as exc:
+                errors[provider_id] = type(exc).__name__
+                log.warning("Model catalog refresh failed provider=%s error=%s",
+                            provider_id, type(exc).__name__)
+
+        self._catalog = refreshed
+        self._catalog_refreshed_at = _utc_now()
+        return {
+            "providers": {
+                key: {
+                    "provider_name": value["provider_name"],
+                    "model_ids": [item["id"] for item in value["models"]],
+                    "default_model": value["default_model"],
+                    "source": value["source"],
+                }
+                for key, value in refreshed.items()
+            },
+            "errors": errors,
+            "refreshed_at": self._catalog_refreshed_at,
+        }
+
+    @staticmethod
+    def _normalise_catalog_items(items: Any) -> list[dict[str, Any]]:
+        if isinstance(items, Mapping):
+            items = items.get("data", items.get("models"))
+        if not isinstance(items, (list, tuple)):
+            return []
+        result = []
+        seen = set()
+        for item in items:
+            record = {"id": item} if isinstance(item, str) else item
+            if not isinstance(record, Mapping):
+                continue
+            model_id = record.get("id") or record.get("model_id")
+            if not _valid_model_id(model_id) or model_id in seen:
+                continue
+            seen.add(model_id)
+            result.append({
+                "id": model_id,
+                "default": record.get("default") is True,
+                "capabilities": list(record.get("capabilities", []))
+                if isinstance(record.get("capabilities", []), (list, tuple)) else [],
+                "status": str(record.get("status", "available")).lower(),
+            })
+        return [item for item in result if item["status"] in {"available", "active", "ready"}]
+
+    async def _on_model_catalog_updated(self, event: dict) -> None:
+        """Accept a provider-published catalog only when it contains explicit IDs."""
+        provider = _normalise_provider(event.get("provider_id") or event.get("provider"))
+        models = self._normalise_catalog_items(event.get("models"))
+        if not provider or not models:
+            log.warning("Ignoring malformed model_catalog_updated event")
+            return
+        default_model = event.get("default_model")
+        if default_model is not None and default_model not in {m["id"] for m in models}:
+            log.warning("Ignoring catalog with non-member default model provider=%s", provider)
+            return
+        self._catalog[provider] = {
+            "provider_id": provider,
+            "provider_name": _PROVIDER_LABELS.get(provider, provider),
+            "models": models,
+            "default_model": default_model,
+            "default_model_for_task": None,
+            "refreshed_at": _utc_now(),
+            "source": "provider_event",
+        }
+        self._catalog_refreshed_at = _utc_now()
+
+    def _event_identity(self, event: Mapping[str, Any]) -> tuple[str, str]:
+        provider = _normalise_provider(
+            event.get("provider_id") or event.get("provider") or event.get("connector")
+        )
+        model_id = event.get("model_id") or event.get("model")
+        if not provider:
+            # Legacy events may contain the stable provider label as agent.
+            provider = _normalise_provider(event.get("agent"))
+        if not _valid_model_id(model_id):
+            model_id = "unreported"
+        return provider or "unknown", model_id
+
     async def _on_ai_chat(self, event: dict) -> None:
-        """Handle AI chat events."""
-        agent = event.get("agent", "unknown")
-        model = self._extract_model_from_agent(agent)
-
-        # Track usage
-        self._model_usage[model] = self._model_usage.get(model, 0) + 1
-
-        log.debug("AI chat request for model: %s", model)
+        provider, model_id = self._event_identity(event)
+        self._model_usage[self._key(provider, model_id)] += 1
+        log.debug("AI request provider=%s model=%s", provider, model_id)
 
     async def _on_ai_response(self, event: dict) -> None:
-        """Handle AI response events."""
-        agent = event.get("agent", "unknown")
-        model = self._extract_model_from_agent(agent)
-
-        # Track latency if available
-        if "latency_ms" in event:
-            if model not in self._model_latencies:
-                self._model_latencies[model] = []
-            self._model_latencies[model].append(event["latency_ms"])
-
-            # Keep only last 100 latencies
-            if len(self._model_latencies[model]) > 100:
-                self._model_latencies[model].pop(0)
-
-        log.debug("AI response from model: %s", model)
+        provider, model_id = self._event_identity(event)
+        key = self._key(provider, model_id)
+        latency = event.get("latency_ms")
+        if isinstance(latency, (int, float)) and not isinstance(latency, bool):
+            latency = float(latency)
+            if math.isfinite(latency) and latency >= 0:
+                self._model_latencies[key].append(latency)
+        self._last_observed = {
+            "provider_id": provider,
+            "provider_name": _PROVIDER_LABELS.get(provider, provider),
+            "model_id": model_id,
+            "observed_at": _utc_now(),
+            "source": "provider_response_event",
+        }
+        log.info("AI response provider=%s model=%s", provider, model_id)
 
     async def _on_model_error(self, event: dict) -> None:
-        """Handle model error events."""
-        model = event.get("model", "unknown")
+        provider, model_id = self._event_identity(event)
+        key = self._key(provider, model_id)
+        self._model_errors[key] += 1
+        log.warning("Model error provider=%s model=%s total=%d",
+                    provider, model_id, self._model_errors[key])
+        if self._model_fixer and model_id != "unreported":
+            self._model_fixer.mark_model_failed(model_id)
 
-        # Track errors
-        self._model_errors[model] = self._model_errors.get(model, 0) + 1
+    def select_route(self, request: Mapping[str, Any]) -> dict[str, Any]:
+        """Return an explicit provider + provider-advertised model selection."""
+        if not isinstance(request, Mapping):
+            raise TypeError("request must be a mapping")
+        use_judge = request.get("use_judge") is True
+        requested_provider = _normalise_provider(
+            request.get("provider_id") or request.get("provider")
+        )
+        requested_model = request.get("model_id") or request.get("model")
 
-        log.warning("Model error for: %s (total: %d)", model, self._model_errors[model])
+        if requested_model is not None and not _valid_model_id(requested_model):
+            raise ValueError("requested model_id must be a non-empty string")
 
-        # Mark model as failed in fixer if available
-        if self._model_fixer:
-            self._model_fixer.mark_model_failed(model)
+        provider_candidates = (
+            [self._judge_provider] if use_judge else
+            [requested_provider] if requested_provider else
+            list(self._provider_order)
+        )
+        for provider_id in provider_candidates:
+            entry = self._catalog.get(provider_id)
+            if not entry:
+                continue
+            models = entry["models"]
+            chosen = None
+            if requested_model is not None:
+                chosen = next((item for item in models if item["id"] == requested_model), None)
+            elif use_judge:
+                adapter = self._provider_adapters.get(provider_id)
+                resolver = getattr(adapter, "default_model_for_task", None)
+                if callable(resolver):
+                    chosen_id = resolver("judge")
+                    if asyncio.iscoroutine(chosen_id):
+                        raise ModelSelectionUnavailable(
+                            "async judge resolver requires awaitable select_route_async()"
+                        )
+                    chosen = next((item for item in models if item["id"] == chosen_id), None)
+                else:
+                    chosen = next((item for item in models
+                                   if "judge" in item["capabilities"]), None)
+            else:
+                default_id = entry.get("default_model")
+                if default_id:
+                    chosen = next((item for item in models if item["id"] == default_id), None)
+                if chosen is None:
+                    chosen = next((item for item in models if item["default"]), None)
+                if chosen is None and len(models) == 1:
+                    chosen = models[0]
 
-    def _extract_model_from_agent(self, agent: str) -> str:
-        """Extract model name from agent string."""
-        agent_lower = agent.lower()
-
-        # Check for model families
-        for family in self._model_families:
-            if family in agent_lower:
-                return family
-
-        return agent
+            if chosen is None:
+                continue
+            if self._model_fixer and self._model_fixer.is_model_failed(chosen["id"]):
+                continue
+            return {
+                "provider_id": provider_id,
+                "provider_name": entry["provider_name"],
+                "model_id": chosen["id"],
+                "model_source": entry["source"],
+                "catalog_refreshed_at": entry["refreshed_at"],
+                "selection_reason": "judge_policy" if use_judge else (
+                    "explicit_request" if requested_model else "provider_default"
+                ),
+            }
+        raise ModelSelectionUnavailable(
+            "No eligible provider-advertised model found; refresh provider catalogs or inspect provider policy"
+        )
 
     def select_model(self, request: dict) -> str:
-        """
-        Select appropriate model for request.
+        """Backward-compatible model-only selector; prefer select_route() for provenance."""
+        return self.select_route(request)["model_id"]
 
-        Args:
-            request: Request dictionary with context
-
-        Returns:
-            Selected model name
-        """
-        # Check if specific model requested
-        if "model" in request:
-            requested = request["model"]
-            if self._is_model_available(requested):
-                return requested
-
-        # Use judge model for complex routing
-        if request.get("use_judge", False):
-            return self._judge_model
-
-        # Default to best available model
-        return self._get_best_model()
-
-    def _is_model_available(self, model: str) -> bool:
-        """Check if model is available and not failed."""
-        if self._model_fixer and self._model_fixer.is_model_failed(model):
-            return False
-
-        # Check if model exists in any family
-        model_lower = model.lower()
-        for family_models in self._model_families.values():
-            if any(model_lower in m.lower() or m.lower() in model_lower for m in family_models):
-                return True
-
-        return False
-
-    def _get_best_model(self) -> str:
-        """Get best available model based on performance metrics."""
-        # Prefer models with low error rates and good latency
-        best_model = None
-        best_score = float("-inf")
-
-        for family, models in self._model_families.items():
-            for model in models:
-                if self._model_fixer and self._model_fixer.is_model_failed(model):
-                    continue
-
-                # Calculate score based on usage, errors, and latency
-                usage = self._model_usage.get(model, 0)
-                errors = self._model_errors.get(model, 0)
-                error_rate = errors / usage if usage > 0 else 0
-
-                avg_latency = 0
-                if model in self._model_latencies and self._model_latencies[model]:
-                    avg_latency = sum(self._model_latencies[model]) / len(self._model_latencies[model])
-
-                # Score: lower error rate and latency is better
-                score = 1.0 - error_rate - (avg_latency / 10000.0)
-
-                if score > best_score:
-                    best_score = score
-                    best_model = model
-
-        # Default to judge model if no good option found
-        return best_model or self._judge_model
-
-    def get_model_stats(self, model: str) -> dict:
-        """Get statistics for a specific model."""
-        usage = self._model_usage.get(model, 0)
-        errors = self._model_errors.get(model, 0)
-        latencies = self._model_latencies.get(model, [])
-
-        avg_latency = sum(latencies) / len(latencies) if latencies else 0
-        error_rate = errors / usage if usage > 0 else 0
-
+    def get_model_stats(self, model: str, provider: str | None = None) -> dict:
+        """Return stats keyed by exact model ID and optional provider identity."""
+        if provider is None:
+            matches = [
+                (key, value) for key, value in self._model_usage.items()
+                if key.endswith(":" + model)
+            ]
+            usage = sum(value for _, value in matches)
+            errors = sum(self._model_errors.get(key, 0) for key, _ in matches)
+            latencies = [
+                sample for key, samples in self._model_latencies.items()
+                if key.endswith(":" + model) for sample in samples
+            ]
+        else:
+            key = self._key(provider, model)
+            usage = self._model_usage.get(key, 0)
+            errors = self._model_errors.get(key, 0)
+            latencies = list(self._model_latencies.get(key, ()))
         return {
             "usage_count": usage,
             "error_count": errors,
-            "error_rate": error_rate,
-            "avg_latency_ms": avg_latency,
+            "error_rate": errors / usage if usage else 0.0,
+            "avg_latency_ms": sum(latencies) / len(latencies) if latencies else 0.0,
             "latency_samples": len(latencies),
         }
 
-    def status(self) -> dict:
-        """Get current AI model watcher status."""
+    def status(self) -> dict[str, Any]:
+        """Expose exact provider/model identity and catalog provenance."""
         return {
-            "judge_model": self._judge_model,
-            "model_families": self._model_families,
+            "providers": {
+                key: {
+                    "provider_name": entry["provider_name"],
+                    "model_ids": [item["id"] for item in entry["models"]],
+                    "default_model": entry["default_model"],
+                    "source": entry["source"],
+                    "refreshed_at": entry["refreshed_at"],
+                }
+                for key, entry in self._catalog.items()
+            },
+            "provider_order": list(self._provider_order),
+            "judge_provider": self._judge_provider,
+            "catalog_refreshed_at": self._catalog_refreshed_at,
+            "last_observed": dict(self._last_observed) if self._last_observed else None,
             "model_usage": dict(self._model_usage),
             "model_errors": dict(self._model_errors),
             "total_requests": sum(self._model_usage.values()),
