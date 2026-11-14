@@ -391,6 +391,13 @@ class TestModelSelector:
         assert ModelCategory.JUDGE in CATEGORY_MODELS
         assert len(CATEGORY_MODELS[ModelCategory.JUDGE]) == 1
 
+    def test_sovereign_provider_categories_replace_qwen(self):
+        assert ModelCategory.DEVASSIST420 in CATEGORY_MODELS
+        assert ModelCategory.SOVEREIGNTY_AI in CATEGORY_MODELS
+        assert "DevAssist420" in [name for name, _ in CATEGORY_MODELS[ModelCategory.DEVASSIST420]]
+        assert "Sovereignty AI" in [name for name, _ in CATEGORY_MODELS[ModelCategory.SOVEREIGNTY_AI]]
+        assert not hasattr(ModelCategory, "QWEN")
+
     def test_generate_model_map_flat(self):
         model_map = generate_model_map()
         assert isinstance(model_map, dict)
