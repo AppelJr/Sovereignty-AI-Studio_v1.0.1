@@ -17,6 +17,7 @@ class AnthropicProvider:
     """Wraps Anthropic Messages API."""
 
     name = "anthropic"
+    network_required = True
 
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key or os.getenv("ANTHROPIC_API_KEY", "")
