@@ -22,6 +22,48 @@ class OpenAIProvider:
         if not self.api_key:
             raise ValueError("OPENAI_API_KEY is not configured")
 
+    async def list_models(self) -> list[dict]:
+        """Discover active chat-capable GPT models from OpenAI's model catalog.
+
+        The newest unique provider creation timestamp is the default. No model
+        version is pinned in this adapter; ambiguous newest timestamps fail closed.
+        """
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
+            response = await client.get(f"{OPENAI_API_BASE}/models", headers=headers)
+            response.raise_for_status()
+            payload = response.json()
+
+        raw_models = payload.get("data") if isinstance(payload, dict) else None
+        if not isinstance(raw_models, list):
+            raise RuntimeError("OpenAI model catalog response is malformed")
+
+        excluded = ("embedding", "audio", "transcribe", "tts", "realtime",
+                    "moderation", "search", "image", "whisper")
+        models = []
+        for item in raw_models:
+            if not isinstance(item, dict):
+                continue
+            model_id = item.get("id")
+            if not isinstance(model_id, str) or not model_id.startswith("gpt-"):
+                continue
+            if any(token in model_id.lower() for token in excluded):
+                continue
+            if item.get("shutdown_date"):
+                continue
+            created = item.get("created")
+            if not isinstance(created, int) or isinstance(created, bool):
+                continue
+            models.append({"id": model_id, "created": created, "status": "available"})
+
+        if not models:
+            raise RuntimeError("OpenAI returned no active chat-capable GPT models")
+        newest = max(item["created"] for item in models)
+        newest_items = [item for item in models if item["created"] == newest]
+        if len(newest_items) == 1:
+            newest_items[0]["default"] = True
+        return models
+
     async def chat(
         self,
         prompt: str,
