@@ -306,11 +306,12 @@ watcher = AIModelWatcher(
     provider_adapters={
         "sovereignty_ai": DevAssist420ModelAdapter(),
     },
+    network_authorizer=None,  # inject the Gate authorization callback when permitted
 )
 
 # Startup discovers current provider-advertised models.
-# External discovery is disabled unless SOVEREIGN_EXTERNAL_MODEL_DISCOVERY=1
-# and the corresponding provider API key is configured.
+# External discovery requires a Gate-backed network_authorizer callback
+# and the corresponding provider API key. Without it, no network call is made.
 await watcher.start()
 
 # Refresh before selection and return exact provider + model ID.
