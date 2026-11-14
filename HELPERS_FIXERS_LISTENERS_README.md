@@ -309,10 +309,12 @@ watcher = AIModelWatcher(
 )
 
 # Startup discovers current provider-advertised models.
+# External discovery is disabled unless SOVEREIGN_EXTERNAL_MODEL_DISCOVERY=1
+# and the corresponding provider API key is configured.
 await watcher.start()
 
 # Refresh before selection and return exact provider + model ID.
-route = await watcher.select_route_async({"use_judge": True})
+route = await watcher.select_route_async({"use_judge": False})
 # route: provider_id="sovereignty_ai", model_id="devassist420" (when provider advertises it), catalog source, timestamp
 
 # Statistics are scoped by provider and exact model ID.
