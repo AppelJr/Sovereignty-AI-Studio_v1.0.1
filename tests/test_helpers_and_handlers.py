@@ -393,9 +393,9 @@ class TestModelSelector:
 
     def test_sovereign_provider_categories_replace_qwen(self):
         assert ModelCategory.DEVASSIST420 in CATEGORY_MODELS
-        assert ModelCategory.SOVEREIGNTY_AI in CATEGORY_MODELS
+        assert ModelCategory.SOVEREIGNTY_AI_PROVIDER in CATEGORY_MODELS
         assert "DevAssist420" in [name for name, _ in CATEGORY_MODELS[ModelCategory.DEVASSIST420]]
-        assert "Sovereignty AI" in [name for name, _ in CATEGORY_MODELS[ModelCategory.SOVEREIGNTY_AI]]
+        assert "Sovereignty AI Provider" in [name for name, _ in CATEGORY_MODELS[ModelCategory.SOVEREIGNTY_AI_PROVIDER]]
         assert not hasattr(ModelCategory, "QWEN")
 
     def test_generate_model_map_flat(self):
