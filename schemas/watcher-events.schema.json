@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sovereignty.one/schemas/ai-model-watcher-events-v1.schema.json",
+  "title": "Assistant-side model watcher event payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["model_id", "request_id"],
+  "properties": {
+    "model_id": {"type": "string", "minLength": 1},
+    "request_id": {"type": "string", "minLength": 1},
+    "latency_ms": {"type": "number", "minimum": 0},
+    "error_code": {"type": "string", "pattern": "^[A-Z0-9_.-]{1,64}$"}
+  },
+  "not": {
+    "anyOf": [
+      {"required": ["prompt"]},
+      {"required": ["messages"]},
+      {"required": ["response"]},
+      {"required": ["user_id"]},
+      {"required": ["userId"]}
+    ]
+  }
+}

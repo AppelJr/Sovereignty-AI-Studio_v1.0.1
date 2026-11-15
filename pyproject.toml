@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Sovereign AI infrastructure and tools"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi==0.162.0",
+    "fastapi==0.162.5",
     "quart==0.22.0",
     "uvicorn[standard]==0.51.0",
     "pydantic[email]==2.13.4",
@@ -21,9 +21,9 @@ dependencies = [
     "requests==2.34.2",
     "httpx==0.28.1",
     "aiohttp==3.14.5",
-    "websockets==17.3",
+    "websockets==17.4",
     "python-dotenv==1.2.4",
-    "python-multipart==0.0.32",
+    "python-multipart==0.0.33",
     "jsonschema>=4.25.1,<5",
 ]
 
@@ -31,7 +31,7 @@ dependencies = [
 ml = [
     "numpy==2.5.2",
     "torch==2.14.1",
-    "onnx==1.22.0",
+    "onnx==1.23.2",
     "onnxruntime==1.31.0",
     "piper-tts==1.8.0",
 ]
@@ -40,7 +40,7 @@ pqc = [
 ]
 test = [
     "pytest==9.2.0",
-    "pytest-asyncio==1.4.0",
+    "pytest-asyncio==1.4.1.post1",
     "httpx==0.28.1",
 ]
 lint = [

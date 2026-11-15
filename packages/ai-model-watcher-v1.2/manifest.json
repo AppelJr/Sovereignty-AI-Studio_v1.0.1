@@ -1,0 +1,28 @@
+{
+  "package_id": "sovereignty-one.ai-model-watcher",
+  "package_version": "1.2.0",
+  "contract_id": "SOVEREIGNTY-ONE:CONTRACT:AI-MODEL-WATCHER-REVIEW-OF-REVIEW:v1.2",
+  "entrypoints": {
+    "watcher": "watchers.ai_model_watcher:AIModelWatcher",
+    "bridge_adapter": "bridge.watcher_adapter:WatcherAdapter",
+    "registry": "ai_core.model_registry:ModelRegistryDocument",
+    "scar_adapter": "sovereign.scar.ledger:SCARLedger.record"
+  },
+  "scope": {
+    "observes": ["assistant_model_selection", "model_resolution", "inference_start", "response_completion", "model_errors"],
+    "excludes": ["user_identity_telemetry", "raw_prompts", "raw_responses", "raw_message_payloads"]
+  },
+  "security": {
+    "exact_model_identity": true,
+    "fuzzy_matching": false,
+    "scar_record_required": true,
+    "scar_write_failure": "DENY",
+    "durable_scar_required_for_routing": true,
+    "offline_fallback_enabled": false
+  },
+  "verification": {
+    "repository_tests": "NOT_RUN",
+    "runtime_integration": "BLOCKED_UNTIL_DURABLE_SCAR_AND_GATE_VERIFIERS_ARE_INJECTED",
+    "production": "NOT_APPROVED"
+  }
+}

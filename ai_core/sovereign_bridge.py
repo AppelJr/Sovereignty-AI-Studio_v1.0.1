@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import time
 import logging
+from uuid import uuid4
 from typing import Any, Dict, Generator, List, Optional
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,7 @@ class SovereignBridge:
         sovereign_model_path: Optional[str] = None,
         sovereign_onnx_path: Optional[str] = None,
         sovereign_api_url: Optional[str] = None,
+        watcher_adapter: Optional[Any] = None,
     ):
         self._order = provider_order or _DEFAULT_ORDER
         self._cfg = {
@@ -44,6 +46,7 @@ class SovereignBridge:
             ),
         }
         self._providers: Dict[str, Any] = {}
+        self._watcher_adapter = watcher_adapter
 
     def chat(
         self,
@@ -53,34 +56,61 @@ class SovereignBridge:
         max_tokens: int = 1200,
         stream: bool = False,
     ) -> str | Generator[str, None, None]:
-        """Execute in configured order; local GGUF failures never fall back remotely."""
+        """Execute one exact, watcher-authorized provider route; never fall through."""
+        if self._watcher_adapter is None:
+            raise ProviderError("MODEL_WATCHER_NOT_CONFIGURED")
+
         context = context or {}
-        for provider_name in self._order:
-            provider_name = provider_name.strip()
-            try:
-                provider = self._get_provider(provider_name)
-                logger.info(
-                    "Trying provider=%s model=%s",
-                    provider_name,
-                    getattr(provider, "model_id", "unspecified"),
-                )
-                return provider.chat(
-                    messages,
-                    context=context,
-                    max_tokens=max_tokens,
-                    stream=stream,
-                )
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("Provider %s failed: %s", provider_name, type(exc).__name__)
-                # A local model failure is terminal: no implicit remote fallback.
-                if provider_name == "local_gguf":
-                    raise ProviderError(
-                        "DevAssist420 local inference unavailable; remote fallback denied"
-                    ) from exc
-                raise ProviderError(
-                    f"Configured sovereign provider {provider_name!r} failed"
-                ) from exc
-        raise ProviderError("No sovereign model providers are configured")
+        request_id = context.get("request_id") or uuid4().hex
+        route_request: Dict[str, Any] = {
+            key: context[key]
+            for key in ("model_id", "judge_model_id", "actor_id", "approval_id", "scope")
+            if key in context
+        }
+        route_request["use_judge"] = context.get("use_judge") == "true"
+        route = self._watcher_adapter.select_route(route_request)
+        model_id, provider_id = route["model_id"], route["provider_id"]
+        self._watcher_adapter.before_inference(model_id, request_id)
+        started = time.monotonic()
+
+        try:
+            provider = self._get_provider(provider_id)
+            logger.info("Governed inference start provider_id=%s request_id=%s", provider_id, request_id)
+            result = provider.chat(
+                messages,
+                context=context,
+                max_tokens=max_tokens,
+                stream=stream,
+            )
+        except Exception as exc:  # noqa: BLE001
+            self._watcher_adapter.on_error(model_id, request_id, type(exc).__name__.upper())
+            raise ProviderError("Governed provider inference failed; no fallback attempted") from exc
+
+        if stream and hasattr(result, "__iter__") and not isinstance(result, (str, bytes)):
+            return self._tracked_stream(result, model_id, request_id, started)
+
+        self._watcher_adapter.after_response(
+            model_id, request_id, (time.monotonic() - started) * 1000.0
+        )
+        return result
+
+    def _tracked_stream(
+        self, chunks: Generator[str, None, None], model_id: str,
+        request_id: str, started: float,
+    ) -> Generator[str, None, None]:
+        """Record stream completion or a sanitized failure without storing chunks."""
+        buffered: List[str] = []
+        try:
+            for chunk in chunks:
+                buffered.append(chunk)
+        except Exception as exc:  # noqa: BLE001
+            self._watcher_adapter.on_error(model_id, request_id, type(exc).__name__.upper())
+            raise
+        # Do not release streamed output until the completion receipt is recorded.
+        self._watcher_adapter.after_response(
+            model_id, request_id, (time.monotonic() - started) * 1000.0
+        )
+        yield from buffered
 
     def health(self) -> Dict[str, Any]:
         """Report local readiness without downloading weights or probing a network."""
