@@ -112,15 +112,18 @@ class SovereignBridge:
         request_id: str, started: float,
     ) -> Generator[str, None, None]:
         """Record stream completion or a sanitized failure without storing chunks."""
+        buffered: List[str] = []
         try:
-            yield from chunks
+            for chunk in chunks:
+                buffered.append(chunk)
         except Exception as exc:  # noqa: BLE001
             self._watcher_adapter.on_error(model_id, request_id, type(exc).__name__.upper())
             raise
-        else:
-            self._watcher_adapter.after_response(
-                model_id, request_id, (time.monotonic() - started) * 1000.0
-            )
+        # Do not release streamed output until the completion receipt is recorded.
+        self._watcher_adapter.after_response(
+            model_id, request_id, (time.monotonic() - started) * 1000.0
+        )
+        yield from buffered
 
     def health(self) -> Dict[str, Any]:
         """Return health status for all configured providers."""
