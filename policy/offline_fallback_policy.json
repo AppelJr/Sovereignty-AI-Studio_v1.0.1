@@ -1,0 +1,20 @@
+{
+  "policy_id": "SOVEREIGNTY-ONE:OFFLINE-FALLBACK:v1",
+  "policy_version": "1.0.0",
+  "company": "Sovereignty One",
+  "model": "DevAssist420SGHv119",
+  "condition": "live_registry_unavailable_and_cache_expired_or_missing",
+  "enabled": false,
+  "approval": {
+    "approval_id": null,
+    "approved_by": null,
+    "approved_at_utc": null,
+    "approval_status": "PENDING"
+  },
+  "enforcement": {
+    "missing_or_invalid_approval": "DENY",
+    "timestamp_source": "actual_company_approval_record_only",
+    "timestamp_generation": "PROHIBITED",
+    "live_registry_advertisement": false
+  }
+}

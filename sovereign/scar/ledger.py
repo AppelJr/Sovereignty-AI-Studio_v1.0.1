@@ -154,6 +154,43 @@ class SCARLedger:
     def events(self) -> tuple[SCAREvent, ...]:
         return tuple(self._events)
 
+    @property
+    def durable(self) -> bool:
+        """The current implementation is process-memory-only, never durable."""
+        return False
+
+    def record(
+        self,
+        *,
+        kind: str,
+        actor: str,
+        payload: Mapping[str, Any],
+        event_class: EventClass | str = EventClass.SYSTEM,
+        capability_id: str | None = None,
+        route_trace: dict[str, Any] | None = None,
+        classification_level: int = 0,
+        timestamp: str | None = None,
+    ) -> SCAREvent:
+        """Stable watcher-facing record adapter over the canonical append_event API."""
+        if not isinstance(kind, str) or not kind.strip():
+            raise ValueError("SCAR record kind must not be empty")
+        if not isinstance(actor, str) or not actor.strip():
+            raise ValueError("SCAR record actor must not be empty")
+        if not isinstance(payload, Mapping):
+            raise TypeError("SCAR record payload must be a mapping")
+        metadata = deepcopy(dict(payload))
+        metadata["actor_id"] = actor
+        return self.append_event(
+            kind,
+            actor=SCARActor.DEVICE,
+            event_class=event_class,
+            capability_id=capability_id,
+            route_trace=route_trace,
+            classification_level=classification_level,
+            metadata=metadata,
+            timestamp=timestamp,
+        )
+
     def append_event(
         self,
         event_type: str,

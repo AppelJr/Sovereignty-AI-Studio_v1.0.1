@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sovereignty.one/schemas/model-registry-v1.schema.json",
+  "title": "Sovereignty Model Registry v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "registry_id", "generated_at", "models"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "registry_id": {"type": "string", "minLength": 1},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["model_id", "family", "provider_id", "version", "status", "capabilities"],
+        "properties": {
+          "model_id": {"type": "string", "minLength": 1},
+          "family": {"type": "string", "minLength": 1},
+          "provider_id": {"type": "string", "minLength": 1},
+          "version": {"type": ["string", "null"]},
+          "status": {"enum": ["ready", "degraded", "failed"]},
+          "capabilities": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+        }
+      }
+    }
+  }
+}
