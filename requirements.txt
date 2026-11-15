@@ -23,7 +23,7 @@ redis==8.1.0
 
 # Web Frameworks
 fastapi==0.162.0
-python-multipart==0.0.32
+python-multipart==0.0.33
 uvicorn[standard]==0.51.0
 hypercorn==0.18.0
 quart==0.22.0
