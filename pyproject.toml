@@ -23,7 +23,7 @@ dependencies = [
     "aiohttp==3.14.5",
     "websockets==17.4",
     "python-dotenv==1.2.4",
-    "python-multipart==0.0.32",
+    "python-multipart==0.0.33",
     "jsonschema>=4.25.1,<5",
 ]
 
