@@ -1,107 +1,116 @@
-name: SCAR.yml — Sovereign Compliance Audit Record
-
+name: SCAR — Repository Evidence Gate
 on:
+  pull_request:
+    branches: [Collaboration]
   push:
-    branches: [Collaboration, 'xAI/Grok/**']
+    branches: [Collaboration, 'agent/**']
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
-    inputs:
-      reason:
-        description: 'Reason for this SCAR attestation run'
-        required: false
-        default: 'manual-attest'
-      force_key_rotation:
-        description: 'EXPLICIT COMPROMISE ONLY: set true to request key rotation (owner must still approve)'
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
-  actions: write
+
+concurrency:
+  group: scar-evidence-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  scar-contract:
-    name: SCAR — Independent Compliance Attestation
+  scar-evidence:
+    name: SCAR — Tests, integrity, and run receipt
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: Checkout exact commit (native git)
+      - name: Checkout exact commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Run SCAR and mirror-manifest tests
+        id: scar_tests
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m pytest -q tests/test_scar_ledger.py tests/test_scar_durable.py tests/test_repository_mirror_manifest.py
+          node tests/test_scar_logger.js
+          python3 scripts/validate_repository_mirror_manifest.py
+
+      - name: Append and verify run-bound SCAR event
+        id: scar_record
+        if: always()
         env:
-          GH_TOKEN: ${{ github.token }}
+          TEST_OUTCOME: ${{ steps.scar_tests.outcome }}
+          SCAR_LOG_PATH: ${{ runner.temp }}/scar/ci-events.jsonl
         shell: bash
         run: |
           set -Eeuo pipefail
-          git init .
-          git remote add origin "https://github.com/${{ github.repository }}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 -w0)"
-          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${{ github.sha }}"
-          git checkout --detach FETCH_HEAD
-          # git config --unset-all exits 5 when the key is absent; only unset if present
-          if git config --get-regexp '^http\.extraheader$' >/dev/null 2>&1; then
-            git config --unset-all http.extraheader
-          fi
-          echo "CHECKED_OUT=$(git rev-parse --short HEAD)"
+          mkdir -p "$(dirname "$SCAR_LOG_PATH")"
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { createScarLogger } = require('./backend/audit/scar_logger');
+          const outcome = process.env.TEST_OUTCOME || 'unknown';
+          const result = outcome === 'success' ? 'PASS' : 'FAIL';
+          const logger = createScarLogger(process.env.SCAR_LOG_PATH);
+          const appended = logger.append({
+            participant: 'github-actions',
+            action: 'scar_ci_verification',
+            policy: 'SCAR-CI-v1',
+            result,
+            details: {
+              repository: process.env.GITHUB_REPOSITORY,
+              commit: process.env.GITHUB_SHA,
+              run_id: process.env.GITHUB_RUN_ID,
+              run_attempt: process.env.GITHUB_RUN_ATTEMPT,
+              event: process.env.GITHUB_EVENT_NAME,
+              ref: process.env.GITHUB_REF,
+              actor: process.env.GITHUB_ACTOR,
+              test_outcome: outcome
+            }
+          });
+          if (!appended.ok) throw new Error('SCAR append failed: ' + appended.reason);
+          const verified = logger.verifyChain();
+          if (!verified.ok || verified.count !== 1) throw new Error('SCAR chain verification failed');
+          const receipt = {
+            schema: 'SCAR-CI-RECEIPT-v1',
+            status: result,
+            test_outcome: outcome,
+            event_hash: appended.hash,
+            previous_hash: appended.prev_hash,
+            chain_verified: true,
+            chain_event_count: verified.count,
+            repository: process.env.GITHUB_REPOSITORY,
+            commit: process.env.GITHUB_SHA,
+            run_id: process.env.GITHUB_RUN_ID,
+            run_attempt: process.env.GITHUB_RUN_ATTEMPT,
+            event: process.env.GITHUB_EVENT_NAME,
+            actor: process.env.GITHUB_ACTOR,
+            signature_status: 'NOT_SIGNED_BY_OWNER_ROOT_OF_TRUST'
+          };
+          fs.writeFileSync(process.env.SCAR_LOG_PATH.replace(/ci-events\.jsonl$/, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n', {encoding:'utf8', mode:0o600});
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'hash=' + appended.hash + '\n');
+          console.log('SCAR_CI_EVENT=' + result);
+          console.log('SCAR_CHAIN=PASS');
+          console.log('SCAR_EVENT_HASH=' + appended.hash);
+          NODE
 
-      - name: SCAR source gate + hash-chain integrity
-        id: gate
+      - name: Upload SCAR CI evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scar-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/scar/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Fail closed when tests or evidence fail
+        if: always()
+        env:
+          TEST_OUTCOME: ${{ steps.scar_tests.outcome }}
+          RECORD_OUTCOME: ${{ steps.scar_record.outcome }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          echo "SCAR_SOURCE_GATE=START"
-          if [ -f scripts/scar_pqc_attest.py ]; then
-            python3 -m py_compile scripts/scar_pqc_attest.py
-            echo "SCAR_SOURCE_GATE=PASS"
-          else
-            echo "SCAR_SOURCE_GATE=SKIP (no scripts/scar_pqc_attest.py)"
-          fi
-
-      - name: SCAR hash-chain integrity check
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 - <<'PY'
-          import hashlib, json, pathlib, sys
-
-          scar_dir = pathlib.Path("scar")
-          if not scar_dir.exists():
-              for alt in ("SCAR", "evidence/scar", "logs/scar"):
-                  if pathlib.Path(alt).exists():
-                      scar_dir = pathlib.Path(alt)
-                      break
-
-          if not scar_dir.exists():
-              print("SCAR_CHAIN=SKIP (no SCAR records directory found)")
-              sys.exit(0)
-
-          records = sorted(scar_dir.rglob("*.json"))
-          if not records:
-              print("SCAR_CHAIN=SKIP (no SCAR JSON records found)")
-              sys.exit(0)
-
-          prev_hash = None
-          checked = 0
-          for rec in records:
-              try:
-                  data = json.loads(rec.read_text(encoding="utf-8"))
-              except json.JSONDecodeError as e:
-                  print(f"SCAR_CHAIN=FAIL (malformed JSON: {rec}): {e}")
-                  sys.exit(1)
-
-              if prev_hash is not None and data.get("hash_prev") is not None:
-                  if data["hash_prev"] != prev_hash:
-                      print(f"SCAR_CHAIN=FAIL (broken link at {rec})")
-                      sys.exit(1)
-
-              canonical = json.dumps(data, sort_keys=True, separators=(",", ":")).encode("utf-8")
-              prev_hash = hashlib.sha256(canonical).hexdigest()
-              checked += 1
-
-          print(f"SCAR_CHAIN=PASS ({checked} records verified, hash linkage intact)")
-          PY
-
-      - name: SCAR attestation verdict
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          echo "SCAR_ATTESTATION=PASS"
-          echo "SCAR pipeline: source gate + hash-chain integrity + fail-closed on corruption"
+          test "$TEST_OUTCOME" = "success"
+          test "$RECORD_OUTCOME" = "success"
