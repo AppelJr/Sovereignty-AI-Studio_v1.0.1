@@ -32,7 +32,7 @@ ml = [
     "numpy==2.5.2",
     "torch==2.14.1",
     "onnx==1.23.2",
-    "onnxruntime==1.31.0",
+    "onnxruntime==1.32.0",
     "piper-tts==1.8.0",
 ]
 pqc = [
