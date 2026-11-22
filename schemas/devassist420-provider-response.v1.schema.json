@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sovereignty.local/schemas/devassist420-provider-response-v1.schema.json",
+  "title": "DevAssist420 Provider Response V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "task_id",
+    "intent_digest",
+    "provider_id",
+    "actual_model_id",
+    "execution_status",
+    "evidence_status",
+    "claims",
+    "evidence",
+    "assumptions",
+    "limitations",
+    "disagreements"
+  ],
+  "properties": {
+    "protocol": { "const": "DEVASSIST420_PROVIDER_RESPONSE_V1" },
+    "task_id": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "intent_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "provider_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "actual_model_id": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "execution_status": { "enum": ["SUCCESS", "FAILED", "NOT_RUN"] },
+    "evidence_status": { "enum": ["VERIFIED", "PARTIAL", "MISSING", "INVALID", "NOT_RUN"] },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim_id", "text", "evidence_refs"],
+        "properties": {
+          "claim_id": { "type": "string", "minLength": 1 },
+          "text": { "type": "string", "minLength": 1 },
+          "evidence_refs": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["evidence_id", "digest", "source"],
+        "properties": {
+          "evidence_id": { "type": "string", "minLength": 1 },
+          "digest": {
+            "type": "string",
+            "pattern": "^(sha256:[0-9a-f]{64}|sha3-512:[0-9a-f]{128})$"
+          },
+          "source": { "type": "string", "minLength": 1 },
+          "locator": { "type": ["string", "null"] },
+          "media_type": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "assumptions": { "type": "array", "items": { "type": "string" } },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "disagreements": { "type": "array", "items": { "type": "string" } },
+    "completion_status": { "enum": ["ELIGIBLE", "INELIGIBLE"] },
+    "rejection_reasons": { "type": "array", "items": { "type": "string" } }
+  }
+}
