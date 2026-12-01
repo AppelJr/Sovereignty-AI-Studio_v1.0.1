@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.0",
+  "providers": [
+    {
+      "provider_id": "openai",
+      "display_name": "OpenAI",
+      "connector_id": "openai.api.v1",
+      "identity_id": "provider-identity:openai",
+      "credential_ref": "device-keychain://providers/openai/api-key",
+      "policy_scope": "provider:openai:inference",
+      "jurisdiction": "US",
+      "capabilities": [
+        "chat",
+        "embeddings"
+      ],
+      "resource_scopes": [
+        "inference:chat"
+      ],
+      "model_ids": [
+        "openai-model-id-from-approved-registry"
+      ],
+      "enabled": false,
+      "custom": false
+    },
+    {
+      "provider_id": "anthropic",
+      "display_name": "Anthropic",
+      "connector_id": "anthropic.api.v1",
+      "identity_id": "provider-identity:anthropic",
+      "credential_ref": "device-keychain://providers/anthropic/api-key",
+      "policy_scope": "provider:anthropic:inference",
+      "jurisdiction": "US",
+      "capabilities": [
+        "chat"
+      ],
+      "resource_scopes": [
+        "inference:chat"
+      ],
+      "model_ids": [
+        "anthropic-model-id-from-approved-registry"
+      ],
+      "enabled": false,
+      "custom": false
+    },
+    {
+      "provider_id": "xai",
+      "display_name": "xAI",
+      "connector_id": "xai.api.v1",
+      "identity_id": "provider-identity:xai",
+      "credential_ref": "device-keychain://providers/xai/api-key",
+      "policy_scope": "provider:xai:inference",
+      "jurisdiction": "US",
+      "capabilities": [
+        "chat"
+      ],
+      "resource_scopes": [
+        "inference:chat"
+      ],
+      "model_ids": [
+        "xai-model-id-from-approved-registry"
+      ],
+      "enabled": false,
+      "custom": false
+    },
+    {
+      "provider_id": "github-copilot",
+      "display_name": "GitHub Copilot",
+      "connector_id": "github.copilot.v1",
+      "identity_id": "provider-identity:github-copilot",
+      "credential_ref": "device-keychain://providers/github-copilot/token",
+      "policy_scope": "provider:github-copilot:inference",
+      "jurisdiction": "US",
+      "capabilities": [
+        "coding-assistance"
+      ],
+      "resource_scopes": [
+        "inference:chat"
+      ],
+      "model_ids": [
+        "copilot-model-id-from-approved-registry"
+      ],
+      "enabled": false,
+      "custom": false
+    },
+    {
+      "provider_id": "duckai",
+      "display_name": "DuckAI",
+      "connector_id": "duckai.local.v1",
+      "identity_id": "provider-identity:duckai",
+      "credential_ref": "sovereign-secret://providers/duckai/credential",
+      "policy_scope": "provider:duckai:research",
+      "jurisdiction": "LOCAL",
+      "capabilities": [
+        "research"
+      ],
+      "resource_scopes": [
+        "research:read"
+      ],
+      "model_ids": [
+        "duckai-local-model-id"
+      ],
+      "enabled": false,
+      "custom": false
+    },
+    {
+      "provider_id": "custom-example",
+      "display_name": "Custom Provider Example",
+      "connector_id": "custom.example.v1",
+      "identity_id": "provider-identity:custom-example",
+      "credential_ref": "device-keychain://providers/custom-example/api-key",
+      "policy_scope": "provider:custom-example:inference",
+      "jurisdiction": "US",
+      "capabilities": [
+        "chat"
+      ],
+      "resource_scopes": [
+        "inference:chat"
+      ],
+      "model_ids": [
+        "custom-model-id-from-approved-registry"
+      ],
+      "enabled": false,
+      "custom": true
+    }
+  ]
+}
