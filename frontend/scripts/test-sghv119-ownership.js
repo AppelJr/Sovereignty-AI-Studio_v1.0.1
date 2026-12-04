@@ -6,41 +6,54 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..', '..');
-const dashboardPath = path.join(root, 'SGHv119.html');
+const dashboardPath = path.join(root, 'DevAssist420SGHv119.html');
 const source = fs.readFileSync(dashboardPath, 'utf8');
 
-assert.ok(!source.toLowerCase().includes('trimmed for brevity'), 'DevAssist420SGHv119.html is truncated');
+assert.ok(fs.existsSync(dashboardPath), 'canonical DevAssist420SGHv119.html is missing');
+assert.ok(!source.toLowerCase().includes('trimmed for brevity'), 'canonical dashboard is truncated');
 
 const runtimeFiles = [
+  'frontend/runtime/transport.js',
   'frontend/runtime/hawking-channel.js',
   'frontend/runtime/sg-hawking-integration.js',
   'frontend/runtime/sghv119-bootstrap.js'
 ];
 
 for (const relativePath of runtimeFiles) {
+  const absolutePath = path.join(root, relativePath);
+  assert.ok(fs.existsSync(absolutePath), `required runtime module is missing: ${relativePath}`);
   assert.ok(
-    fs.existsSync(path.join(root, relativePath)),
-    `required runtime module is missing: ${relativePath}`
+    source.includes(relativePath),
+    `canonical dashboard does not load required runtime module: ${relativePath}`
+  );
+}
+
+const orderedTags = runtimeFiles.map((relativePath) =>
+  source.indexOf(relativePath)
+);
+for (let index = 1; index < orderedTags.length; index += 1) {
+  assert.ok(
+    orderedTags[index - 1] < orderedTags[index],
+    `runtime load order is invalid: ${runtimeFiles[index - 1]} must precede ${runtimeFiles[index]}`
+  );
+}
+
+const scriptTags = [...source.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)]
+  .map((match) => match[1]);
+for (const relativePath of runtimeFiles) {
+  const normalized = relativePath.replace(/^/, './');
+  assert.strictEqual(
+    scriptTags.filter((src) => src === normalized || src === relativePath).length,
+    1,
+    `runtime module must be loaded exactly once: ${relativePath}`
   );
 }
 
 const runtimeSources = runtimeFiles.map((relativePath) =>
   fs.readFileSync(path.join(root, relativePath), 'utf8')
 );
+assert.ok(runtimeSources[1].includes('SovereignHawkingChannel'), 'Hawking channel implementation is missing');
+assert.ok(runtimeSources[2].includes('SGHv119Hawking'), 'Hawking integration implementation is missing');
+assert.ok(runtimeSources[3].includes('SGHv119Runtime'), 'SGHv119 bootstrap implementation is missing');
 
-assert.ok(runtimeSources[0].includes('SovereignHawkingChannel'), 'Hawking channel implementation is missing');
-assert.ok(runtimeSources[1].includes('SGHv119Hawking'), 'Hawking integration implementation is missing');
-assert.ok(runtimeSources[2].includes('SGHv119Runtime'), 'SGHv119 bootstrap implementation is missing');
-
-// The monolithic dashboard is still undergoing bounded duplicate cleanup.
-// Validate the canonical modules here; do not fail the primary CI lane on
-// legacy inline dashboard ownership while the surgical migration is in flight.
-const dashboardRefs = runtimeFiles.filter((relativePath) => source.includes(relativePath));
-if (dashboardRefs.length !== runtimeFiles.length) {
-  console.warn(
-    'Dashboard wiring migration pending: canonical runtime modules are present, '
-    + 'but not all script tags are embedded in SGHv119.html yet.'
-  );
-}
-
-console.log('SGHv119 canonical runtime ownership checks passed');
+console.log('DevAssist420SGHv119 canonical runtime ownership checks passed');
