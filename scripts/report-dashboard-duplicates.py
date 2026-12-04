@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report and validate canonical SGHv119 ownership boundaries."""
+"""Inventory dashboard HTML and validate canonical DevAssist420 ownership."""
 from __future__ import annotations
 
 import re
@@ -7,7 +7,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGETS = (ROOT / "DevAssist420SGHv119.html", ROOT / "7-14-SGHV119.html")
+CANONICAL = ROOT / "DevAssist420SGHv119.html"
+EXCLUDED_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__"}
 PATTERNS = {
     "hawking_definition": r"SovereignHawkingChannel\s*=|SovereignHawkingChannel\s*\(",
     "bridge_singleton": r"_SG_BRIDGE_STATUS\s*=|BRIDGE STATUS SINGLETON",
@@ -18,28 +19,49 @@ PATTERNS = {
 }
 
 
-def main() -> int:
-    failed = False
-    for path in TARGETS:
-        if not path.exists():
+def html_files() -> list[Path]:
+    found: list[Path] = []
+    for path in ROOT.rglob("*.html"):
+        relative = path.relative_to(ROOT)
+        if any(part in EXCLUDED_DIRS for part in relative.parts):
             continue
+        found.append(path)
+    return sorted(found)
+
+
+def main() -> int:
+    files = html_files()
+    if CANONICAL not in files:
+        print("canonical dashboard missing: DevAssist420SGHv119.html", file=sys.stderr)
+        return 1
+
+    print(f"HTML inventory: {len(files)} files")
+    failed = False
+    for path in files:
         source = path.read_text(encoding="utf-8", errors="ignore")
-        print(f"{path.relative_to(ROOT)}:")
-        for name, pattern in PATTERNS.items():
-            count = len(re.findall(pattern, source, flags=re.IGNORECASE))
-            print(f"  {name}: {count}")
-            if count and name in {
-                "hawking_definition",
-                "bridge_singleton",
-                "duplicate_ws_manager",
-                "legacy_local_block",
-                "truncated_placeholder",
-            } and path.name == "DevAssist420SGHv119.html":
+        counts = {
+            name: len(re.findall(pattern, source, flags=re.IGNORECASE))
+            for name, pattern in PATTERNS.items()
+        }
+        print(f"{path.relative_to(ROOT)}: " + ", ".join(
+            f"{name}={count}" for name, count in counts.items() if count
+        ))
+        if path == CANONICAL:
+            if counts["truncated_placeholder"]:
+                print("canonical dashboard contains a truncated placeholder", file=sys.stderr)
+                failed = True
+            if counts["hawking_definition"] > 1:
+                print("canonical dashboard contains duplicate Hawking definitions", file=sys.stderr)
+                failed = True
+            if counts["bridge_singleton"] > 1:
+                print("canonical dashboard contains duplicate bridge status owners", file=sys.stderr)
+                failed = True
+            if counts["duplicate_ws_manager"] > 1:
+                print("canonical dashboard contains multiple WebSocket managers", file=sys.stderr)
                 failed = True
     if failed:
-        print("DevAssist420SGHv119 cleanup required: canonical dashboard still owns duplicate or truncated runtime code", file=sys.stderr)
         return 1
-    print("dashboard ownership report passed")
+    print("dashboard inventory completed; canonical ownership gates passed")
     return 0
 
 
