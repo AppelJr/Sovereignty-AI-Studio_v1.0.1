@@ -1,8 +1,7 @@
-name: CodeQL Advanced
+name: Semgrep Security Scan
 
-# Org policy blocks github/codeql-action/* and actions/checkout.
-# Pure first-party: native git checkout + pip-installed semgrep.
-# No external actions whatsoever.
+# This workflow runs Semgrep. It is not GitHub CodeQL analysis.
+# GitHub's separately managed CodeQL code-scanning workflow remains distinct.
 
 on:
   push:
@@ -15,15 +14,18 @@ on:
 
 permissions:
   contents: read
-  security-events: write
+
+concurrency:
+  group: semgrep-security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  codeql-policy-gate:
-    name: CodeQL policy gate (visible)
+  semgrep:
+    name: Semgrep static analysis
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: Checkout exact commit (native git, no external action)
+      - name: Checkout exact commit using native Git
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -34,24 +36,18 @@ jobs:
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
-          git config --unset-all http.extraheader 2>/dev/null || true
+          git config --unset-all http.extraheader 2>/dev/null || :
 
-      - name: Install first-party scanner (semgrep)
+      - name: Install Semgrep
         shell: bash
         run: |
           set -Eeuo pipefail
-          python -m pip install --upgrade pip
-          python -m pip install semgrep
+          python -m pip install --disable-pip-version-check --no-input semgrep
 
-      - name: Run semgrep (first-party, policy-compliant)
+      - name: Run Semgrep and fail on scanner errors or findings
         shell: bash
         run: |
           set -Eeuo pipefail
-          echo "=== CodeQL Advanced — first-party scanner (semgrep) ==="
-          echo "Org policy: only Sovereignty-One owned actions are allowed"
-          echo "Blocked commercial path: github/codeql-action/*"
-          echo "Replacement: semgrep (pip-installed, no external action)"
-          echo ""
-          semgrep --config=auto --sarif --output=results.sarif . || true
-          echo "Semgrep completed. Results in results.sarif (no external upload)."
-          echo "Policy gate: PASS — no blocked actions used."
+          semgrep --config=auto --error --sarif --output=results.sarif .
+          test -s results.sarif
+          echo "Semgrep completed; SARIF was generated locally."
