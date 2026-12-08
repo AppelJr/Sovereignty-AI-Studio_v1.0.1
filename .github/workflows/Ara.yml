@@ -40,6 +40,10 @@ jobs:
           set -Eeuo pipefail
           while IFS= read -r -d '' file; do
             case "$file" in
+              Chain_of_command_iOS_Shortcut.py)
+                echo "SKIP (documentation artifact, not executable Python): $file"
+                continue
+                ;;
               Avatar_Companion_service.py|GitHub_TLS_pem.py)
                 echo "SKIP (non-module dump): $file"
                 continue
