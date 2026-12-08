@@ -16,7 +16,7 @@
   "license": "Sovereignty-License-2.2.2",
   "dependencies": {
     "express": "^5.2.1",
-    "ws": "^8.21.1"
+    "ws": "^8.23.0"
   },
   "overrides": {
     "qs": "6.16.1"
