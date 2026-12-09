@@ -51,16 +51,16 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          mapfile -d '' swift_files < <(find ios/Sources ios/Tests -type f -name '*.swift' -print0)
-          if [[ "${#swift_files[@]}" -eq 0 ]]; then
+          swift_file_count="$(find ios/Sources ios/Tests -type f -name '*.swift' | wc -l | tr -d '[:space:]')"
+          if [[ "${swift_file_count}" -eq 0 ]]; then
             echo "::error::No Swift source or test files found under ios/Sources and ios/Tests"
             exit 1
           fi
-          printf 'Swift files to parse: %s\n' "${#swift_files[@]}"
-          for file in "${swift_files[@]}"; do
+          printf 'Swift files to parse: %s\n' "${swift_file_count}"
+          while IFS= read -r -d '' file; do
             echo "Parsing ${file}"
             xcrun swiftc -parse "${file}"
-          done
+          done < <(find ios/Sources ios/Tests -type f -name '*.swift' -print0)
 
       - name: Run Swift package unit tests on macOS
         shell: bash
