@@ -1,6 +1,14 @@
 name: iOS Build
 
 on:
+  push:
+    paths:
+      - ".github/workflows/ios-build.yml"
+      - "ios/**"
+  pull_request:
+    paths:
+      - ".github/workflows/ios-build.yml"
+      - "ios/**"
   workflow_dispatch:
 
 permissions:
@@ -8,9 +16,9 @@ permissions:
 
 jobs:
   package-validation:
-    name: iOS package validation (manual)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    name: iOS Swift package validation
+    runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository at exact commit
         env:
@@ -19,28 +27,53 @@ jobs:
         run: |
           set -Eeuo pipefail
           git init .
-          git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
-          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${{ github.sha}}"
+          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
-          git config --unset-all http.extraheader
-      - name: Validate source presence
+          actual_sha="$(git rev-parse HEAD)"
+          if [[ "${actual_sha}" != "${GITHUB_SHA}" ]]; then
+            echo "::error::Checkout SHA mismatch: expected ${GITHUB_SHA}, got ${actual_sha}"
+            exit 1
+          fi
+          echo "CHECKED_OUT_SHA=${actual_sha}"
+
+      - name: Verify Apple toolchain and package manifest
         shell: bash
         run: |
           set -Eeuo pipefail
-          if [[ -d ios ]]; then
-            find ios -maxdepth 3 -type f -print | head -100
-          else
-            echo 'No ios/ directory exists; source validation not applicable.'
-          fi
-      - name: Validate Swift syntax when Swift sources exist
+          xcodebuild -version
+          xcrun --find swiftc
+          swift --version
+          swift package --package-path ios dump-package >/dev/null
+
+      - name: Parse every Swift source and test file
         shell: bash
         run: |
           set -Eeuo pipefail
-          if find ios -type f -name '*.swift' -print -quit 2>/dev/null | grep -q .; then
-            while IFS= read -r -d '' file; do
-              xcrun swiftc -parse "$file"
-            done < <(find ios -type f -name '*.swift' -print0)
-          else
-            echo 'No Swift source files found; native source parse not applicable.'
+          mapfile -d '' swift_files < <(find ios/Sources ios/Tests -type f -name '*.swift' -print0)
+          if [[ "${#swift_files[@]}" -eq 0 ]]; then
+            echo "::error::No Swift source or test files found under ios/Sources and ios/Tests"
+            exit 1
           fi
+          printf 'Swift files to parse: %s\n' "${#swift_files[@]}"
+          for file in "${swift_files[@]}"; do
+            echo "Parsing ${file}"
+            xcrun swiftc -parse "${file}"
+          done
+
+      - name: Run Swift package unit tests on macOS
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          swift test --package-path ios
+
+      - name: Compile package for the iOS Simulator SDK
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sdk_path="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          swift build \
+            --package-path ios \
+            --sdk "${sdk_path}" \
+            --triple arm64-apple-ios16.0-simulator
