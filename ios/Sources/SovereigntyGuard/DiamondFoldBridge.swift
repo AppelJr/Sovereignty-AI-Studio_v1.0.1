@@ -3,7 +3,7 @@ import Foundation
 /// Fold remains a consumer of the Diamond authority contract. This bridge owns
 /// traversal metadata only; it cannot grant authority and has no capability
 /// cache. Every step must be authorized by the caller's authoritative store.
-public enum DiamondFoldOrientation: Sendable {
+public enum DiamondFoldOrientation: Sendable, Equatable {
     case inward
     case outward
 }
