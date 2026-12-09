@@ -60,11 +60,13 @@ public class VoiceCommandIntegrity: NSObject, SFSpeechRecognizerDelegate, @unche
             }
         }
 
+        #if os(iOS)
         AVAudioSession.sharedInstance().requestRecordPermission { granted in
             if !granted {
                 print("Voice command integrity: Microphone access denied.")
             }
         }
+        #endif
     }
 
     public enum StartResult: Equatable {
