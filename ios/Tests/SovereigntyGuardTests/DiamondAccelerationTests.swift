@@ -16,7 +16,8 @@ final class DiamondAccelerationTests: XCTestCase {
         XCTAssertEqual(state, .interrupted)
         let second = await traversal.step(step)
         if case .success = second { XCTFail("interrupted traversal executed another step") }
-        XCTAssertEqual(await authority.calls, 1)
+        let authorityCalls = await authority.calls
+        XCTAssertEqual(authorityCalls, 1)
     }
 
     func testANEWithoutBackendFailsClosed() async {
