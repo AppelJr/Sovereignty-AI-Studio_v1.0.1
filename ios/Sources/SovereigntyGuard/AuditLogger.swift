@@ -4,6 +4,7 @@
 // Hash utilities and audit logging with daily rotation.
 
 import Foundation
+import Combine
 import CryptoKit
 
 // MARK: - HashUtility
