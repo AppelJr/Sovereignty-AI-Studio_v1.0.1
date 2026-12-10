@@ -3,13 +3,15 @@
 /**
  * Step 14 — Integration Wiring
  *
- * One executable path:
  * canonical state -> identity -> authority/policy -> DevAssist420
- * -> inference router. Security decisions are recorded in SCAR.
+ * -> inference router -> ULPA -> SCAR.
  *
- * Market Intelligence is deliberately not imported here.
+ * ULPA records every terminal pipeline decision. SCAR is mandatory; an
+ * evidence append failure stops the protected workflow. The orchestrator
+ * remains distinct from root authority.
  */
 
+const crypto = require('crypto');
 const { loadCanonicalState } = require('../state/canonical_state');
 const {
   createIdentityRegistry,
@@ -20,6 +22,37 @@ const { createExecutionPolicy } = require('../policy/execution_policy');
 const { createDevAssistRouter } = require('../coordination/devassist_router');
 const { createInferenceRouter } = require('../inference/router');
 const { createScarLogger } = require('../audit/scar_logger');
+const { createUlpaRecord } = require('../audit/ulpa');
+
+function modelAttribution(execution) {
+  const result = execution && execution.result && typeof execution.result === 'object'
+    ? execution.result : {};
+  if (result.invocation_status === 'INVOKED' &&
+      typeof result.provider_id === 'string' && typeof result.model_id === 'string') {
+    return {
+      provider_id: result.provider_id,
+      model_id: result.model_id,
+      version: typeof result.model_version === 'string' ? result.model_version : null,
+      invocation_status: 'INVOKED'
+    };
+  }
+  if (execution && execution.provider_involved === true) {
+    const definitelyNotCalled = result.reason === 'PROVIDER_NOT_CONFIGURED' ||
+      result.reason === 'NETWORK_DISABLED' || result.reason === 'CALL_NOT_IMPLEMENTED';
+    return {
+      provider_id: 'xai',
+      model_id: null,
+      version: null,
+      invocation_status: definitelyNotCalled ? 'NOT_INVOKED' : 'UNKNOWN'
+    };
+  }
+  return {
+    provider_id: 'local',
+    model_id: null,
+    version: null,
+    invocation_status: 'NOT_INVOKED'
+  };
+}
 
 function createSovereigntyPipeline(options) {
   if (!options || typeof options.statePath !== 'string' || !options.statePath) {
@@ -48,22 +81,59 @@ function createSovereigntyPipeline(options) {
   const inference = createInferenceRouter(options.inference);
 
   function record(event) {
-    return scar.append({
-      participant: event.participant || 'system',
-      action: event.action || 'integration_decision',
-      policy: event.policy || 'sovereignty-v1',
-      result: event.result || 'UNKNOWN',
-      details: event.details
+    const actor = event.participant || 'system';
+    const action = event.action || 'integration_decision';
+    const outcome = event.result || 'UNKNOWN';
+    const details = event.details || {};
+    const model = modelAttribution(details.execution);
+    const ulpa = createUlpaRecord({
+      audit_id: crypto.randomUUID(),
+      occurred_at: new Date().toISOString(),
+      stage: event.stage || 'pipeline',
+      operation: action,
+      outcome,
+      actor_id: actor,
+      task_id: event.task_id || null,
+      model,
+      enumerations: [{
+        category: 'pipeline_stage',
+        identifier: event.stage || 'pipeline',
+        count: 1,
+        unit: 'stage',
+        model
+      }, {
+        category: 'pipeline_outcome',
+        identifier: outcome,
+        count: 1,
+        unit: 'decision',
+        model
+      }],
+      resources: details.resources || {},
+      waste: details.waste || []
     });
+
+    const evidence = scar.append({
+      participant: actor,
+      action,
+      policy: event.policy || 'sovereignty-v1',
+      result: outcome,
+      details: { ...details, ulpa }
+    });
+    if (!evidence || evidence.ok !== true) {
+      throw new Error('ULPA/SCAR evidence append failed; protected workflow stopped');
+    }
+    return { evidence, ulpa };
   }
 
   function execute(request, payload, stateOptions) {
     const canonical = loadCanonicalState(options.statePath, stateOptions);
     if (!canonical.allowed) {
-      const evidence = record({
+      const audit = record({
         participant: request && request.requester_id || 'unknown',
         action: request && request.action || 'unknown',
+        stage: 'canonical_state',
         result: 'DENY',
+        task_id: request && request.task_id,
         details: { reason: canonical.reason, threat: canonical.threat === true }
       });
       return {
@@ -72,37 +142,54 @@ function createSovereigntyPipeline(options) {
         reason: canonical.reason,
         route: 'deny',
         threat: true,
-        evidence
+        evidence: audit.evidence,
+        ulpa: audit.ulpa
       };
     }
 
     const route = devassist.route(canonical, request);
     if (route.route === 'deny') {
-      const evidence = record({
+      const audit = record({
         participant: request.requester_id,
         action: request.action,
+        stage: 'routing',
         result: 'DENY',
+        task_id: request.task_id,
         details: { reason: route.reason, policy_reason: route.policy_reason }
       });
-      return { ok: false, stage: 'routing', route: route.route, reason: route.reason, threat: route.threat === true, evidence };
+      return {
+        ok: false, stage: 'routing', route: route.route, reason: route.reason,
+        threat: route.threat === true, evidence: audit.evidence, ulpa: audit.ulpa
+      };
     }
 
     const execution = inference.execute(route, payload);
-    const evidence = record({
+    const outcome = execution.ok ? 'ALLOW' : 'FAIL';
+    const audit = record({
       participant: request.requester_id,
       action: request.action,
-      result: execution.ok ? 'ALLOW' : 'FAIL',
+      stage: 'inference',
+      result: outcome,
+      task_id: request.task_id,
       details: {
         route: route.route,
         inference_reason: execution.reason,
-        provider_involved: execution.provider_involved === true
+        provider_involved: execution.provider_involved === true,
+        execution
       }
     });
 
-    return { ok: execution.ok, stage: 'inference', route: route.route, execution, evidence };
+    return {
+      ok: execution.ok,
+      stage: 'inference',
+      route: route.route,
+      execution,
+      evidence: audit.evidence,
+      ulpa: audit.ulpa
+    };
   }
 
   return Object.freeze({ execute, record, scar, registry, policy, devassist, inference });
 }
 
-module.exports = { createSovereigntyPipeline };
+module.exports = { createSovereigntyPipeline, modelAttribution };
