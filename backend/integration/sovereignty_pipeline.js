@@ -85,7 +85,7 @@ function createSovereigntyPipeline(options) {
     const action = event.action || 'integration_decision';
     const outcome = event.result || 'UNKNOWN';
     const details = event.details || {};
-    const model = modelAttribution(details.execution);
+    const model = event.model || modelAttribution(details.execution);
     const ulpa = createUlpaRecord({
       audit_id: crypto.randomUUID(),
       occurred_at: new Date().toISOString(),
@@ -174,9 +174,9 @@ function createSovereigntyPipeline(options) {
       details: {
         route: route.route,
         inference_reason: execution.reason,
-        provider_involved: execution.provider_involved === true,
-        execution
-      }
+        provider_involved: execution.provider_involved === true
+      },
+      model: modelAttribution(execution)
     });
 
     return {
