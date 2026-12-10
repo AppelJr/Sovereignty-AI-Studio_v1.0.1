@@ -54,6 +54,11 @@ setup();
   const denied = pipeline.execute({ requester_id: 'Appel420', action: 'mutate_policy' });
   assert.strictEqual(denied.ok, true, 'owner policy mutation should reach inference path unless a downstream action denies it');
   assert.strictEqual(pipeline.scar.verifyChain().ok, true);
+  const entries = pipeline.scar.readAll().entries;
+  assert.ok(entries.length > 0);
+  assert.ok(entries[0].details.ulpa);
+  assert.strictEqual(entries[0].details.ulpa.schema, 'sovereignty.ulpa.event.v1');
+  assert.strictEqual(entries[0].details.ulpa.waste.length, require('../backend/audit/ulpa').WASTE_CATEGORIES.length);
 }
 
 console.log('PASS integration fail-closed canonical state');
