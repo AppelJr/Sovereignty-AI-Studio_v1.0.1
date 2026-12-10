@@ -79,7 +79,13 @@ function verifiedPipeline(ownerId) {
 function recordVerified(p, event) {
   const chain = p.scar.verifyChain();
   if (!chain.ok) throw new Error('SCAR_CHAIN_INVALID');
-  return p.record(event);
+  const recorded = p.record(event);
+  // Pipeline.record returns { evidence, ulpa }; callers at this boundary
+  // consume the SCAR receipt, whose contract is { ok, reason, hash }.
+  // Return the receipt rather than the wrapper so successful appends are
+  // not misclassified as persistence failures.
+  if (recorded && recorded.evidence) return recorded.evidence;
+  return recorded;
 }
 
 function probePythonWebSocket(timeoutMs = 2000) {
