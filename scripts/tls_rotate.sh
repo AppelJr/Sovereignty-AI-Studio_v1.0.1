@@ -51,7 +51,6 @@ openssl req -x509 -nodes \
   -days   "${TLS_DAYS}" \
   -subj   "/CN=${TLS_DOMAIN}/O=SovereigntyAI/C=US" \
   -addext "subjectAltName=DNS:${TLS_DOMAIN},DNS:localhost,IP:127.0.0.1" \
-  2>/dev/null
 
 chmod 600 "${KEY}"
 chmod 644 "${CERT}"
@@ -65,10 +64,19 @@ log "  Expires  : ${EXPIRY}"
 log "  Valid for: ${TLS_DAYS} days"
 
 # Signal running services to reload (if applicable)
-if command -v systemctl &>/dev/null; then
+if command -v systemctl; then
   for svc in nginx node-bridge sovereignty-gateway; do
-    if systemctl is-active --quiet "${svc}" 2>/dev/null; then
-      systemctl reload "${svc}" && log "Reloaded ${svc}"
+    if systemctl is-active "${svc}"; then
+      if systemctl reload "${svc}"; then
+        log "Reloaded ${svc}"
+      else
+        reload_status=$?
+        log "FAIL_RECOVERABLE: reload of ${svc} exited ${reload_status}"
+        exit "${reload_status}"
+      fi
+    else
+      active_status=$?
+      log "INFO: ${svc} is not active or systemd is unavailable (exit ${active_status}); no reload attempted"
     fi
   done
 fi
