@@ -93,10 +93,44 @@ export SOVEREIGNTY_CONTINUITY_LEDGER="${SOVEREIGNTY_CONTINUITY_LEDGER:-$SOVEREIG
 export CORS_ORIGIN="${CORS_ORIGIN:-http://127.0.0.1:$DASHBOARD_PORT}"
 pids=()
 cleanup() {
+  local original_status=$?
+  local service_status
   trap - EXIT INT TERM
-  echo "Stopping canonical local services..."
-  for pid in "${pids[@]:-}"; do kill "$pid" 2>/dev/null || true; done
-  for pid in "${pids[@]:-}"; do wait "$pid" 2>/dev/null || true; done
+  printf '%s\n' "Stopping canonical local services..."
+  for pid in "${pids[@]:-}"; do
+    if kill -0 "$pid"; then
+      if kill "$pid"; then
+        printf 'STOP_SIGNAL_SENT pid=%s\n' "$pid"
+      else
+        service_status=$?
+        printf 'FAIL_RECOVERABLE: kill pid=%s exited %s\n' "$pid" "$service_status" >&2
+        if [[ "$original_status" -eq 0 ]]; then original_status="$service_status"; fi
+      fi
+    else
+      printf 'INFO: pid=%s is no longer signalable; checking its exit status\n' "$pid"
+    fi
+  done
+  for pid in "${pids[@]:-}"; do
+    if wait "$pid"; then
+      service_status=0
+    else
+      service_status=$?
+    fi
+    case "$service_status" in
+      0|143)
+        printf 'SERVICE_STOPPED pid=%s exit=%s\n' "$pid" "$service_status"
+        ;;
+      127)
+        printf 'SERVICE_WAIT_NOT_AVAILABLE pid=%s exit=%s\n' "$pid" "$service_status" >&2
+        if [[ "$original_status" -eq 0 ]]; then original_status="$service_status"; fi
+        ;;
+      *)
+        printf 'SERVICE_EXITED pid=%s exit=%s\n' "$pid" "$service_status" >&2
+        if [[ "$original_status" -eq 0 ]]; then original_status="$service_status"; fi
+        ;;
+    esac
+  done
+  exit "$original_status"
 }
 trap cleanup EXIT INT TERM
 SG_PORT="$PY_PORT" SG_HOST=127.0.0.1 SG_NETWORK_MODE="$NETWORK_MODE" SG_DEVICE_MODE="$SG_DEVICE_MODE" SG_ENABLE_REMOTE_NETWORK="$SG_ENABLE_REMOTE_NETWORK" SG_ALLOW_BACKGROUND_POLLING="$SG_ALLOW_BACKGROUND_POLLING" SG_ENABLE_WEBSOCKET="$SG_ENABLE_WEBSOCKET" SG_ENABLE_SSE="$SG_ENABLE_SSE" "$PYTHON_BIN" "$ROOT_DIR/python3_bridge.py" &
