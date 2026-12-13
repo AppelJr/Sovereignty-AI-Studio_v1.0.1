@@ -73,14 +73,14 @@ jobs:
           if not scar_dir.exists():
               print("SCAR_CHAIN=NOT_RUN (no SCAR records directory found)")
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("status=NOT_RUN\\n")
+                  output.write("status=NOT_RUN" + chr(10))
               sys.exit(0)
 
           records = sorted(scar_dir.rglob("*.json"))
           if not records:
               print("SCAR_CHAIN=NOT_RUN (no SCAR JSON records found)")
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("status=NOT_RUN\\n")
+                  output.write("status=NOT_RUN" + chr(10))
               sys.exit(0)
 
           prev_hash = None
@@ -105,7 +105,7 @@ jobs:
 
           print(f"SCAR_CHAIN=PASS ({checked} records parsed and available hash_prev links matched)")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("status=PASS\\n")
+              output.write("status=PASS" + chr(10))
           PY
 
       - name: SCAR evidence status (no signature claim)
