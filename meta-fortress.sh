@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-exec "$SCRIPT_DIR/scripts/meta-fortress.sh" "${1:-verify}"
+exec bash "$SCRIPT_DIR/scripts/meta-fortress.sh" "${1:-verify}"
