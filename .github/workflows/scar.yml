@@ -3,6 +3,8 @@ name: SCAR Evidence Integrity Reporting
 on:
   push:
     branches: [Collaboration, 'xAI/Grok/**']
+  pull_request:
+    branches: [Collaboration]
   workflow_dispatch:
     inputs:
       reason:
