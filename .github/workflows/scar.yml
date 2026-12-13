@@ -1,8 +1,10 @@
-name: SCAR.yml — Sovereign Compliance Audit Record
+name: SCAR Evidence Integrity Reporting
 
 on:
   push:
     branches: [Collaboration, 'xAI/Grok/**']
+  pull_request:
+    branches: [Collaboration]
   workflow_dispatch:
     inputs:
       reason:
@@ -21,7 +23,7 @@ permissions:
 
 jobs:
   scar-contract:
-    name: SCAR — Independent Compliance Attestation
+    name: SCAR — Evidence availability and integrity reporting (not owner attestation)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -48,17 +50,20 @@ jobs:
           echo "SCAR_SOURCE_GATE=START"
           if [ -f scripts/scar_pqc_attest.py ]; then
             python3 -m py_compile scripts/scar_pqc_attest.py
-            echo "SCAR_SOURCE_GATE=PASS"
+            echo "status=PASS" >> "$GITHUB_OUTPUT"
+            echo "SCAR_SOURCE_GATE=PASS (syntax only; not a cryptographic attestation)"
           else
-            echo "SCAR_SOURCE_GATE=SKIP (no scripts/scar_pqc_attest.py)"
+            echo "status=NOT_RUN" >> "$GITHUB_OUTPUT"
+            echo "SCAR_SOURCE_GATE=NOT_RUN (scripts/scar_pqc_attest.py is absent)"
           fi
 
       - name: SCAR hash-chain integrity check
+        id: chain
         shell: bash
         run: |
           set -Eeuo pipefail
           python3 - <<'PY'
-          import hashlib, json, pathlib, sys
+          import hashlib, json, os, pathlib, sys
 
           scar_dir = pathlib.Path("scar")
           if not scar_dir.exists():
@@ -68,12 +73,16 @@ jobs:
                       break
 
           if not scar_dir.exists():
-              print("SCAR_CHAIN=SKIP (no SCAR records directory found)")
+              print("SCAR_CHAIN=NOT_RUN (no SCAR records directory found)")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("status=NOT_RUN" + chr(10))
               sys.exit(0)
 
           records = sorted(scar_dir.rglob("*.json"))
           if not records:
-              print("SCAR_CHAIN=SKIP (no SCAR JSON records found)")
+              print("SCAR_CHAIN=NOT_RUN (no SCAR JSON records found)")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("status=NOT_RUN" + chr(10))
               sys.exit(0)
 
           prev_hash = None
@@ -82,24 +91,44 @@ jobs:
               try:
                   data = json.loads(rec.read_text(encoding="utf-8"))
               except json.JSONDecodeError as e:
-                  print(f"SCAR_CHAIN=FAIL (malformed JSON: {rec}): {e}")
+                  print(f"SCAR_CHAIN=FAIL_RECOVERABLE (malformed JSON: {rec}): {e}")
+                  print("next=Repair the identified record from its authoritative source; preserve the original and rerun verification.")
                   sys.exit(1)
 
               if prev_hash is not None and data.get("hash_prev") is not None:
                   if data["hash_prev"] != prev_hash:
-                      print(f"SCAR_CHAIN=FAIL (broken link at {rec})")
+                      print(f"SCAR_CHAIN=FAIL_RECOVERABLE (broken link at {rec})")
+                      print("next=Recover the missing predecessor from the append-only source; do not rewrite or delete prior evidence.")
                       sys.exit(1)
 
               canonical = json.dumps(data, sort_keys=True, separators=(",", ":")).encode("utf-8")
               prev_hash = hashlib.sha256(canonical).hexdigest()
               checked += 1
 
-          print(f"SCAR_CHAIN=PASS ({checked} records verified, hash linkage intact)")
+          print(f"SCAR_CHAIN=PASS ({checked} records parsed and available hash_prev links matched)")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("status=PASS" + chr(10))
           PY
 
-      - name: SCAR attestation verdict
+      - name: SCAR evidence status (no signature claim)
+        if: always()
         shell: bash
+        env:
+          SOURCE_STATUS: ${{ steps.gate.outputs.status || 'NOT_RUN' }}
+          CHAIN_STATUS: ${{ steps.chain.outputs.status || 'NOT_RUN' }}
         run: |
           set -Eeuo pipefail
-          echo "SCAR_ATTESTATION=PASS"
-          echo "SCAR pipeline: source gate + hash-chain integrity + fail-closed on corruption"
+          {
+            echo "## SCAR evidence status"
+            echo ""
+            echo "- Source syntax gate: ${SOURCE_STATUS}"
+            echo "- Record-chain check: ${CHAIN_STATUS}"
+            echo "- Owner/signature attestation: UNPROVEN"
+            echo ""
+            echo "This workflow does not verify owner signatures, signer-key provenance, durable ledger storage, or an independent verifier. It therefore never labels this run an owner attestation."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "SCAR_ATTESTATION=UNPROVEN"
+          echo "SCAR_SOURCE_GATE=${SOURCE_STATUS}"
+          echo "SCAR_CHAIN=${CHAIN_STATUS}"
+          echo "next=Provide the authoritative append-only SCAR records and independent signature-verification material before claiming owner attestation."
+          echo "::warning::SCAR owner/signature attestation is UNPROVEN; this job reports evidence availability and hash-link checks only."
