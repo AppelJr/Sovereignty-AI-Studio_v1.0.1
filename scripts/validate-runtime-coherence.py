@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate canonical service entrypoints, runtime version contract, ports and local-only boundaries."""
+"""Validate canonical entrypoints, runtime versions, ports, and policy-controlled network boundaries."""
 from __future__ import annotations
 
 import json
@@ -69,10 +69,22 @@ def main() -> int:
         fail("canonical launcher must refuse Node.js versions below 24")
 
     diamond_gate = (ROOT / "scripts" / "diamond-core-runtime-gate.sh").read_text(encoding="utf-8")
-    if "CARGO_NET_OFFLINE=true" not in diamond_gate or 'mktemp -d' not in diamond_gate:
-        fail("Diamond Core runtime gate must be offline and isolated from the working tree")
+    if 'CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-false}"' not in diamond_gate or 'mktemp -d' not in diamond_gate:
+        fail("Diamond Core runtime gate must support network-enabled operation or explicit offline mode while remaining isolated from the working tree")
     if "--locked" in diamond_gate:
         fail("Diamond Core runtime gate must not require a missing repository Cargo.lock")
+
+    network_launcher_contract = (
+        "hybrid|online",
+        "SG_EXTERNAL_NETWORK_POLICY_APPROVED",
+        'SG_ENABLE_REMOTE_NETWORK="$REMOTE_NETWORK_ENABLED"',
+        'NO_PROXY="127.0.0.1,localhost,::1"',
+    )
+    for token in network_launcher_contract:
+        if token not in launcher:
+            fail(f"canonical launcher missing policy-controlled network contract: {token}")
+    if 'NO_PROXY="*"' in launcher:
+        fail("canonical launcher must not blanket-disable external network routing")
 
     if manifest["ports"] != PORTS:
         fail(f"port manifest mismatch: expected {PORTS}, got {manifest['ports']}")
@@ -96,7 +108,7 @@ def main() -> int:
             fail(f"Docker ingress must be loopback-bound: missing {token}")
     docker_workflow = (ROOT / ".github" / "workflows" / "docker-publish.yml").read_text(encoding="utf-8")
     if "packages: write" in docker_workflow or "docker push" in docker_workflow:
-        fail("local-only Docker CI must not publish images or request package write permission")
+        fail("non-publishing Docker CI must not publish images or request package write permission")
     # Parse image registry hosts instead of substring matching so a benign
     # string containing "ghcr.io" cannot false-positive the check.
     for line in docker_workflow.splitlines():
@@ -105,7 +117,7 @@ def main() -> int:
             ref = stripped.split(":", 1)[1].strip().strip("'\"")
             registry = ref.split("/")[0] if "/" in ref else ""
             if registry == "ghcr.io" or registry.endswith(".ghcr.io"):
-                fail("local-only Docker CI must not reference GHCR images")
+                fail("non-publishing Docker CI must not reference GHCR images")
 
     handler = (ROOT / "node-bridge" / "devassist420-handler.js").read_text(encoding="utf-8")
     for token in ("GOVERNED_CHAIN_NOT_CONNECTED", "output_authorized: false", "governedPipeline.ready === true"):

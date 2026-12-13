@@ -5,14 +5,28 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
+# Deployment is never implicit. Read-only verification remains available without approval.
+if [[ "${OWNER_APPROVED_DEPLOY:-0}" != "1" ]]; then
+  printf 'status=REQUIRE_CONFIRMATION\\n' >&2
+  printf '%s\\n' 'reason=This script changes running services and requires explicit owner approval.' >&2
+  printf '%s\\n' 'next=Review the deployment diff and risks, then set OWNER_APPROVED_DEPLOY=1 for an approved deployment.' >&2
+  printf '%s\\n' 'no_deployment_started=true' >&2
+  exit 5
+fi
+
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 # Detect compose command (supports both docker compose and docker-compose)
-if docker compose version >/dev/null 2>&1; then
-  COMPOSE="docker compose"
-elif docker-compose version >/dev/null 2>&1; then
-  COMPOSE="docker-compose"
+if command -v docker; then
+  if docker compose version; then
+    COMPOSE="docker compose"
+  elif command -v docker-compose; then
+    docker-compose version
+    COMPOSE="docker-compose"
+  else
+    COMPOSE=""
+  fi
 else
   COMPOSE=""
 fi
@@ -20,7 +34,7 @@ fi
 # ── Prerequisites check ──────────────────────────────────────────────────────
 check_prerequisites() {
   log "Checking prerequisites..."
-  command -v docker >/dev/null 2>&1 || die "docker is required but not installed"
+  if ! command -v docker; then die "docker is required but not installed; install Docker and rerun."; fi
   [[ -n "${COMPOSE}" ]] || die "docker compose / docker-compose is required but not installed"
   log "Prerequisites OK (using: ${COMPOSE})"
 }
@@ -44,16 +58,21 @@ setup_env() {
 init_database() {
   log "Waiting for database to be ready..."
   local retries=30
-  until ${COMPOSE} exec -T db pg_isready -U postgres >/dev/null 2>&1; do
+  until ${COMPOSE} exec -T db pg_isready -U postgres; do
     retries=$((retries - 1))
     [[ $retries -le 0 ]] && die "Database did not become ready in time"
     sleep 2
   done
   log "Database ready. Applying schema..."
-  ${COMPOSE} exec -T db psql -U postgres -d creativeflow_db \
-    -f /dev/stdin < "${REPO_ROOT}/backend/db/schema.sql" || \
-    log "Schema may already exist — continuing"
-  log "Database schema applied"
+  if ${COMPOSE} exec -T db psql -U postgres -d creativeflow_db \
+    -f /dev/stdin < "${REPO_ROOT}/backend/db/schema.sql"; then
+    log "Database schema applied"
+  else
+    schema_status=$?
+    log "FAIL_RECOVERABLE: schema application failed (exit ${schema_status}); deployment stopped before service startup."
+    log "next=Inspect the database error and make schema.sql idempotent or reconcile the database state, then rerun."
+    exit "${schema_status}"
+  fi
 }
 
 # ── Build & Start ────────────────────────────────────────────────────────────
@@ -61,7 +80,30 @@ start_services() {
   log "Building and starting services..."
   cd "${REPO_ROOT}"
 
-  ${COMPOSE} pull --ignore-pull-failures 2>/dev/null || true
+  PULL_MODE="${PULL_MODE:-required}"
+  case "$PULL_MODE" in
+    required)
+      if ${COMPOSE} pull; then
+        log "Registry image pull completed."
+      else
+        pull_status=$?
+        log "FAIL_RECOVERABLE: registry pull failed (exit ${pull_status}); local build was not started."
+        log "next=Check registry credentials and network, or explicitly set PULL_MODE=local-build to build from checked-out sources."
+        exit "${pull_status}"
+      fi
+      ;;
+    local-build)
+      if [[ "${OWNER_APPROVED_LOCAL_BUILD:-0}" != "1" ]]; then
+        log "REQUIRE_CONFIRMATION: PULL_MODE=local-build also requires OWNER_APPROVED_LOCAL_BUILD=1."
+        log "next=Review local source state and explicitly authorize a local build before retrying."
+        exit 5
+      fi
+      log "ALLOW_WITH_APPROVAL: owner explicitly authorized PULL_MODE=local-build."
+      ;;
+    *)
+      die "PULL_MODE must be required or local-build (got: $PULL_MODE)"
+      ;;
+  esac
   ${COMPOSE} build --parallel
   ${COMPOSE} up -d --remove-orphans
 
@@ -71,7 +113,7 @@ start_services() {
   # Health check
   local max_attempts=12
   local attempt=1
-  until curl -sf http://localhost:9899/health >/dev/null 2>&1; do
+  until curl --fail --show-error http://localhost:9899/health; do
     attempt=$((attempt + 1))
     [[ $attempt -gt $max_attempts ]] && {
       log "Health check failed. Showing logs:"

@@ -28,6 +28,8 @@
   },
   "aliases": {
     "start-all.sh": "START_SERVER.sh",
+    "scripts/shell/start.sh": "START_SERVER.sh",
+    "scripts/shell/start_all.sh": "START_SERVER.sh",
     "server.js": "Unified_Server.js",
     "sovereignty_full_server.py": "python3_bridge.py"
   },

@@ -37,9 +37,7 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
           # git config --unset-all exits 5 when the key is absent; only unset if present
-          if git config --get-regexp '^http\.extraheader$' >/dev/null 2>&1; then
-            git config --unset-all http.extraheader
-          fi
+          # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
           echo "CHECKED_OUT=$(git rev-parse --short HEAD)"
 
       - name: SCAR source gate + hash-chain integrity

@@ -27,7 +27,6 @@ openssl req -x509 -newkey rsa:2048 -nodes \
   -keyout "$CERT_DIR/key.pem" \
   -out "$CERT_DIR/cert.pem" \
   -subj "/CN=$CN" \
-  2>/dev/null
 
 echo "✅ Certificates generated:"
 echo "   cert: $CERT_DIR/cert.pem"
