@@ -5,6 +5,15 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
+# Deployment is never implicit. Read-only verification remains available without approval.
+if [[ "${OWNER_APPROVED_DEPLOY:-0}" != "1" ]]; then
+  printf 'status=REQUIRE_CONFIRMATION\\n' >&2
+  printf '%s\\n' 'reason=This script changes running services and requires explicit owner approval.' >&2
+  printf '%s\\n' 'next=Review the deployment diff and risks, then set OWNER_APPROVED_DEPLOY=1 for an approved deployment.' >&2
+  printf '%s\\n' 'no_deployment_started=true' >&2
+  exit 5
+fi
+
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -84,7 +93,12 @@ start_services() {
       fi
       ;;
     local-build)
-      log "ALLOW_WITH_APPROVAL: PULL_MODE=local-build; skipping registry pull and building from checked-out sources."
+      if [[ "${OWNER_APPROVED_LOCAL_BUILD:-0}" != "1" ]]; then
+        log "REQUIRE_CONFIRMATION: PULL_MODE=local-build also requires OWNER_APPROVED_LOCAL_BUILD=1."
+        log "next=Review local source state and explicitly authorize a local build before retrying."
+        exit 5
+      fi
+      log "ALLOW_WITH_APPROVAL: owner explicitly authorized PULL_MODE=local-build."
       ;;
     *)
       die "PULL_MODE must be required or local-build (got: $PULL_MODE)"
