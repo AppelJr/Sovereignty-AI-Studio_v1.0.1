@@ -39,13 +39,13 @@ trap cleanup EXIT INT TERM
 cp -R "$CORE_SOURCE" "$TMP_DIR/diamond-core"
 
 # Resolve dependencies while network access is available; execute the test phase offline.
-printf '%s\\n' 'DIAMOND_CORE_DEPENDENCY_PREFETCH=START'
+printf '%s\n' 'DIAMOND_CORE_DEPENDENCY_PREFETCH=START'
 CARGO_NET_OFFLINE=false "$CARGO_BIN" fetch --manifest-path "$TMP_DIR/diamond-core/Cargo.toml"
-printf '%s\\n' 'DIAMOND_CORE_DEPENDENCY_PREFETCH=PASS'
+printf '%s\n' 'DIAMOND_CORE_DEPENDENCY_PREFETCH=PASS'
 
 CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$TMP_DIR/target" \
   "$CARGO_BIN" test --manifest-path "$TMP_DIR/diamond-core/Cargo.toml" --all-targets
 
 echo "DIAMOND_CORE=PASS"
 echo "DIAMOND_CORE_MANIFEST=$CORE_SOURCE/Cargo.toml"
-printf "DIAMOND_CORE_MODE=%s-temporary-copy\n" "${CARGO_NET_OFFLINE:-false}"
+printf "DIAMOND_CORE_MODE=network-prefetch_then_offline-temporary-copy\n"
