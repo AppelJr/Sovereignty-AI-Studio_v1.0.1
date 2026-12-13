@@ -5,8 +5,8 @@ ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 MANIFEST="$ROOT_DIR/integration/local-repositories.json"
 WORKSPACE="${SOVEREIGNTY_WORKSPACE:-$HOME/Sovereignty}"
 
-command -v git >/dev/null 2>&1 || { echo "git is required" >&2; exit 1; }
-command -v python3 >/dev/null 2>&1 || { echo "python3 is required" >&2; exit 1; }
+if ! command -v git; then echo "FAIL_RECOVERABLE: git is required; install Git and retry." >&2; exit 1; fi
+if ! command -v python3; then echo "FAIL_RECOVERABLE: python3 is required; install Python 3 and retry." >&2; exit 1; fi
 
 mkdir -p "$WORKSPACE"
 
