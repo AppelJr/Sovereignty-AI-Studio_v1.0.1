@@ -87,6 +87,14 @@ jobs:
       - name: Verify owner network and branch policy
         shell: bash
         run: bash scripts/enforce-owner-execution-policy.sh verify
+
+      - name: Validate local-state contract
+        shell: bash
+        run: bash scripts/validate-local-state.sh
+
+      - name: Check policy/evidence RNG sources
+        shell: bash
+        run: bash gitsovereign/scripts/check_no_rng_in_policy.sh
           # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
 
       - name: Startup verification
