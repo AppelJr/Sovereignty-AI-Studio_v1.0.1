@@ -38,6 +38,8 @@ cleanup() {
 trap cleanup EXIT INT TERM
 cp -R "$CORE_SOURCE" "$TMP_DIR/diamond-core"
 
+# Network is enabled by default. Set CARGO_NET_OFFLINE=true only when the
+# approved local Cargo cache has already been populated by INSTALL.sh/cargo fetch.
 CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-false}" CARGO_TARGET_DIR="$TMP_DIR/target" \
   "$CARGO_BIN" test --manifest-path "$TMP_DIR/diamond-core/Cargo.toml" --all-targets
 

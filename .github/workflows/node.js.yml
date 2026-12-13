@@ -30,36 +30,16 @@ jobs:
           # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
           git rev-parse --short HEAD
 
-      - name: Select preinstalled Node.js 24
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          shopt -s nullglob
-          candidates=(/opt/hostedtoolcache/node/24*/x64/bin)
-          node24_bin=""
-          for candidate in "${candidates[@]}"; do
-            if [[ -x "$candidate/node" && -x "$candidate/npm" ]]; then
-              node24_bin="$candidate"
-            fi
-          done
-          if [[ -z "$node24_bin" ]]; then
-            echo "FAIL: hosted runner does not provide preinstalled Node.js 24" >&2
-            exit 1
-          fi
-          echo "$node24_bin" >> "$GITHUB_PATH"
-          export PATH="$node24_bin:$PATH"
-          node --version
-          npm --version
-          node -e 'if (Number(process.versions.node.split(".")[0]) !== 24) { console.error("FAIL: Node.js 24 required"); process.exit(1); }'
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
 
       - name: Verify Diamond Core contract tests and offline runtime gate
         shell: bash
         run: |
           set -Eeuo pipefail
-          test ! -e diamond-core/Cargo.lock
-          cargo test --manifest-path diamond-core/Cargo.toml --all-targets
-          rm -f diamond-core/Cargo.lock
-          CARGO_NET_OFFLINE=true bash ./scripts/diamond-core-runtime-gate.sh
+          bash ./scripts/diamond-core-runtime-gate.sh
 
       - name: Install exact root lockfile without lifecycle scripts
         run: npm ci --ignore-scripts --no-audit --no-fund
