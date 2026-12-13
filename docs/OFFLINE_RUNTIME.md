@@ -6,7 +6,9 @@ selects one of the existing transport modes:
 - `offline` (default): loopback-only, no external or LAN requests.
 - `hybrid`: loopback plus hosts named in `SG_LOCAL_NETWORK_ALLOWLIST`; it still
   cannot reach the Internet.
-- `online`: remote traffic only when `SG_ENABLE_REMOTE_NETWORK=1` is also set.
+- `online`: remote traffic is enabled only when both `SG_ENABLE_REMOTE_NETWORK=1` and `SG_EXTERNAL_NETWORK_POLICY_APPROVED=1` are set.
+
+The canonical launcher accepts `local` as an alias for `offline`. For `hybrid` or `online`, an external-network request without the approval flag does not stop local services: remote access remains disabled and the launcher reports `REQUIRE_CONFIRMATION` with the next action. The approval flag is a local operator opt-in; it is not a cryptographic LEASE and does not replace GateOne authorization or per-request policy checks. Service listeners remain loopback-bound in every mode.
 
 The browser keeps the corresponding `offline`, `hybrid`, and `online` state.
 Hybrid endpoints and online access are session-only, user-approved choices.
@@ -24,6 +26,7 @@ Let’s Encrypt is an optional public-deployment mode only:
 ```text
 SG_NETWORK_MODE=online
 SG_ENABLE_REMOTE_NETWORK=1
+SG_EXTERNAL_NETWORK_POLICY_APPROVED=1
 SG_TLS_MODE=letsencrypt
 ACME_DOMAIN=public.example
 ACME_EMAIL=operator@example
