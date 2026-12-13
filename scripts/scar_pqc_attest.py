@@ -11,6 +11,7 @@ import json
 import os
 import platform
 import socket
+import stat
 import sys
 import time
 from pathlib import Path
@@ -32,21 +33,23 @@ def canonical_bytes(value: dict[str, Any]) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 
-def load_or_create_signer(key_dir: Path):
-    key_dir.mkdir(parents=True, exist_ok=True)
+def load_signer(key_dir: Path):
     private_path = key_dir / f"{ALGORITHM}.priv"
     public_path = key_dir / f"{ALGORITHM}.pub"
+    if not key_dir.is_dir() or not private_path.is_file() or not public_path.is_file():
+        raise SystemExit(
+            "status=NOT_CONFIGURED: pre-provisioned ML-DSA-87 keypair is missing. "
+            "Provision it through the owner-approved key ceremony; this script never generates keys."
+        )
+    private_mode = stat.S_IMODE(private_path.stat().st_mode)
+    if private_mode & 0o077:
+        raise SystemExit(
+            "status=FAIL_RECOVERABLE: ML-DSA private key permissions expose group/other access. "
+            "Restrict access to the owner before retrying."
+        )
     signer = oqs.Signature(ALGORITHM)
-    if private_path.exists() and public_path.exists():
-        private_key = private_path.read_bytes()
-        public_key = public_path.read_bytes()
-        signer.import_secret_key(private_key)
-    else:
-        public_key = signer.generate_keypair()
-        private_key = signer.export_secret_key()
-        private_path.write_bytes(private_key)
-        public_path.write_bytes(public_key)
-        private_path.chmod(0o600)
+    signer.import_secret_key(private_path.read_bytes())
+    public_key = public_path.read_bytes()
     return signer, public_key
 
 
@@ -58,7 +61,7 @@ def main() -> int:
     parser.add_argument("--key-dir", type=Path, default=DEFAULT_KEY_DIR)
     args = parser.parse_args()
 
-    signer, public_key = load_or_create_signer(args.key_dir)
+    signer, public_key = load_signer(args.key_dir)
     payload = {
         "schema": "SCAR-PQC-ATTESTATION-v1",
         "timestamp": int(time.time()),
@@ -84,8 +87,21 @@ def main() -> int:
         "public_key": public_key.hex(),
         "verification": {"algorithm": ALGORITHM, "verified": True},
     }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(attestation, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    if not args.output.parent.is_dir():
+        print("status=FAIL_RECOVERABLE", file=sys.stderr)
+        print(f"reason=Output directory does not exist: {args.output.parent}", file=sys.stderr)
+        print("next=Provision the evidence directory explicitly; the script will not create or overwrite it.", file=sys.stderr)
+        return 4
+    try:
+        with args.output.open("x", encoding="utf-8") as output_file:
+            output_file.write(json.dumps(attestation, sort_keys=True, indent=2) + "\n")
+            output_file.flush()
+            os.fsync(output_file.fileno())
+    except FileExistsError:
+        print("status=FAIL_RECOVERABLE", file=sys.stderr)
+        print(f"reason=Refusing to overwrite existing attestation: {args.output}", file=sys.stderr)
+        print("next=Choose a new timestamped output path; preserve the existing receipt.", file=sys.stderr)
+        return 4
     print("SCAR_PQC_ALGORITHM=ML-DSA-87")
     print(f"SCAR_BLAKE3={digest}")
     print("SCAR_PQC_VERIFY=PASS")

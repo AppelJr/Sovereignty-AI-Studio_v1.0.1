@@ -21,8 +21,10 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import stat
 import time
 from collections import defaultdict
+from pathlib import Path
 from typing import Any, Optional
 
 import oqs
@@ -57,8 +59,6 @@ VERIFIER_TOKEN = os.environ.get("GATEONE_VERIFIER_TOKEN")
 if not VERIFIER_TOKEN:
     raise RuntimeError("GATEONE_VERIFIER_TOKEN must be set — refusing to start without auth")
 
-os.makedirs(KEY_DIR, exist_ok=True)
-os.makedirs(os.path.dirname(SCAR_LOG_PATH) or ".", exist_ok=True)
 
 PUB_KEY_FILE = os.path.join(KEY_DIR, "dilithium_pub.key")
 PRIV_KEY_FILE = os.path.join(KEY_DIR, "dilithium_priv.key")
@@ -66,31 +66,37 @@ PRIV_KEY_FILE = os.path.join(KEY_DIR, "dilithium_priv.key")
 # ---------------------------
 # Persistent Key Management
 # ---------------------------
+private_path = Path(PRIV_KEY_FILE)
+public_path = Path(PUB_KEY_FILE)
+if not private_path.is_file() or not public_path.is_file():
+    raise RuntimeError(
+        "NOT_CONFIGURED: pre-provisioned ML-DSA-87 keypair is missing; "
+        "provision it through the owner-approved key ceremony. This service never generates keys."
+    )
+private_mode = stat.S_IMODE(private_path.stat().st_mode)
+if private_mode & 0o077:
+    raise RuntimeError(
+        "FAIL_RECOVERABLE: ML-DSA private key permissions expose group/other access; "
+        "restrict the key to owner-only access before starting this service."
+    )
 signer = oqs.Signature(SIG_ALG)
-if os.path.exists(PRIV_KEY_FILE) and os.path.exists(PUB_KEY_FILE):
-    with open(PRIV_KEY_FILE, "rb") as f:
-        secret = f.read()
-    signer.import_secret_key(secret)
-    with open(PUB_KEY_FILE, "rb") as f:
-        PUBLIC_KEY = f.read()
-else:
-    PUBLIC_KEY = signer.generate_keypair()
-    with open(PRIV_KEY_FILE, "wb") as f:
-        f.write(signer.export_secret_key())
-    with open(PUB_KEY_FILE, "wb") as f:
-        f.write(PUBLIC_KEY)
-    os.chmod(PRIV_KEY_FILE, 0o600)
-    os.chmod(PUB_KEY_FILE, 0o644)
+signer.import_secret_key(private_path.read_bytes())
+PUBLIC_KEY = public_path.read_bytes()
 
 
 # ---------------------------
 # SCAR Logging (append-only)
 # ---------------------------
 def scar_log(entry: dict) -> None:
+    log_path = Path(SCAR_LOG_PATH)
+    if not log_path.parent.is_dir():
+        raise RuntimeError(f"NOT_CONFIGURED: SCAR log directory is missing: {log_path.parent}; provision it explicitly.")
     entry = dict(entry)
     entry["timestamp"] = time.time()
     with open(SCAR_LOG_PATH, "a", encoding="utf-8") as log_file:
         log_file.write(json.dumps(entry, sort_keys=True) + "\n")
+        log_file.flush()
+        os.fsync(log_file.fileno())
 
 
 # ---------------------------
@@ -125,6 +131,8 @@ def generate_attestation_token(
     tpm_quote must be a real TPM 2.0 quote structure when TPM is required.
     Passing None or {} causes verification to fail closed.
     """
+    if not tpm_quote:
+        raise RuntimeError("NOT_CONFIGURED: a real TPM quote is required; no unsigned or empty-quote token will be generated.")
     payload = {
         "node_id": node_id,
         "timestamp": time.time(),

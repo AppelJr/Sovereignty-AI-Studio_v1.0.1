@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IL6 Zero Trust Control Mesh</title>
+  <title>IL6 Control Dashboard</title>
   <meta name="theme-color" content="#020617" />
   <style>
     :root {
@@ -135,12 +135,12 @@
 </head>
 <body>
   <header>
-    <h1>IL6 ZERO TRUST CONTROL</h1>
+    <h1>IL6 CONTROL DASHBOARD</h1>
     <div class="badges">
-      <span class="badge fips">FIPS Mode: Visual</span>
-      <span class="badge fips">TLS Envelope</span>
-      <span class="badge audit">BLAKE3 Ledger</span>
-      <span class="badge rbac">RBAC Hooked</span>
+      <span class="badge fips">FIPS: NOT VALIDATED</span>
+      <span class="badge fips">mTLS: NOT VERIFIED</span>
+      <span class="badge audit">BLAKE3: BACKEND</span>
+      <span class="badge rbac">RBAC: NOT WIRED</span>
     </div>
   </header>
 
@@ -149,15 +149,21 @@
     <button data-panel="rbac">RBAC</button>
     <button data-panel="audit">Audit</button>
     <button data-panel="configs">Configs</button>
-    <button id="mtlsBtn">mTLS Visualizer</button>
+    <button id="mtlsBtn">mTLS Status</button>
   </nav>
 
   <main>
     <section id="control" class="panel active">
-      <h2>Service Control</h2>
-      <p>Zero-trust wrapped call path targeting bridge-backed APIs on port 9898.</p>
+      <h2>Owner Authentication and Crypto</h2>
+      <p>Authenticate to the backend. BLAKE3 hashing and ML-DSA-87 signing use the backend implementation; no browser-side substitute is permitted.</p>
       <div class="row">
-        <button id="secureCallBtn">Secure Call: /api/bridge/status</button>
+        <label>Username <input id="ownerUsername" autocomplete="username" /></label>
+        <label>Password <input id="ownerPassword" type="password" autocomplete="current-password" /></label>
+        <button id="loginBtn">Authenticate</button>
+        <button id="logoutBtn">Clear Session</button>
+      </div>
+      <div class="row">
+        <button id="secureCallBtn">Sign and Verify Test Payload</button>
         <button id="initCryptoBtn">Initialize ML-DSA + BLAKE3</button>
         <button id="installPwaBtn">Install PWA Artifacts</button>
       </div>
@@ -165,17 +171,13 @@
     </section>
 
     <section id="rbac" class="panel">
-      <h2>RBAC Management</h2>
-      <div class="row">
-        <button data-role="SUPERADMIN">Set SUPERADMIN</button>
-        <button data-role="ADMIN">Set ADMIN</button>
-        <button data-role="OPERATOR">Set OPERATOR</button>
-      </div>
+      <h2>RBAC Integration Status</h2>
+      <p>NOT_RUN: this dashboard does not assign roles. Backend authorization is authoritative; no client-side role selection is treated as permission.</p>
       <div class="log" id="rbacLog"></div>
     </section>
 
     <section id="audit" class="panel">
-      <h2>Audit Ledger</h2>
+      <h2>Session-local BLAKE3 Chain (not durable SCAR)</h2>
       <div class="row">
         <button id="verifyLedgerBtn">Verify Chain</button>
         <button id="exportLedgerBtn">Export Chain</button>
@@ -208,7 +210,7 @@
 
   <div id="mtlsModal">
     <div id="mtlsSheet">
-      <h2>mTLS Handshake</h2>
+      <h2>mTLS Verification Status</h2>
       <div class="log" id="mtlsLog"></div>
       <div class="row"><button id="closeMtlSBtn">Close</button></div>
     </div>
@@ -216,19 +218,12 @@
 
   <script type="module">
     const IL6 = {
-      baseUrl: window.location.origin,
-      tokenEndpoint: '/api/v1/auth/token',
-      certBoundHeader: 'X-Client-Cert-Bound',
-      spiffeHeader: 'X-SPIFFE-ID',
-      signatureHeader: 'X-MLDSA-Signature',
-      auditHeader: 'X-Audit-Hash',
-      apiStatusPath: '/api/bridge/status',
+      tokenEndpoint: '/api/v1/auth/login',
       mldsaModulePath: './mldsa_wasm.js',
       blake3ModulePath: './blake3_wasm.js',
     };
 
     const state = {
-      role: 'OPERATOR',
       ledger: [],
       mldsa: null,
       blake3: null,
@@ -244,8 +239,9 @@
     async function initMLDSA() {
       if (state.mldsa) return;
       const module = await import(IL6.mldsaModulePath);
+      await module.initMLDSA();
       state.mldsa = module;
-      log('controlLog', 'ML-DSA WASM module loaded.');
+      log('controlLog', 'Backend ML-DSA-87 is available for the authenticated owner.');
     }
 
     async function initBLAKE3() {
@@ -254,7 +250,7 @@
       if (module.default) await module.default();
       state.blake3 = module;
       state.blake3HashFn = module.hash;
-      log('controlLog', 'BLAKE3 WASM module loaded.');
+      log('controlLog', 'Real BLAKE3 backend is available for the authenticated session.');
     }
 
     function toHex(bytes) {
@@ -265,10 +261,10 @@
       await initBLAKE3();
       const prevHash = state.ledger.length ? state.ledger[state.ledger.length - 1].hash : '';
       const payload = new TextEncoder().encode(`${prevHash}${JSON.stringify(entry)}`);
-      const digest = state.blake3HashFn(payload);
+      const digest = await state.blake3HashFn(payload);
       const block = { ...entry, prev: prevHash, hash: toHex(digest) };
       state.ledger.push(block);
-      log('auditLog', `block=${state.ledger.length} hash=${block.hash}`);
+      log('auditLog', `session_block=${state.ledger.length} hash=${block.hash}`);
       return block;
     }
 
@@ -281,134 +277,81 @@
         delete entry.prev;
         delete entry.hash;
         const payload = new TextEncoder().encode(`${prev}${JSON.stringify(entry)}`);
-        const digest = toHex(state.blake3HashFn(payload));
+        const digest = toHex(await state.blake3HashFn(payload));
         if (current.prev !== prev || current.hash !== digest) {
-          log('auditLog', `Ledger verification FAILED at block ${i + 1}.`);
+          log('auditLog', `Session-chain verification FAIL at block ${i + 1}.`);
           return false;
         }
       }
-      log('auditLog', `Ledger verification OK (${state.ledger.length} blocks).`);
+      log('auditLog', `Session-chain verification PASS (${state.ledger.length} blocks); this is not durable SCAR.`);
       return true;
     }
 
     async function getToken() {
-      // Backend integration hook: should return mTLS certificate-bound access token.
-      const provided = window.__IL6_TOKEN__;
-      if (provided) return provided;
-
-      try {
-        const res = await fetch(IL6.tokenEndpoint, { method: 'POST', credentials: 'include' });
-        if (res.ok) {
-          const data = await res.json();
-          return data.access_token || '';
-        }
-      } catch (_err) {
-        // Air-gapped fallback: intentionally silent.
-      }
-      return '';
+      const token = window.__IL6_TOKEN__ || window.localStorage.getItem('access_token');
+      if (!token) throw new Error('AUTH_REQUIRED: authenticate before requesting cryptographic operations.');
+      return token;
     }
 
     async function getSPIFFE() {
-      return window.__SPIFFE_ID__ || 'spiffe://il6.cluster/ns/default/sa/frontend';
+      const identity = window.__SPIFFE_ID__;
+      if (typeof identity !== 'string' || !identity.startsWith('spiffe://')) {
+        throw new Error('NOT_CONFIGURED: no trusted SPIFFE identity was injected; no default identity is fabricated.');
+      }
+      return identity;
     }
 
     async function signPayload(payload) {
       await initMLDSA();
       if (typeof state.mldsa.sign === 'function') {
-        return state.mldsa.sign(payload);
+        return await state.mldsa.sign(payload);
       }
       throw new Error('ML-DSA module missing `sign` export.');
     }
 
-    async function secureRequest(path) {
-      const token = await getToken();
-      const spiffe = await getSPIFFE();
+    async function signAndVerifyPayload() {
+      await getToken();
       const envelope = {
-        path,
-        role: state.role,
+        operation: 'il6-dashboard-crypto-self-test',
         timestamp: Date.now(),
-        enclaveMode: window.__AIR_GAPPED__ ? 'air-gapped' : 'connected',
+        nonce: crypto.randomUUID(),
       };
-
       const serialized = JSON.stringify(envelope);
       const signature = await signPayload(serialized);
-      const auditBlock = await auditAppend({ type: 'request', ...envelope });
-
-      const response = await fetch(`${IL6.baseUrl}${path}`, {
-        method: 'POST',
-        headers: {
-          Authorization: token ? `Bearer ${token}` : '',
-          [IL6.spiffeHeader]: spiffe,
-          [IL6.signatureHeader]: typeof signature === 'string' ? signature : JSON.stringify(signature),
-          [IL6.auditHeader]: auditBlock.hash,
-          [IL6.certBoundHeader]: 'true',
-          'Content-Type': 'application/json',
-        },
-        body: serialized,
-      });
-
-      log('controlLog', `Secure request -> ${path}, status=${response.status}`);
-      return response;
+      const chainBlock = await auditAppend({ type: 'session_crypto_test', ...envelope });
+      log('controlLog', 'ML-DSA-87 signature returned only after backend verification.');
+      log('controlLog', 'BLAKE3 session-chain digest=' + chainBlock.hash);
+      log('controlLog', 'signature prefix=' + signature.slice(0, 24));
+      log('controlLog', 'mTLS=NOT_RUN; SPIFFE=' + (window.__SPIFFE_ID__ ? 'INJECTED_NOT_VERIFIED' : 'NOT_CONFIGURED'));
+      return { signature, chainBlock };
     }
 
-    async function simulateMTLS() {
+    async function showMTLSStatus() {
       const modal = document.getElementById('mtlsModal');
       const out = document.getElementById('mtlsLog');
       modal.style.display = 'block';
-      out.textContent = '';
-      const steps = [
-        'ClientHello',
-        'ServerHello',
-        'Certificate + CertRequest',
-        'Client Certificate Verify',
-        'Key Schedule + Finished',
-        'mTLS Session Established',
-      ];
-      for (const step of steps) {
-        out.textContent += `${step}\n`;
-        await new Promise((resolve) => setTimeout(resolve, 350));
-      }
+      out.textContent = 'status=NOT_RUN\nreason=No trusted client-certificate verification endpoint is wired to this dashboard.\nnext=Integrate the TLS terminator certificate-verification result and a signed workload identity assertion before claiming mTLS.\n';
     }
 
-    async function installSingleFilePwaArtifacts() {
-      const swScript = `
-        self.addEventListener('install', (event) => {
-          event.waitUntil(caches.open('il6-control-v1').then((cache) => cache.addAll(['./'])));
-          self.skipWaiting();
-        });
-        self.addEventListener('activate', (event) => {
-          event.waitUntil(self.clients.claim());
-        });
-        self.addEventListener('fetch', (event) => {
-          event.respondWith(caches.match(event.request).then((r) => r || fetch(event.request)));
-        });
-      `;
-
-      if ('serviceWorker' in navigator) {
-        const blob = new Blob([swScript], { type: 'text/javascript' });
-        const swUrl = URL.createObjectURL(blob);
-        await navigator.serviceWorker.register(swUrl);
-        log('controlLog', 'Inline service worker registered.');
+    async function installPwaArtifacts() {
+      if (!('serviceWorker' in navigator)) {
+        log('controlLog', 'NOT_APPLICABLE: this browser does not support service workers.');
+        return;
       }
-
-      const manifest = {
-        name: 'IL6 Zero Trust Control Mesh',
-        short_name: 'IL6 Control',
-        start_url: './',
-        display: 'standalone',
-        background_color: '#0a0f1c',
-        theme_color: '#020617',
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      const manifestUrl = URL.createObjectURL(manifestBlob);
-      let link = document.querySelector('link[rel="manifest"]');
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'manifest';
-        document.head.appendChild(link);
+      try {
+        const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        let link = document.querySelector('link[rel="manifest"]');
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = 'manifest';
+          document.head.appendChild(link);
+        }
+        link.href = './manifest.webmanifest';
+        log('controlLog', 'PWA service worker registered: ' + registration.scope);
+      } catch (error) {
+        log('controlLog', 'FAIL_RECOVERABLE: PWA registration failed: ' + error.message);
+        log('controlLog', 'next=Serve this dashboard over HTTPS or localhost and verify sw.js is accessible.');
       }
-      link.href = manifestUrl;
-      log('controlLog', 'Inline manifest installed.');
     }
 
     function setConfigs() {
@@ -428,7 +371,7 @@
       }, null, 2);
 
       document.getElementById('spireServerCfg').value = `server {
-  bind_address = "0.0.0.0"
+  bind_address = "127.0.0.1"
   bind_port = "8081"
   trust_domain = "il6.cluster"
 }
@@ -475,20 +418,43 @@ plugins {
       });
     });
 
-    document.querySelectorAll('#rbac button[data-role]').forEach((button) => {
-      button.addEventListener('click', async () => {
-        state.role = button.dataset.role;
-        await auditAppend({ type: 'role_change', role: state.role, timestamp: Date.now() });
-        log('rbacLog', `Role changed -> ${state.role}`);
-      });
-    });
+    log('rbacLog', 'NOT_RUN: no client-side role assignment is permitted.');
 
     document.getElementById('secureCallBtn').addEventListener('click', async () => {
       try {
-        await secureRequest(IL6.apiStatusPath);
+        await signAndVerifyPayload();
       } catch (err) {
         log('controlLog', `Secure request failed: ${err.message}`);
       }
+    });
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const username = document.getElementById('ownerUsername').value.trim();
+      const password = document.getElementById('ownerPassword').value;
+      try {
+        const response = await fetch(IL6.tokenEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          credentials: 'same-origin',
+          body: new URLSearchParams({ username, password }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.access_token) {
+          throw new Error(data.detail || 'Backend login failed; inspect the authentication service diagnostics.');
+        }
+        window.localStorage.setItem('access_token', data.access_token);
+        document.getElementById('ownerPassword').value = '';
+        log('controlLog', 'Backend authentication succeeded; no role or mTLS claim is inferred.');
+      } catch (error) {
+        log('controlLog', 'AUTH_FAIL: ' + error.message);
+      }
+    });
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      window.localStorage.removeItem('access_token');
+      state.mldsa = null;
+      state.blake3 = null;
+      state.blake3HashFn = null;
+      log('controlLog', 'Session token cleared from localStorage.');
     });
 
     document.getElementById('verifyLedgerBtn').addEventListener('click', verifyLedger);
@@ -497,7 +463,7 @@ plugins {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `audit-ledger-${Date.now()}.json`;
+      a.download = `session-chain-${Date.now()}.json`;
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -508,14 +474,14 @@ plugins {
         log('controlLog', `Crypto init error: ${err.message}`);
       }
     });
-    document.getElementById('installPwaBtn').addEventListener('click', installSingleFilePwaArtifacts);
-    document.getElementById('mtlsBtn').addEventListener('click', simulateMTLS);
+    document.getElementById('installPwaBtn').addEventListener('click', installPwaArtifacts);
+    document.getElementById('mtlsBtn').addEventListener('click', showMTLSStatus);
     document.getElementById('closeMtlSBtn').addEventListener('click', () => {
       document.getElementById('mtlsModal').style.display = 'none';
     });
 
     setConfigs();
-    log('controlLog', 'Dashboard initialized. Port policy: external ingress via 9898.');
+    log('controlLog', 'Dashboard initialized. FIPS, mTLS, SPIFFE, RBAC, and durable SCAR are not claimed by this preview.');
   </script>
 </body>
 </html>

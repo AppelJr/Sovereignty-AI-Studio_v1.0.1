@@ -67,6 +67,9 @@ jobs:
       - name: Install exact Node bridge lockfile without lifecycle scripts
         run: npm ci --prefix node-bridge --ignore-scripts --no-audit --no-fund
 
+      - name: Syntax-check dashboard crypto adapters and inline module
+        run: python3 scripts/check_dashboard_crypto_js.py
+
       - name: Validate runtime coherence and execute both Node test suites
         shell: bash
         run: |

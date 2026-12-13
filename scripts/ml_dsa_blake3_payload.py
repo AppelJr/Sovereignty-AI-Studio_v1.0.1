@@ -1,113 +1,173 @@
 #!/usr/bin/env python3
-"""ML-DSA + BLAKE3 payload signer for Sovereignty AI Studio.
+"""Real BLAKE3 + ML-DSA-87 payload signer.
 
-Generates a signed payload: BLAKE3 hash of the body, then ML-DSA signature over
-the hash. Pure-Python, air-gap friendly. No external network calls.
-
-Usage:
-    python scripts/ml_dsa_blake3_payload.py --keygen
-    python scripts/ml_dsa_blake3_payload.py --sign --message 'hello' --sk sk.bin --out payload.json
-    python scripts/ml_dsa_blake3_payload.py --verify --payload payload.json --pk pk.bin
+Key generation is opt-in and requires the explicit --owner-approved-keygen flag.
+Signing and verification never substitute another hash or signature algorithm.
 """
 from __future__ import annotations
 
 import argparse
 import base64
 import json
+import os
+import stat
 import sys
 from pathlib import Path
 
 try:
     from blake3 import blake3
-except ImportError:  # pragma: no cover
-    blake3 = None  # type: ignore
+except ImportError as exc:  # pragma: no cover
+    raise SystemExit("status=NOT_CONFIGURED: install the declared blake3 package; no substitute hash is used.") from exc
 
 try:
-    from dilithium_py.ml_dsa import ML_DSA_44
-except ImportError:  # pragma: no cover
-    ML_DSA_44 = None  # type: ignore
+    import oqs
+except ImportError as exc:  # pragma: no cover
+    raise SystemExit("status=NOT_CONFIGURED: install the approved liboqs-python runtime extra.") from exc
+
+ALGORITHM = "ML-DSA-87"
 
 
-def blake3_hash(data: bytes) -> bytes:
-    if blake3 is not None:
-        return blake3(data).digest()
-    import hashlib
-    return hashlib.blake2b(data, digest_size=32).digest()
+def write_new_file(path: Path, data: bytes, mode: int) -> None:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    descriptor = os.open(path, flags, mode)
+    with os.fdopen(descriptor, "wb") as output:
+        output.write(data)
+        output.flush()
+        os.fsync(output.fileno())
 
 
-def keygen() -> tuple[bytes, bytes]:
-    if ML_DSA_44 is None:
-        raise RuntimeError('dilithium-py not installed: pip install dilithium-py blake3')
-    return ML_DSA_44.keygen()
+def key_paths(key_dir: Path) -> tuple[Path, Path]:
+    return key_dir / f"{ALGORITHM}.priv", key_dir / f"{ALGORITHM}.pub"
 
 
-def sign_payload(message: bytes, sk: bytes) -> dict:
-    if ML_DSA_44 is None:
-        raise RuntimeError('dilithium-py not installed')
-    body_hash = blake3_hash(message)
-    sig = ML_DSA_44.sign(sk, body_hash)
+def keygen(key_dir: Path, owner_approved: bool) -> tuple[Path, Path]:
+    if not owner_approved:
+        raise SystemExit("status=REQUIRE_CONFIRMATION: pass --owner-approved-keygen only after the owner-approved key ceremony.")
+    key_dir.mkdir(parents=True, exist_ok=True)
+    private_path, public_path = key_paths(key_dir)
+    if private_path.exists() or public_path.exists():
+        raise SystemExit(
+            "status=FAIL_RECOVERABLE: refusing to overwrite an existing ML-DSA-87 key file. "
+            "Preserve the current pair and select a new key directory for a new ceremony."
+        )
+    signer = oqs.Signature(ALGORITHM)
+    public_key = signer.generate_keypair()
+    private_key = signer.export_secret_key()
+    write_new_file(private_path, private_key, 0o600)
+    write_new_file(public_path, public_key, 0o644)
+    return private_path, public_path
+
+
+def load_signer(private_path: Path):
+    if not private_path.is_file():
+        raise SystemExit(f"status=NOT_CONFIGURED: ML-DSA-87 private key is missing: {private_path}")
+    private_mode = stat.S_IMODE(private_path.stat().st_mode)
+    if private_mode & 0o077:
+        raise SystemExit("status=FAIL_RECOVERABLE: private key permissions must be owner-only (0600).")
+    signer = oqs.Signature(ALGORITHM)
+    signer.import_secret_key(private_path.read_bytes())
+    return signer
+
+
+def load_public_key(public_path: Path) -> bytes:
+    if not public_path.is_file():
+        raise SystemExit(f"status=NOT_CONFIGURED: ML-DSA-87 public key is missing: {public_path}")
+    return public_path.read_bytes()
+
+
+def sign_payload(message: bytes, signer, public_key: bytes) -> dict:
+    body_hash = blake3(message).digest()
+    signature = signer.sign(body_hash)
+    if not signer.verify(body_hash, signature, public_key):
+        raise RuntimeError("FAIL_RECOVERABLE: generated ML-DSA-87 signature did not verify.")
     return {
-        'alg': 'ML-DSA-44+BLAKE3',
-        'body_blake3': base64.b64encode(body_hash).decode(),
-        'signature': base64.b64encode(sig).decode(),
-        'message_b64': base64.b64encode(message).decode(),
+        "alg": "ML-DSA-87+BLAKE3",
+        "body_blake3": body_hash.hex(),
+        "signature": base64.b64encode(signature).decode("ascii"),
+        "message_b64": base64.b64encode(message).decode("ascii"),
+        "verified": True,
     }
 
 
-def verify_payload(payload: dict, pk: bytes) -> bool:
-    if ML_DSA_44 is None:
-        raise RuntimeError('dilithium-py not installed')
-    body_hash = base64.b64decode(payload['body_blake3'])
-    sig = base64.b64decode(payload['signature'])
-    msg = base64.b64decode(payload['message_b64'])
-    if blake3_hash(msg) != body_hash:
+def verify_payload(payload: dict, public_key: bytes) -> bool:
+    if payload.get("alg") != "ML-DSA-87+BLAKE3":
+        raise ValueError("Unsupported or mismatched payload algorithm.")
+    message = base64.b64decode(payload["message_b64"], validate=True)
+    signature = base64.b64decode(payload["signature"], validate=True)
+    body_hash = bytes.fromhex(payload["body_blake3"])
+    if blake3(message).digest() != body_hash:
         return False
-    return ML_DSA_44.verify(pk, body_hash, sig)
+    verifier = oqs.Signature(ALGORITHM)
+    return bool(verifier.verify(body_hash, signature, public_key))
+
+
+def write_payload(path: Path, payload: dict) -> None:
+    if not path.parent.is_dir():
+        raise SystemExit(f"status=FAIL_RECOVERABLE: output directory is missing: {path.parent}")
+    encoded = (json.dumps(payload, sort_keys=True, indent=2) + "\n").encode("utf-8")
+    try:
+        write_new_file(path, encoded, 0o600)
+    except FileExistsError as exc:
+        raise SystemExit(
+            f"status=FAIL_RECOVERABLE: refusing to overwrite {path}; choose a new output path and preserve the existing artifact."
+        ) from exc
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description='ML-DSA + BLAKE3 payload signer')
-    p.add_argument('--keygen', action='store_true')
-    p.add_argument('--sign', action='store_true')
-    p.add_argument('--verify', action='store_true')
-    p.add_argument('--message', default='')
-    p.add_argument('--sk', type=Path)
-    p.add_argument('--pk', type=Path)
-    p.add_argument('--out', type=Path)
-    p.add_argument('--payload', type=Path)
-    args = p.parse_args()
+    parser = argparse.ArgumentParser(description="Real ML-DSA-87 + BLAKE3 payload signer")
+    parser.add_argument("--keygen", action="store_true")
+    parser.add_argument("--owner-approved-keygen", action="store_true")
+    parser.add_argument("--key-dir", type=Path, default=Path(os.environ.get("SCAR_PQC_KEY_DIR", ".scar/pqc")))
+    parser.add_argument("--sign", action="store_true")
+    parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--message", default="")
+    parser.add_argument("--sk", type=Path)
+    parser.add_argument("--pk", type=Path)
+    parser.add_argument("--out", type=Path, default=Path("payload.json"))
+    parser.add_argument("--payload", type=Path)
+    args = parser.parse_args()
 
     if args.keygen:
-        pk, sk = keygen()
-        Path('pk.bin').write_bytes(pk)
-        Path('sk.bin').write_bytes(sk)
-        print('Wrote pk.bin and sk.bin')
+        private_path, public_path = keygen(args.key_dir, args.owner_approved_keygen)
+        print("status=PASS")
+        print(f"algorithm={ALGORITHM}")
+        print(f"private_key={private_path}")
+        print(f"public_key={public_path}")
+        print("key_generation=OWNER_APPROVED_LOCAL_CEREMONY")
         return 0
 
+    private_path, default_public = key_paths(args.key_dir)
+    public_path = args.pk or default_public
+
     if args.sign:
-        if not args.sk or not args.sk.exists():
-            print('Missing --sk', file=sys.stderr)
-            return 1
-        sk = args.sk.read_bytes()
-        payload = sign_payload(args.message.encode(), sk)
-        out = args.out or Path('payload.json')
-        out.write_text(json.dumps(payload, indent=2))
-        print(f'Wrote {out}')
+        signer = load_signer(args.sk or private_path)
+        public_key = load_public_key(public_path)
+        payload = sign_payload(args.message.encode("utf-8"), signer, public_key)
+        if not verify_payload(payload, public_key):
+            print("status=FAIL_RECOVERABLE: post-write verification failed.", file=sys.stderr)
+            return 2
+        write_payload(args.out, payload)
+        print("status=PASS")
+        print(f"algorithm={ALGORITHM}+BLAKE3")
+        print(f"output={args.out}")
+        print("signature_verification=PASS")
         return 0
 
     if args.verify:
-        if not args.pk or not args.pk.exists() or not args.payload:
-            print('Missing --pk or --payload', file=sys.stderr)
-            return 1
-        pk = args.pk.read_bytes()
-        payload = json.loads(args.payload.read_text())
-        ok = verify_payload(payload, pk)
-        print('VERIFY:', 'PASS' if ok else 'FAIL')
-        return 0 if ok else 2
+        if args.payload is None:
+            print("status=FAIL_RECOVERABLE: --payload is required for verification.", file=sys.stderr)
+            return 2
+        public_key = load_public_key(public_path)
+        payload = json.loads(args.payload.read_text(encoding="utf-8"))
+        valid = verify_payload(payload, public_key)
+        print("status=PASS" if valid else "status=FAIL")
+        print(f"algorithm={ALGORITHM}+BLAKE3")
+        print(f"signature_verification={'PASS' if valid else 'FAIL'}")
+        return 0 if valid else 2
 
-    p.print_help()
+    parser.print_help()
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     raise SystemExit(main())
