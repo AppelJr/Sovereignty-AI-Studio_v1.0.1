@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from sovereign.scar.durable import DurableSCARLedger
 from sovereign.scar.ledger import EventClass, SCARActor, SCARLedger
 
 from .execution_contracts import ExecutionReceipt, RouteDecision, make_scar_event
@@ -58,6 +59,57 @@ class SCARLedgerSink:
             metadata=metadata,
             timestamp=str(event["timestamp"]),
         )
+        return EvidenceAppendReceipt(
+            event_type=appended.event_type,
+            task_id=str(event["task_id"]),
+            event_id=appended.event_id,
+            event_hash=appended.event_hash,
+            signature=appended.signature,
+            sequence=appended.sequence,
+        )
+
+
+class DurableSCARLedgerSink:
+    """Production evidence sink backed by signed, fsynced durable SCAR v2."""
+
+    def __init__(self, ledger: DurableSCARLedger) -> None:
+        if not isinstance(ledger, DurableSCARLedger):
+            raise TypeError("ledger must be the canonical DurableSCARLedger")
+        self._ledger = ledger
+
+    def __call__(self, event: dict[str, Any]) -> EvidenceAppendReceipt:
+        if not isinstance(event, dict):
+            raise TypeError("SCAR evidence event must be a mapping")
+        required = ("event", "task_id", "event_hash", "timestamp")
+        if any(not event.get(key) for key in required):
+            raise ValueError("SCAR evidence requires event, task_id, event_hash, and timestamp")
+        route_trace = {
+            key: event[key]
+            for key in (
+                "route", "mode", "decision", "policy_hash", "receipt_hash",
+                "authorization", "output_hash", "provider",
+            )
+            if event.get(key) is not None
+        }
+        metadata = {
+            "task_id": str(event["task_id"]),
+            "event_hash": str(event["event_hash"]),
+            "evidence": {
+                key: value
+                for key, value in event.items()
+                if key not in {"event", "task_id", "event_hash", "timestamp"}
+            },
+        }
+        appended = self._ledger.append_event(
+            str(event["event"]),
+            actor=SCARActor.DEVICE,
+            event_class=EventClass.AUDIT,
+            route_trace=route_trace,
+            metadata=metadata,
+            timestamp=str(event["timestamp"]),
+        )
+        if not self._ledger.verify_chain():
+            raise EvidenceWriteError("durable SCAR verification failed after append")
         return EvidenceAppendReceipt(
             event_type=appended.event_type,
             task_id=str(event["task_id"]),

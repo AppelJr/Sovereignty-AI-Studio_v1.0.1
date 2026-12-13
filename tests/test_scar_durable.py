@@ -39,6 +39,10 @@ def test_persistent_append_survives_reopen_and_verifies(tmp_path: Path) -> None:
     )
     assert first.sequence == 0
     assert second.sequence == 1
+    first_record = json.loads(path.read_text().splitlines()[0])
+    assert first_record["record_version"] == 2
+    assert first_record["hash_algorithm"] == "BLAKE3-512"
+    assert first_record["event_hash"].startswith("blake3-512:")
     assert reopened.verify_chain()
     assert len(reopened.events) == 2
 
@@ -73,7 +77,7 @@ def test_invalid_signature_fails_closed(tmp_path: Path) -> None:
 
 def test_truncated_record_fails_closed(tmp_path: Path) -> None:
     path = tmp_path / "events.jsonl"
-    path.write_bytes(b'{"record_version":1}')
+    path.write_bytes(b'{"record_version":2,"hash_algorithm":"BLAKE3-512"}')
     with pytest.raises(DurableSCARLedgerError, match="truncated"):
         make_ledger(path)
 

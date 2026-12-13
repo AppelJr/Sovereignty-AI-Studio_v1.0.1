@@ -117,7 +117,7 @@ jobs:
       - name: Install minimal test tools
         run: |
           set -Eeuo pipefail
-          python -m pip install --upgrade pip pytest
+          python -m pip install --upgrade pip pytest blake3==1.0.11
 
       - name: Coordination import check
         shell: bash

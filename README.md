@@ -127,3 +127,12 @@ Provider selection is configurable and remains the deployment owner’s choice. 
 - Do not treat a listed repository as authorized or active without a real contract and health check.
 - Preserve the dedicated branch rule and use pull requests for review.
 - Review [SECURITY.md](SECURITY.md), [offline runtime policy](docs/OFFLINE_RUNTIME.md), and [runtime coherence](docs/architecture/RUNTIME_COHERENCE.md) before deployment.
+
+
+## Genesis v3 / GateOne authorization integration
+
+See [Genesis → GateOne → Studio MCP integration](docs/GENESIS_GATEONE_MCP_INTEGRATION.md).
+
+The local MCP server now has a GateOne v1 receipt verifier, task/capability binding, one-use replay protection, and a durable SCAR adapter using BLAKE3-512 event hashes. Production workspace access remains fail-closed until the owner supplies the GateOne public key and a local root-of-trust provider through `SOVEREIGN_ROOT_PROVIDER`.
+
+The separate TPM device-attestation verifier is now public-key-only and uses the v2 BLAKE3-512 + ML-DSA-87 token profile. It does not generate or persist private keys. Its JSONL audit file is not the durable SCAR ledger.

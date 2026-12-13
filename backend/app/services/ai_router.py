@@ -7,7 +7,7 @@ composed judge returns PASS and the dual-gate release evidence append succeeds.
 """
 from __future__ import annotations
 
-import hashlib
+from blake3 import blake3
 import json
 import logging
 import os
@@ -141,7 +141,7 @@ class AIRouter:
             **payload,
             "event": str(payload.get("what", "ASYNC_ROUTER_EVENT")),
             "timestamp": timestamp,
-            "event_hash": "sha256:" + hashlib.sha256(canonical).hexdigest(),
+            "event_hash": "blake3-512:" + blake3(canonical).hexdigest(length=64),
         }
         try:
             return self._evidence_sink(normalized)

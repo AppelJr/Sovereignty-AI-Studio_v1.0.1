@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from sovereign.scar.ledger import EventClass, SCARActor, SCARLedger
+from blake3 import blake3
 
 
 class Signed:
@@ -62,3 +63,13 @@ def test_classification_level_is_bounded() -> None:
             pass
         else:
             raise AssertionError("invalid classification level was accepted")
+
+
+def test_scar_event_hash_uses_real_blake3_512() -> None:
+    assert blake3(b"").hexdigest() == "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+    ledger = SCARLedger("device:test", TestRoot())
+    event = ledger.append_event(
+        "TEST", actor=SCARActor.DEVICE, event_class=EventClass.SYSTEM,
+    )
+    assert event.event_hash.startswith("blake3-512:")
+    assert len(event.event_hash.split(":", 1)[1]) == 128

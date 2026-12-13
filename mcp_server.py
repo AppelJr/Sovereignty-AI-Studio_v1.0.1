@@ -2,6 +2,7 @@
 """Local-first, fail-closed MCP server for Sovereignty AI Studio."""
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import subprocess
@@ -9,12 +10,15 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from backend.mcp.gate_receipt_verifier import GateOneReceiptVerifier
 from backend.mcp.mcp_governance import (
     CapabilityRecord,
     IdentityContext,
     MCPAuthorityAdapter,
     OperationRequest,
+    AuditRecorder,
 )
+from sovereign.scar.durable import DurableSCARLedger
 
 PROTOCOL_VERSION = "2025-03-26"
 MAX_FILE_BYTES = 1_000_000
@@ -98,16 +102,31 @@ class SovereignMCPServer:
         mode: str | None = None,
         identity_context: IdentityContext | None = None,
         policy: dict[str, Any] | None = None,
+        *,
+        gate_receipt_verifier: GateOneReceiptVerifier | None = None,
+        owner_identity: str | None = None,
+        scar_ledger: DurableSCARLedger | None = None,
+        require_gate_receipt: bool = False,
+        require_durable_scar: bool = False,
     ) -> None:
         requested_workspace = workspace or Path(os.environ.get("SG_MCP_WORKSPACE", REPOSITORY_ROOT))
         self.workspace = requested_workspace.resolve()
         requested_mode = mode or os.environ.get("SG_MCP_MODE", "offline")
         self.mode = requested_mode if requested_mode in VALID_MODES else "offline"
-        # Environment variables are configuration only. They are never accepted
-        # as proof of identity or authority.
+        # Identity and authorization are injected by a trusted host or verified
+        # from a GateOne receipt. Environment values alone are never identity.
         self.identity_context = identity_context
+        self.gate_receipt_verifier = gate_receipt_verifier
+        self.owner_identity = owner_identity or os.environ.get("SOVEREIGN_OWNER_ID", "")
+        self.require_gate_receipt = require_gate_receipt
+        self.scar_ledger = scar_ledger
+        self.require_durable_scar = require_durable_scar
         self.policy = policy if policy is not None else self._load_policy()
-        self.authority = MCPAuthorityAdapter(self.policy)
+        audit = AuditRecorder(
+            durable_ledger=scar_ledger,
+            require_durable=require_durable_scar,
+        )
+        self.authority = MCPAuthorityAdapter(self.policy, audit=audit)
 
     @staticmethod
     def _load_policy() -> dict[str, Any]:
@@ -139,17 +158,28 @@ class SovereignMCPServer:
         return self._error(request_id, -32601, f"Method not found: {method}")
 
     def _tools(self) -> list[dict[str, Any]]:
+        receipt_properties = {
+            "task_id": {"type": "string", "minLength": 1},
+            "gate_authorization": {"type": "object"},
+        }
+        def schema(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
+            return {
+                "type": "object",
+                "properties": {**properties, **receipt_properties},
+                "required": list(required or []) + ["task_id", "gate_authorization"],
+                "additionalProperties": False,
+            }
         return [
             {"name": "sovereignty_status", "description": "Report local MCP security boundaries.",
              "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
             {"name": "workspace_list", "description": "List non-hidden files below the configured local workspace.",
-             "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "additionalProperties": False}},
+             "inputSchema": schema({"path": {"type": "string"}})},
             {"name": "workspace_read", "description": "Read a UTF-8 text file below the configured local workspace.",
-             "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": False}},
+             "inputSchema": schema({"path": {"type": "string"}}, ["path"])},
             {"name": "workspace_analyze", "description": "Read-only local syntax and cleanup analysis.",
-             "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": False}},
+             "inputSchema": schema({"path": {"type": "string"}}, ["path"])},
             {"name": "workspace_repo_status", "description": "Return read-only Git status metadata.",
-             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
+             "inputSchema": schema({})},
         ]
 
     def _call_tool(self, request_id: Any, params: dict[str, Any]) -> dict[str, Any]:
@@ -158,60 +188,131 @@ class SovereignMCPServer:
         if not isinstance(name, str) or not isinstance(arguments, dict):
             return self._error(request_id, -32602, "Tool name must be a string and arguments an object")
 
-        identity = self.identity_context or IdentityContext(
-            identity_id="",
-            authenticated=False,
-            attestation={},
-        )
-        operation = name
-        op_request = OperationRequest(
+        if name == "sovereignty_status":
+            try:
+                self._validate_arguments(arguments, set())
+            except ValueError as error:
+                return self._error(request_id, -32602, str(error))
+            payload = {
+                "mode": self.mode,
+                "workspace": str(self.workspace),
+                "network": "disabled by this MCP server",
+                "credentials": "not accepted, stored, or transmitted",
+                "writes": "disabled; this server only proposes diagnostics",
+                "authorization": "workspace operations require a GateOne signed receipt",
+                "gate_receipt_verifier": "configured" if self.gate_receipt_verifier is not None else "blocked",
+                "durable_scar": "configured" if self.scar_ledger is not None else "blocked",
+            }
+            return self._result(request_id, {"content": [{"type": "text", "text": json.dumps(payload, sort_keys=True)}], "isError": False})
+
+        allowed_tools = {"workspace_list", "workspace_read", "workspace_analyze", "workspace_repo_status"}
+        if name not in allowed_tools:
+            return self._error(request_id, -32602, f"Unknown tool: {name}")
+
+        verified = None
+        task_id = str(arguments.get("task_id", ""))
+        receipt = arguments.get("gate_authorization")
+        if self.require_gate_receipt:
+            if (
+                self.gate_receipt_verifier is None
+                or not self.owner_identity
+                or not task_id
+                or not isinstance(receipt, dict)
+            ):
+                return self._authorization_failure(request_id, "GateOne receipt verifier or owner configuration unavailable")
+            verified = self.gate_receipt_verifier.verify(
+                receipt,
+                task_id=task_id,
+                capability=name,
+            )
+            if verified is None or verified.actor_id != self.owner_identity:
+                return self._authorization_failure(request_id, "GateOne receipt verification failed")
+            identity = IdentityContext(
+                identity_id=verified.actor_id,
+                authenticated=True,
+                attestation={
+                    "trust_boundary": "local-only",
+                    "network": False,
+                    "credentials": False,
+                    "mutation": False,
+                    "shell": False,
+                    "gate_receipt_verified": True,
+                    "gate_receipt_digest": verified.digest,
+                    "gate_authorization_id": verified.authorization_id,
+                },
+            )
+        else:
+            identity = self.identity_context or IdentityContext(
+                identity_id="",
+                authenticated=False,
+                attestation={},
+            )
+
+        if self.require_durable_scar and self.scar_ledger is None:
+            return self._authorization_failure(request_id, "durable SCAR root-of-trust provider unavailable")
+
+        workspace_arguments = {
+            key: value for key, value in arguments.items()
+            if key not in {"task_id", "gate_authorization"}
+        }
+        operation_request = OperationRequest(
             request_id=str(request_id) if request_id is not None else "",
             identity=identity,
-            capability=CapabilityRecord(capability_id=name, active=True),
-            operation=operation,
+            capability=CapabilityRecord(
+                capability_id=name,
+                active=True,
+                grant_id=verified.capability_id if verified else "",
+                scope=name if verified else "",
+            ),
+            operation=name,
             mode=self.mode,
             workspace=str(self.workspace),
+            task_id=verified.task_id if verified else task_id,
+            authorization_id=verified.authorization_id if verified else "",
+            receipt_digest=verified.digest if verified else "",
         )
-        decision = self.authority.authorize(op_request)
+        decision = self.authority.authorize(operation_request)
         if decision.decision != "ALLOW":
             return self._authorization_result(request_id, decision)
 
         try:
-            if name == "sovereignty_status":
-                self._validate_arguments(arguments, set())
-                payload = {
-                    "mode": self.mode,
-                    "workspace": str(self.workspace),
-                    "network": "disabled by this MCP server",
-                    "credentials": "not accepted, stored, or transmitted",
-                    "writes": "disabled; this server only proposes diagnostics",
-                }
-            elif name == "workspace_list":
-                self._validate_arguments(arguments, {"path"})
-                payload = self._list_workspace(arguments.get("path", ""))
+            if name == "workspace_list":
+                self._validate_arguments(workspace_arguments, {"path"})
+                payload = self._list_workspace(workspace_arguments.get("path", ""))
             elif name == "workspace_read":
-                self._validate_arguments(arguments, {"path"}, {"path"})
-                payload = self._read_workspace(arguments.get("path"))
+                self._validate_arguments(workspace_arguments, {"path"}, {"path"})
+                payload = self._read_workspace(workspace_arguments.get("path"))
             elif name == "workspace_analyze":
-                self._validate_arguments(arguments, {"path"}, {"path"})
-                payload = self._analyze_workspace(arguments["path"])
-            elif name == "workspace_repo_status":
-                self._validate_arguments(arguments, set())
-                payload = self._repo_status()
+                self._validate_arguments(workspace_arguments, {"path"}, {"path"})
+                payload = self._analyze_workspace(workspace_arguments["path"])
             else:
-                return self._error(request_id, -32602, f"Unknown tool: {name}")
+                self._validate_arguments(workspace_arguments, set())
+                payload = self._repo_status()
         except (OSError, ValueError) as error:
             try:
-                self.authority.audit.record_execution(request=op_request, result="EXECUTION_ERROR")
+                self.authority.audit.record_execution(request=operation_request, result="EXECUTION_ERROR")
             except Exception:
-                return self._authorization_failure(request_id, "audit failure after execution error")
+                return self._authorization_failure(request_id, "SCAR persistence failed after execution error")
             return self._result(request_id, {"content": [{"type": "text", "text": str(error)}], "isError": True})
 
         try:
-            self.authority.audit.record_execution(request=op_request, result="SUCCESS")
+            self.authority.audit.record_execution(request=operation_request, result="SUCCESS")
         except Exception:
-            return self._authorization_failure(request_id, "audit failure after execution")
-        return self._result(request_id, {"content": [{"type": "text", "text": json.dumps(payload, sort_keys=True)}]})
+            return self._authorization_failure(request_id, "SCAR persistence failed after execution")
+        if verified is not None:
+            payload["authorization"] = {
+                "issuer": "gateone",
+                "authorization_id": verified.authorization_id,
+                "task_id": verified.task_id,
+                "actor_id": verified.actor_id,
+                "capability_id": verified.capability_id,
+                "policy_hash": verified.policy_hash,
+                "receipt_digest": verified.digest,
+                "signature_algorithm": "ML-DSA-87",
+                "hash_algorithm": "BLAKE3-512",
+                "verified": True,
+            }
+        return self._result(request_id, {"content": [{"type": "text", "text": json.dumps(payload, sort_keys=True)}], "isError": False})
 
     @staticmethod
     def _authorization_result(request_id: Any, decision: Any) -> dict[str, Any]:
@@ -325,10 +426,55 @@ class SovereignMCPServer:
         return {"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": message}}
 
 
+def _load_root_of_trust() -> Any | None:
+    """Load a trusted local signer/verifier provider; never generate a key."""
+    provider_spec = os.environ.get("SOVEREIGN_ROOT_PROVIDER", "")
+    if not provider_spec or ":" not in provider_spec:
+        return None
+    module_name, factory_name = provider_spec.split(":", 1)
+    if not module_name or not factory_name:
+        return None
+    try:
+        module = importlib.import_module(module_name)
+        factory = getattr(module, factory_name)
+        provider = factory()
+        if not callable(getattr(provider, "sign", None)) or not callable(getattr(provider, "verify", None)):
+            return None
+        return provider
+    except Exception:
+        return None
+
+
 def main() -> None:
-    # A raw stdio MCP process has no trusted identity context. It therefore
-    # exposes protocol discovery but denies all privileged tools by default.
-    server = SovereignMCPServer()
+    # Production MCP operations require both a verified GateOne receipt and a
+    # durable SCAR ledger backed by an injected root-of-trust provider.
+    owner_identity = os.environ.get("SOVEREIGN_OWNER_ID", "")
+    receipt_verifier = GateOneReceiptVerifier.from_environment(
+        expected_audience="sovereignty-ai-studio"
+    )
+    root_provider = _load_root_of_trust()
+    scar_ledger = None
+    if root_provider is not None and owner_identity:
+        ledger_path = Path(os.environ.get(
+            "SOVEREIGN_SCAR_LEDGER_PATH",
+            str(Path.home() / ".sovereignty-ai-studio" / "mcp-scar-v2-blake3.jsonl"),
+        ))
+        try:
+            scar_ledger = DurableSCARLedger(
+                "studio-mcp",
+                owner_identity,
+                root_provider,
+                ledger_path,
+            )
+        except Exception:
+            scar_ledger = None
+    server = SovereignMCPServer(
+        gate_receipt_verifier=receipt_verifier,
+        owner_identity=owner_identity,
+        scar_ledger=scar_ledger,
+        require_gate_receipt=True,
+        require_durable_scar=True,
+    )
     for line in sys.stdin:
         try:
             request = json.loads(line)

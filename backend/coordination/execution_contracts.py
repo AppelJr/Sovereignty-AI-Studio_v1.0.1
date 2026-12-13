@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-import hashlib
 import json
+
+from blake3 import blake3
 from typing import Any, Mapping
 
 
@@ -23,7 +24,7 @@ def _canonical(value: Mapping[str, Any]) -> bytes:
 
 
 def _hash(value: Mapping[str, Any]) -> str:
-    return f"sha256:{hashlib.sha256(_canonical(value)).hexdigest()}"
+    return f"blake3-512:{blake3(_canonical(value)).hexdigest(length=64)}"
 
 
 def _timestamp() -> str:

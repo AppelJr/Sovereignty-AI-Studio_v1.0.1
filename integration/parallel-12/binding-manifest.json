@@ -1,0 +1,216 @@
+{
+  "manifest_version": "1.0.0",
+  "name": "Sovereignty AI Cross-Repository Binding",
+  "as_of_date": "2026-12-09",
+  "owner": "Appel420",
+  "state": "INTEGRATION_IN_PROGRESS",
+  "authority_chain": [
+    "Human Owner",
+    "Genesis",
+    "GateOne",
+    "Sovereignty-AI-Gate",
+    "DevAssist420",
+    "GitSovereign",
+    "Sovereignty-AI-Studio"
+  ],
+  "repositories": [
+    {
+      "role": "provenance",
+      "repository": "Sovereignty-0ne/Genesis",
+      "branch": "integration/genesis-envelope-v2-20261209",
+      "commit": "ad0048c16e931eb47a4cca17f20b833dee535cc7",
+      "pull_request": 13,
+      "pull_request_state": "OPEN_DRAFT",
+      "checks": [
+        {
+          "name": "Genesis CI",
+          "state": "PASS",
+          "run_id": 48394940323
+        }
+      ],
+      "scope": "Genesis v3 BLAKE3-512 + ML-DSA-87 task envelope; provenance only."
+    },
+    {
+      "role": "authority",
+      "repository": "Sovereignty-0ne/gateone",
+      "head_repository": "AppelJr/gateone",
+      "branch": "integration/genesis-gateone-runtime",
+      "commit": "ea9215c8226614dc2a97fe1d3d3832f0cb010708",
+      "pull_request": 25,
+      "pull_request_state": "OPEN",
+      "checks": [
+        {
+          "name": "ARM64 Hosted Runner Validation",
+          "state": "PASS",
+          "run_id": 48401236036
+        },
+        {
+          "name": "Conformance Checks",
+          "state": "PASS",
+          "run_id": 48401228008
+        },
+        {
+          "name": "GateOne Container Smoke",
+          "state": "PASS",
+          "run_id": 48401227958
+        },
+        {
+          "name": "Python Tests",
+          "state": "PASS",
+          "run_id": 48401228072
+        },
+        {
+          "name": "Node.js CI",
+          "state": "PASS",
+          "run_id": 48401228100
+        },
+        {
+          "name": "PQC Native Source Validation",
+          "state": "IN_PROGRESS",
+          "run_id": 48401228080
+        },
+        {
+          "name": "Genesis ML-DSA Runtime Integration",
+          "state": "IN_PROGRESS",
+          "run_id": 48401227969
+        }
+      ],
+      "scope": "Verifies Genesis v3 and issues short-lived GateAuthorization v1 receipts with an injected owner signer; default audiences include Studio and Git-Sovereign."
+    },
+    {
+      "role": "policy_consumer",
+      "repository": "Sovereignty-0ne/Sovereignty-AI-Gate",
+      "branch": "integration/genesis-gateone-handoff-20261209",
+      "commit": "d860e8d1c1f0ba0d521068015a7d3de8564f0e01",
+      "pull_request": 14,
+      "pull_request_state": "OPEN_DRAFT",
+      "checks": [
+        {
+          "name": "Python package",
+          "state": "PASS",
+          "run_id": 48401314289
+        },
+        {
+          "name": "Conformance Checks",
+          "state": "PASS",
+          "run_id": 48401312842
+        },
+        {
+          "name": "Python Tests",
+          "state": "PASS",
+          "run_id": 48401312802
+        },
+        {
+          "name": "GateOne Signed Receipt Verification",
+          "state": "IN_PROGRESS",
+          "run_id": 48401312659
+        }
+      ],
+      "scope": "Verifies GateOne receipt, enforces Genesis task/route policy, and consumes receipt once per audience."
+    },
+    {
+      "role": "local_execution_coordinator",
+      "repository": "Sovereignty-0ne/DevAssist420",
+      "branch": "integration/genesis-gateone-sai-devassist-20261209",
+      "commit": "8a8d1180247132610fee50f3440b63f6e8624852",
+      "pull_request": 18,
+      "pull_request_state": "OPEN_DRAFT",
+      "checks": [
+        {
+          "name": "Node.js CI",
+          "state": "PASS",
+          "run_id": 48401258835
+        },
+        {
+          "name": "Python package",
+          "state": "PASS",
+          "run_id": 48401258950
+        },
+        {
+          "name": "GateOne Receipt PQC Verification",
+          "state": "IN_PROGRESS",
+          "run_id": 48401258997
+        },
+        {
+          "name": "DevAssist420 Runtime Verification",
+          "state": "QUEUED",
+          "run_id": 48401258834
+        },
+        {
+          "name": "DevAssist420 iOS Simulator Build",
+          "state": "QUEUED",
+          "run_id": 48401258898
+        },
+        {
+          "name": "CodeQL Advanced",
+          "state": "QUEUED",
+          "run_id": 48401259138
+        }
+      ],
+      "scope": "Verifies GateOne receipts before chat, memory, configuration, shortcut and parallel execution; durable per-audience replay store."
+    },
+    {
+      "role": "repository_workspace_adapter",
+      "repository": "AppelJr/GitSovereign",
+      "branch": "integration/genesis-gateone-gitsov-20261209",
+      "commit": "528c7f1bbfa665773324ed7d39c7707bd3c7cb58",
+      "pull_request": 1,
+      "pull_request_state": "OPEN_DRAFT",
+      "checks": [],
+      "scope": "BLAKE3-512 evidence ledger implemented; Git operation adapter and GateOne receipt verifier remain BLOCKED."
+    },
+    {
+      "role": "orchestration_and_mcp",
+      "repository": "Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1",
+      "base_branch": "Collaboration",
+      "base_commit": "cdae5de0edfb049879ab911d6906e72f2f4e15be",
+      "branch": "integration/genesis-gateone-sai-studio-20261209",
+      "commit": "d8213715fe60592266ce071b33bbbce02dfb5a4b",
+      "pull_request": null,
+      "pull_request_state": "NOT_CREATED",
+      "checks": [],
+      "scope": "GateOne receipt verifier, MCP capability binding, one-use replay DB, durable SCAR v2 BLAKE3-512 adapter, public-key-only TPM verifier v2; production key/root provider not yet supplied."
+    }
+  ],
+  "dependency_edges": [
+    {
+      "from": "Genesis",
+      "to": "GateOne",
+      "contract": "sovereignty.genesis.task-envelope.v3"
+    },
+    {
+      "from": "GateOne",
+      "to": "Sovereignty-AI-Gate",
+      "contract": "sovereignty.gate.authorization.v1",
+      "audience": "sovereignty-ai-gate"
+    },
+    {
+      "from": "GateOne",
+      "to": "DevAssist420",
+      "contract": "sovereignty.gate.authorization.v1",
+      "audience": "devassist420"
+    },
+    {
+      "from": "GateOne",
+      "to": "Sovereignty-AI-Studio",
+      "contract": "sovereignty.gate.authorization.v1",
+      "audience": "sovereignty-ai-studio"
+    },
+    {
+      "from": "GateOne",
+      "to": "GitSovereign",
+      "contract": "sovereignty.gate.authorization.v1",
+      "audience": "git-sovereign",
+      "state": "VERIFIER_AND_ADAPTER_BLOCKED"
+    }
+  ],
+  "governance": {
+    "merge_authority": "Appel420",
+    "merge_state": "NOT_AUTHORIZED",
+    "deployment_state": "NOT_DEPLOYED",
+    "main_branch_modified": false,
+    "production_keys_generated": false,
+    "automatic_receipt_transport": "NOT_IMPLEMENTED",
+    "no_claimed_runtime_pass_without_workflow_evidence": true
+  }
+}

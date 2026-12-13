@@ -12,13 +12,13 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import StrEnum
-import hashlib
+from blake3 import blake3
 import json
 from typing import Any, Mapping, Protocol
 from uuid import uuid4
 
 
-GENESIS_EVENT_HASH = "0" * 64
+GENESIS_EVENT_HASH = "0" * 128
 
 
 class SCARLedgerError(RuntimeError):
@@ -82,7 +82,7 @@ def canonical_bytes(document: Mapping[str, Any]) -> bytes:
 
 def _hash_event(document: Mapping[str, Any], signature: str) -> str:
     payload = canonical_bytes({"document": document, "signature": signature})
-    return hashlib.sha256(payload).hexdigest()
+    return "blake3-512:" + blake3(payload).hexdigest(length=64)
 
 
 def _signature_text(signed: Any) -> str:
