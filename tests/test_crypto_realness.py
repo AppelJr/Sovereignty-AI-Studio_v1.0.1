@@ -14,8 +14,10 @@ def test_blake3_library_matches_official_empty_input_vector() -> None:
 def test_dashboard_crypto_adapters_call_real_backend() -> None:
     blake_adapter = (ROOT / "apps" / "dashboards" / "blake3_wasm.js").read_text()
     mldsa_adapter = (ROOT / "apps" / "dashboards" / "mldsa_wasm.js").read_text()
-    assert "/api/v1/crypto/blake3/hash" in blake_adapter
-    assert "/api/v1/crypto/ml-dsa-87/sign" in mldsa_adapter
+    assert 'const API_ROOT = "/api/v1/crypto"' in blake_adapter
+    assert 'requestJson("/blake3/hash"' in blake_adapter
+    assert 'const API_ROOT = "/api/v1/crypto"' in mldsa_adapter
+    assert 'requestJson("/ml-dsa-87/sign"' in mldsa_adapter
     assert "crypto.subtle.digest" not in blake_adapter + mldsa_adapter
     assert "SHA-256" not in blake_adapter + mldsa_adapter
     assert "BLAKE2" not in blake_adapter + mldsa_adapter
