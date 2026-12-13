@@ -64,9 +64,9 @@ function notify_alert {
     local msg="$1"
     echo "$(date) ALERT: $msg" | tee -a $LOGFILE >> $ALERT_LOG
     echo "$msg" | mail -s "[META-FORTRESS ALERT]" $EMAIL_ALERT
-    if command -v notify-send &>/dev/null; then
+    if command -v notify-send; then
         notify-send "Meta Fortress" "$msg"
-    elif command -v osascript &>/dev/null; then
+    elif command -v osascript; then
         osascript -e "display notification \"$msg\" with title \"Meta Fortress\""
     fi
 }
@@ -74,7 +74,7 @@ function notify_alert {
 function block_ip_temporarily {
     local ip="$1"
     [ "$ip" = "$ADMIN_IP" ] && return  # never block admin
-    if [ "$FIREWALL_ALERT" = true ] && command -v ufw &>/dev/null; then
+    if [ "$FIREWALL_ALERT" = true ] && command -v ufw; then
         sudo ufw deny from $ip to any port 9898 comment 'Meta Fortress Temp Block'
         notify_alert "Blocked $ip for $BLOCK_DURATION seconds due to unauthorized activity"
         (sleep $BLOCK_DURATION; sudo ufw delete deny from $ip to any port 9898) &
@@ -148,7 +148,7 @@ function start_watcher {
     (
         while true; do
             for port in "${COMMON_PORTS[@]}"; do
-                if lsof -i :$port > /dev/null; then
+                if lsof -i :"$port" -P -n; then
                     offender=$(lsof -i :$port -P -n | awk 'NR>1{print $9}' | cut -d ':' -f1 | head -1)
                     notify_alert "Port $port active by $offender!"
                     block_ip_temporarily "$offender"
@@ -202,12 +202,91 @@ function verify_fortress {
 }
 
 function rollback_fortress {
-    echo "[ROLLBACK] Stopping Fortress" | tee -a $LOGFILE
-    kill $(lsof -t -i :9898) 2>/dev/null
-    [ -f $WATCHER_PID_FILE ] && kill $(cat $WATCHER_PID_FILE) 2>/dev/null && rm -f $WATCHER_PID_FILE
-    sudo mv ${HOSTS}.bak $HOSTS | tee -a $LOGFILE
-    rm -rf ~/.cave/void/meta $CERTDIR
-    echo "[ROLLBACK] Complete" | tee -a $LOGFILE
+    local rollback_stamp quarantine_dir status pid_list pid watcher_pid
+    status=0
+    rollback_stamp=$(date -u +%Y%m%dT%H%M%SZ)
+    quarantine_dir="${HOME}/.cave/void/recovery/meta-fortress-${rollback_stamp}"
+
+    if ! mkdir -p "$quarantine_dir"; then
+        echo "[ROLLBACK][FAIL] Cannot create evidence-preserving recovery directory: $quarantine_dir" | tee -a "$LOGFILE"
+        return 1
+    fi
+    echo "[ROLLBACK] Recovery directory: $quarantine_dir" | tee -a "$LOGFILE"
+
+    if pid_list=$(lsof -t -i :9898); then
+        if [ -n "$pid_list" ]; then
+            while IFS= read -r pid; do
+                [ -n "$pid" ] || continue
+                if kill "$pid"; then
+                    echo "[ROLLBACK][PASS] Stop signal sent to listener PID $pid" | tee -a "$LOGFILE"
+                else
+                    echo "[ROLLBACK][FAIL] Could not stop listener PID $pid; evidence retained" | tee -a "$LOGFILE"
+                    status=1
+                fi
+            done <<< "$pid_list"
+        else
+            echo "[ROLLBACK][INFO] No listener reported on port 9898" | tee -a "$LOGFILE"
+        fi
+    else
+        echo "[ROLLBACK][FAIL] Listener inspection failed; stderr was retained" | tee -a "$LOGFILE"
+        status=1
+    fi
+
+    if [ -f "$WATCHER_PID_FILE" ]; then
+        if IFS= read -r watcher_pid < "$WATCHER_PID_FILE"; then
+            if [ -n "$watcher_pid" ] && kill "$watcher_pid"; then
+                echo "[ROLLBACK][PASS] Stop signal sent to watcher PID $watcher_pid" | tee -a "$LOGFILE"
+            else
+                echo "[ROLLBACK][FAIL] Watcher stop failed; PID file retained at $WATCHER_PID_FILE" | tee -a "$LOGFILE"
+                status=1
+            fi
+        else
+            echo "[ROLLBACK][FAIL] Could not read watcher PID file: $WATCHER_PID_FILE" | tee -a "$LOGFILE"
+            status=1
+        fi
+    else
+        echo "[ROLLBACK][INFO] Watcher PID file not present: $WATCHER_PID_FILE" | tee -a "$LOGFILE"
+    fi
+
+    if [ -f "${HOSTS}.bak" ]; then
+        if sudo cp -p "$HOSTS" "$quarantine_dir/hosts.before-rollback" && sudo cp -p "${HOSTS}.bak" "$HOSTS"; then
+            echo "[ROLLBACK][PASS] Hosts file restored; original and backup retained" | tee -a "$LOGFILE"
+        else
+            echo "[ROLLBACK][FAIL] Hosts restoration failed; inspect $HOSTS and ${HOSTS}.bak" | tee -a "$LOGFILE"
+            status=1
+        fi
+    else
+        echo "[ROLLBACK][INFO] No hosts backup found at ${HOSTS}.bak; no hosts change attempted" | tee -a "$LOGFILE"
+    fi
+
+    if [ -d "$CERTDIR" ]; then
+        if mv -- "$CERTDIR" "$quarantine_dir/certs"; then
+            echo "[ROLLBACK][PASS] Certificates preserved at $quarantine_dir/certs" | tee -a "$LOGFILE"
+        else
+            echo "[ROLLBACK][FAIL] Certificate preservation failed; source retained at $CERTDIR" | tee -a "$LOGFILE"
+            status=1
+        fi
+    else
+        echo "[ROLLBACK][INFO] Certificate directory not present: $CERTDIR" | tee -a "$LOGFILE"
+    fi
+
+    if [ -d "${HOME}/.cave/void/meta" ]; then
+        if mv -- "${HOME}/.cave/void/meta" "$quarantine_dir/meta"; then
+            echo "[ROLLBACK][PASS] Meta evidence preserved at $quarantine_dir/meta" | tee -a "$LOGFILE"
+        else
+            echo "[ROLLBACK][FAIL] Meta evidence preservation failed; source retained" | tee -a "$LOGFILE"
+            status=1
+        fi
+    else
+        echo "[ROLLBACK][INFO] Meta directory not present; no evidence moved" | tee -a "$LOGFILE"
+    fi
+
+    if [ "$status" -eq 0 ]; then
+        echo "[ROLLBACK][PASS] Rollback actions completed; logs, PID file, and backup retained" | tee -a "$LOGFILE"
+    else
+        echo "[ROLLBACK][FAIL_RECOVERABLE] One or more rollback actions need attention; inspect $LOGFILE and $quarantine_dir" | tee -a "$LOGFILE"
+    fi
+    return "$status"
 }
 
 case "$1" in
