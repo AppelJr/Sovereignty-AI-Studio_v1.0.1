@@ -13,6 +13,9 @@
 # =============================================================================
 set -euo pipefail
 
+# Restrict newly created files only; preserve existing data permissions.
+umask 077
+
 MODE_RAW="${1:-LOCAL}"
 MODE="$(printf '%s' "$MODE_RAW" | tr '[:lower:]' '[:upper:]')"
 
@@ -28,6 +31,23 @@ esac
 ROOT="${SOVEREIGN_STATE_ROOT:-$HOME/Admin/On Device Memory Storage}"
 TIMESTAMP_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 STAMP_FILE="$(date -u +%Y%m%dT%H%M%SZ)"
+
+backup_existing() {
+  local target="$1"
+  local backup="${target}.pre-init.${STAMP_FILE}"
+  if [[ -e "$target" ]]; then
+    if [[ -e "$backup" ]]; then
+      echo "FAIL: backup already exists; refusing to overwrite: $backup" >&2
+      return 1
+    fi
+    if cp -pR "$target" "$backup"; then
+      echo "PASS: preserved previous file at $backup"
+    else
+      echo "FAIL_RECOVERABLE: could not preserve $target; original left in place" >&2
+      return 1
+    fi
+  fi
+}
 
 # --- Mode policy (fail-closed defaults) --------------------------------------
 NETWORK_ENABLED=false
@@ -113,6 +133,8 @@ mkdir -p "$ROOT/hybrid"
 mkdir -p "$ROOT/modes"
 
 # --- Mode contract (canonical) ----------------------------------------------
+backup_existing "$ROOT/modes/runtime-mode.json"
+
 cat > "$ROOT/modes/runtime-mode.json" <<EOF
 {
   "version": "1.0.0",
@@ -135,9 +157,7 @@ EOF
 
 # --- Provider registry -------------------------------------------------------
 REG="$ROOT/provider-registry.json"
-if [[ -f "$REG" ]]; then
-  cp -a "$REG" "$REG.bak.$STAMP_FILE"
-fi
+backup_existing "$REG"
 
 cat > "$REG" <<JSON
 {
@@ -169,6 +189,8 @@ cat > "$REG" <<JSON
 JSON
 
 # --- Audit README ------------------------------------------------------------
+backup_existing "$ROOT/audit/README.txt"
+
 cat > "$ROOT/audit/README.txt" <<'EOF'
 All provider actions must record:
 who, what, when, where, why, how,
@@ -185,19 +207,24 @@ Silent promotion between modes is forbidden.
 EOF
 
 # --- Permissions -------------------------------------------------------------
-chmod 700 "$ROOT" 2>/dev/null || true
-find "$ROOT" -type d -exec chmod 700 {} + 2>/dev/null || true
-find "$ROOT" -type f -exec chmod 600 {} + 2>/dev/null || true
+# umask 077 above protects newly created files without changing existing modes.
 
 # --- Init receipt (evidence) -------------------------------------------------
 REG_HASH="unknown"
-if command -v sha256sum >/dev/null 2>&1; then
-  REG_HASH="$(sha256sum "$REG" | awk '{print $1}')"
-elif command -v shasum >/dev/null 2>&1; then
-  REG_HASH="$(shasum -a 256 "$REG" | awk '{print $1}')"
+if HASH_TOOL="$(command -v sha256sum)"; then
+  REG_HASH="$("$HASH_TOOL" "$REG" | awk '{print $1}')"
+elif HASH_TOOL="$(command -v shasum)"; then
+  REG_HASH="$("$HASH_TOOL" -a 256 "$REG" | awk '{print $1}')"
+else
+  echo "WARN: neither sha256sum nor shasum is installed; registry hash remains unknown" >&2
 fi
 
 RECEIPT="$ROOT/audit/init-$STAMP_FILE.json"
+if [[ -e "$RECEIPT" ]]; then RECEIPT="$RECEIPT.$"; fi
+if [[ -e "$RECEIPT" ]]; then
+  echo "FAIL: receipt path already exists; refusing to overwrite: $RECEIPT" >&2
+  exit 5
+fi
 cat > "$RECEIPT" <<EOF
 {
   "event": "sovereignty_family_tree_init",
@@ -212,7 +239,6 @@ cat > "$RECEIPT" <<EOF
   "registry_sha256": "$REG_HASH"
 }
 EOF
-chmod 600 "$RECEIPT" 2>/dev/null || true
 
 echo "Initialization complete."
 echo "  registry: $REG"
