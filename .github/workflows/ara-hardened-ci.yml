@@ -83,6 +83,10 @@ jobs:
           expect_exit 4 bash scripts/google-citadel.sh start
           expect_exit 4 bash scripts/meta-fortress.sh start
           expect_exit 5 bash scripts/meta-fortress.sh rollback
+
+      - name: Verify owner network and branch policy
+        shell: bash
+        run: bash scripts/enforce-owner-execution-policy.sh verify
           # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
 
       - name: Startup verification
