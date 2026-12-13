@@ -38,7 +38,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 cp -R "$CORE_SOURCE" "$TMP_DIR/diamond-core"
 
-CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-false}" CARGO_TARGET_DIR="$TMP_DIR/target" \
+CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$TMP_DIR/target" \
   "$CARGO_BIN" test --manifest-path "$TMP_DIR/diamond-core/Cargo.toml" --all-targets
 
 echo "DIAMOND_CORE=PASS"
