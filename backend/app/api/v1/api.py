@@ -2,7 +2,7 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     test, auth, users, alerts, studio,
     generation, media, voice, avatar, music, syntax, ble_lidar,
-    organizations, audit, marketplace, telemetry, provenance, ecosystem,
+    organizations, audit, marketplace, telemetry, provenance, ecosystem, crypto,
 )
 
 api_router = APIRouter()
@@ -26,6 +26,7 @@ api_router.include_router(marketplace.router, prefix="/marketplace", tags=["mark
 api_router.include_router(telemetry.router, prefix="/telemetry", tags=["telemetry"])
 api_router.include_router(provenance.router, prefix="/provenance", tags=["provenance"])
 api_router.include_router(ecosystem.router, prefix="/ecosystem", tags=["ecosystem"])
+api_router.include_router(crypto.router, prefix="/crypto", tags=["crypto"])
 
 
 @api_router.get("/status")

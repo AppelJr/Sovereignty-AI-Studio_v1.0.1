@@ -5,9 +5,9 @@ PYTHON_BIN="${PYTHON_BIN:-python3}"
 OFFLINE=0
 if [[ "${1:-}" == "--offline" ]]; then OFFLINE=1
 elif [[ $# -ne 0 ]]; then echo "Usage: $0 [--offline]" >&2; exit 64; fi
-command -v "$PYTHON_BIN" >/dev/null 2>&1 || { echo "ERROR: Python 3.11 or newer is required." >&2; exit 1; }
-command -v node >/dev/null 2>&1 || { echo "ERROR: Node.js 24 or newer is required." >&2; exit 1; }
-command -v npm >/dev/null 2>&1 || { echo "ERROR: npm is required with Node.js 24 or newer." >&2; exit 1; }
+if ! command -v "$PYTHON_BIN"; then echo "FAIL_RECOVERABLE: Python 3.11 or newer is required; install Python 3.11+ and retry." >&2; exit 1; fi
+if ! command -v node; then echo "FAIL_RECOVERABLE: Node.js 24 or newer is required; install Node.js 24+ and retry." >&2; exit 1; fi
+if ! command -v npm; then echo "FAIL_RECOVERABLE: npm is required with Node.js 24 or newer; repair the Node.js installation and retry." >&2; exit 1; fi
 "$PYTHON_BIN" - <<'PY'
 import sys
 if sys.version_info < (3, 11):
@@ -22,11 +22,24 @@ if ! NPM_VERSION="$(npm --version 2>&1)"; then
   exit 1
 fi
 printf 'Runtime toolchain: Node.js %s, npm %s\n' "$NODE_VERSION" "$NPM_VERSION"
-command -v cargo >/dev/null 2>&1 || { echo "ERROR: Cargo is required for the Diamond Core startup gate." >&2; exit 1; }
+if ! command -v cargo; then echo "FAIL_RECOVERABLE: Cargo is required for the Diamond Core startup gate; install Rust and retry." >&2; exit 1; fi
 cd "$SCRIPT_DIR"
 [[ -f diamond-core/Cargo.toml ]] || { echo "ERROR: diamond-core/Cargo.toml is missing." >&2; exit 1; }
 CARGO_TMP_DIR="$(mktemp -d "\${TMPDIR:-/tmp}/diamond-core-install.XXXXXX")"
-cleanup_cargo_tmp() { rm -rf -- "$CARGO_TMP_DIR"; }
+cleanup_cargo_tmp() {
+  local original_status=$?
+  if [[ "$original_status" -eq 0 ]]; then
+    if rm -r -- "$CARGO_TMP_DIR"; then
+      printf 'TEMP_CLEANUP=PASS path=%s\n' "$CARGO_TMP_DIR"
+    else
+      cleanup_status=$?
+      printf 'FAIL_RECOVERABLE: temporary Cargo workspace cleanup failed (exit %s): %s\n' "$cleanup_status" "$CARGO_TMP_DIR" >&2
+      return "$cleanup_status"
+    fi
+  else
+    printf 'FAIL_RECOVERABLE: preserving Cargo diagnostic workspace after failure: %s\n' "$CARGO_TMP_DIR" >&2
+  fi
+}
 trap cleanup_cargo_tmp EXIT
 cp -R "$SCRIPT_DIR/diamond-core" "$CARGO_TMP_DIR/diamond-core"
 if (( OFFLINE )); then
@@ -39,7 +52,16 @@ trap - EXIT
 [[ -f requirements-runtime.txt ]] || { echo "ERROR: requirements-runtime.txt is missing." >&2; exit 1; }
 [[ -f package.json && -f package-lock.json ]] || { echo "ERROR: root package.json and package-lock.json are required." >&2; exit 1; }
 [[ -f server_9898.js && -f Unified_Server.js ]] || { echo "ERROR: canonical Node entrypoints are missing." >&2; exit 1; }
-"$PYTHON_BIN" -m venv .venv
+if [[ -x .venv/bin/python ]]; then
+  printf 'Using existing virtual environment: %s\n' "$SCRIPT_DIR/.venv"
+elif [[ -e .venv ]]; then
+  printf 'status=FAIL_RECOVERABLE\n' >&2
+  printf 'reason=.venv exists but has no executable Python interpreter; it was not overwritten.\n' >&2
+  printf 'next=Inspect the existing .venv and preserve any required data before moving it aside; then rerun INSTALL.sh.\n' >&2
+  exit 4
+else
+  "$PYTHON_BIN" -m venv .venv
+fi
 VENV_PYTHON="$SCRIPT_DIR/.venv/bin/python"
 PIP_ARGS=()
 NPM_ARGS=()

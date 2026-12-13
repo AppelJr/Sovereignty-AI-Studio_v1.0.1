@@ -1,41 +1,29 @@
-#!/bin/bash
-set -e
-echo "=== SuperGrok Security Stack ==="
-echo ""
-
-# 1. Check Python deps
-pip install fastapi uvicorn pydantic --quiet --break-system-packages 2>/dev/null
-
-# 2. Start security backend on 8443
-echo "► Starting security backend on :8443"
-cd "$(dirname "$0")"
-python3 security_backend.py &
-BACKEND_PID=$!
-echo "  PID: $BACKEND_PID"
-sleep 1
-
-# 3. Health check
-if curl -s http://127.0.0.1:8443/health >/dev/null 2>&1; then
-  echo "  ✅ Backend healthy"
-else
-  echo "  ⚠️  Backend not responding (check port 8443)"
-fi
-
-# 4. Start canonical node bridge on :9899
-if [ -f "../../node-bridge/server.js" ]; then
-  echo "► Starting node bridge (node-bridge/server.js) on :9899"
-  node ../../node-bridge/server.js &
-  BRIDGE_PID=$!
-  echo "  PID: $BRIDGE_PID"
-fi
-
-echo ""
-echo "► Open: SuperGrok_v13_SECURED.html"
-echo ""
-echo "Press Ctrl+C to stop all services"
-
-# Save PIDs for cleanup
-echo "$BACKEND_PID" > .pids
-[ -n "$BRIDGE_PID" ] && echo "$BRIDGE_PID" >> .pids
-
-wait
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+ACTION="${1:-status}"
+case "$ACTION" in
+  status|verify)
+    printf '%s\n' 'status=RETIRED_LEGACY_RUNTIME'
+    printf '%s\n' 'canonical_entrypoint=START_SERVER.sh'
+    printf '%s\n' 'legacy_security_backend=NOT_STARTED'
+    printf '%s\n' 'next=Run INSTALL.sh to verify dependencies, then invoke start explicitly.'
+    exit 0
+    ;;
+  start)
+    shift
+    printf '%s\n' 'status=STARTING_CANONICAL_RUNTIME'
+    exec bash "$ROOT_DIR/START_SERVER.sh" "$@"
+    ;;
+  legacy-security-backend)
+    printf '%s\n' 'status=DENY_UNVERIFIED'
+    printf '%s\n' 'reason=The legacy 8443 security backend has no verified supervisor contract.'
+    printf '%s\n' 'next=Integrate it into the canonical START_SERVER.sh supervisor with health, shutdown, and SCAR tests before activation.'
+    exit 4
+    ;;
+  *)
+    printf 'status=FAIL_RECOVERABLE\n' >&2
+    printf 'usage=%s {status|verify|start|legacy-security-backend}\n' "$0" >&2
+    exit 2
+    ;;
+esac

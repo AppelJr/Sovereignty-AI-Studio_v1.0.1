@@ -1,0 +1,88 @@
+╔══════════════════════════════════════════════════════════════╗
+║              SOVEREIGNTY — FEDERATION & CONTAINMENT          ║
+║         Production Plane · Attacker Isolation · Evidence     ║
+╚══════════════════════════════════════════════════════════════╝
+
+┌─ PRODUCTION / DEV BOUNDARY ─────────────────────────────────┐
+│  9897  Private owner-console bridge (diagnostics)           │
+│  9898  Owner dashboard — what YOU see                       │
+│  9899  Internal REST / WS relay                             │
+│  443   Federation-facing TLS endpoint (NEW)                 │
+│  8043  Keycloak — identity only, NOT session authority      │
+│  DEV LISTENERS STAY UP. 443 ADDED BESIDE THEM.              │
+│  DIAGNOSTIC ENDPOINTS NEVER EXPOSED THROUGH 443.             │
+└─────────────────────────────────────────────────────────────┘
+
+┌─ FEDERATION HANDSHAKE (443) ────────────────────────────────┐
+│  OWNER / AUTHORIZED DEVICE                                   │
+│       │                                                      │
+│       ▼  TLS :443                                           │
+│  CLIENT IDENTITY VALIDATION                                  │
+│       │  (issuer · audience · signature · expiry ·          │
+│       │   revocation · device binding — EACH VERIFIED)       │
+│       ▼                                                      │
+│  BUILDER IDENTITY GATEWAY (BAT + request proof)             │
+│       │                                                      │
+│       ▼                                                      │
+│  HEAVY JUDGE ONLY PATH (no bypass, no raw text)             │
+│       │                                                      │
+│       ▼                                                      │
+│  SCAR WRITE ←── selected_model · provider · lane_source     │
+│       │              session_id · plane_origin               │
+│       │              tls_peer_identity · auth_decision       │
+│       │              output_digest (SHA3-512)                │
+│       ▼                                                      │
+│  RESPONSE → DASHBOARD / CHAT / VOICE (same badge, 3 surfaces)│
+└─────────────────────────────────────────────────────────────┘
+
+┌─ ATTACKER ISOLATION — HOUSE OF MIRRORS ─────────────────────┐
+│                                                              │
+│   UNTRUSTED INBOUND ENVELOPE                                 │
+│   (external reqs · malformed tokens · replays · hostile)    │
+│              │                                               │
+│              ▼                                               │
+│   ┌──────────────┐                                          │
+│   │    SILO      │  Isolated inspection boundary             │
+│   └──────┬───────┘                                          │
+│          ▼                                                   │
+│   ┌──────────────┐                                          │
+│   │  QUARANTINE  │  Untrusted material retained, NO exec    │
+│   └──────┬───────┘                                          │
+│          ▼                                                   │
+│   ┌──────────────────────────┐                              │
+│   │  HOUSE OF MIRRORS         │  Deterministic analysis      │
+│   │  (FUN HOUSE)              │  Replay detection            │
+│   │                           │  Deception-resistant         │
+│   └──────┬───────────────────┘                              │
+│          ▼                                                   │
+│   INDEPENDENT RELEASE GATE                                   │
+│   Explicit authorization required · otherwise DENY            │
+│                                                              │
+│   OUTPUTS = OBSERVATIONS, NOT AUTHORIZATION                  │
+│   TWO CHAINS: real (100010001) · decoy (111101111)          │
+│   SEPARATE GENESIS · SEPARATE KEYPAIRS · ZERO SHARED IDS     │
+└─────────────────────────────────────────────────────────────┘
+
+┌─ LIVENESS PROFILES (continuous, rolling window) ────────────┐
+│  AWAKE REMOTE WORKER   → sparse real input, device-attested │
+│  SLEEPER CHAT          → zero entropy, session open, flagged │
+│  BACKGROUND GAMER      → machine busy, no human signature    │
+│  OWNER'S OWN STREAM BOT→ allowlisted automation, signed ID   │
+│  UNKNOWN BOT           → flat timing + no attestation = DENY │
+│  CHECK: is-human-now, sampled continuously, not one-shot     │
+└─────────────────────────────────────────────────────────────┘
+
+┌─ KILL & SIGNATURE CHAIN ────────────────────────────────────┐
+│  HARD KILL → 3 confirmations before "terminated" renders:   │
+│    1. OS process state = not-running                        │
+│    2. HSM key rotation / revocation                         │
+│    3. Fresh probe → connection refused                       │
+│  Any missing → badge stays "killing", SCAR row written      │
+│  OWNER SIGNS: ssh-keygen -Y verify → Good "scar" sig        │
+│  Ed25519 today · Falcon-512 tomorrow · same surface         │
+└─────────────────────────────────────────────────────────────┘
+
+DISPOSITION: DESIGN — NOT PROMOTED
+Eight proofs required before 443 goes live (section 5 list).
+That’s the whole piece — production boundary, handshake, attacker isolation, liveness, kill chain, evidence fields — one diagram, every arrow labeled. Drop it into any tool as the wireframe and the visual layer builds around it.
+The one field the diagram doesn’t carry yet is the liveness-profile tag inside the SCAR row — awake, sleeper, gamer, bot, stream-bot — because that classification is itself evidence and belongs chained, not just displayed. Want that added as row eleven?

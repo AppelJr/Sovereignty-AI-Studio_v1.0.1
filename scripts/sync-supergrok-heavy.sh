@@ -6,13 +6,22 @@ SOURCE_REMOTE="supergrok-heavy"
 SOURCE_BRANCH="main"
 TARGET_PREFIX="vendor/supergrok-heavy-4-2-skeleton"
 
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  echo "error: run this script from inside the Sovereignty-AI-Studio git repository" >&2
-  exit 1
+if git rev-parse --is-inside-work-tree; then
+  :
+else
+  git_status=$?
+  printf 'status=FAIL_RECOVERABLE\n' >&2
+  printf '%s\n' 'reason=Run this script from inside the Sovereignty-AI-Studio Git worktree.' >&2
+  printf '%s\n' 'next=Change to the intended repository root and rerun; no subtree changes were made.' >&2
+  exit "$git_status"
 fi
 
-if ! git remote get-url "${SOURCE_REMOTE}" >/dev/null 2>&1; then
+if git remote | grep -Fxq "${SOURCE_REMOTE}"; then
+  printf 'Using existing remote %s: ' "${SOURCE_REMOTE}"
+  git remote get-url "${SOURCE_REMOTE}"
+else
   git remote add "${SOURCE_REMOTE}" "${SOURCE_REPO}"
+  printf 'Added remote %s: %s\n' "${SOURCE_REMOTE}" "${SOURCE_REPO}"
 fi
 
 git fetch "${SOURCE_REMOTE}" "${SOURCE_BRANCH}"

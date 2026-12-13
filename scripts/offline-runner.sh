@@ -15,9 +15,26 @@ START_SERVICES="${OFFLINE_CI_START_SERVICES:-0}"
 
 mkdir -p "$REPORT_DIR" "$LOG_DIR"
 
-if ! (set -o noclobber; : > "$LOCK_FILE") 2>/dev/null; then
-  echo "BLOCKED: offline CI is already running (lock: $LOCK_FILE)" >&2
+if [[ -e "$LOCK_FILE" ]]; then
+  printf 'status=BLOCKED\n' >&2
+  printf 'reason=An offline CI lock already exists: %s\n' "$LOCK_FILE" >&2
+  printf '%s\n' 'next=Check whether the owning process is active. Remove a stale lock only after owner verification.' >&2
   exit 2
+fi
+if (set -o noclobber; : > "$LOCK_FILE"); then
+  :
+else
+  lock_status=$?
+  if [[ -e "$LOCK_FILE" ]]; then
+    printf 'status=BLOCKED\n' >&2
+    printf 'reason=Another process acquired the lock concurrently: %s\n' "$LOCK_FILE" >&2
+    printf '%s\n' 'next=Wait for the active run or verify the lock owner before recovery.' >&2
+    exit 2
+  fi
+  printf 'status=FAIL_RECOVERABLE\n' >&2
+  printf 'reason=Could not create lock %s (exit %s)\n' "$LOCK_FILE" "$lock_status" >&2
+  printf '%s\n' 'next=Inspect the visible filesystem error and choose a writable lock path.' >&2
+  exit "$lock_status"
 fi
 cleanup() { rm -f "$LOCK_FILE"; }
 trap cleanup EXIT INT TERM
@@ -28,8 +45,24 @@ REPORT_FILE="$REPORT_DIR/${RUN_NAME}-${STAMP}.json"
 exec > >(tee -a "$LOG_FILE") 2>&1
 
 STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-SHA="$(git rev-parse HEAD 2>/dev/null || printf 'unknown')"
-BRANCH="$(git branch --show-current 2>/dev/null || printf 'unknown')"
+if SHA="$(git rev-parse HEAD)"; then
+  :
+else
+  git_status=$?
+  printf 'status=FAIL_RECOVERABLE\n' >&2
+  printf '%s\n' 'reason=Could not resolve the current Git commit.' >&2
+  printf '%s\n' 'next=Run this offline runner inside the intended Git worktree and inspect Git diagnostics.' >&2
+  exit "$git_status"
+fi
+if BRANCH="$(git branch --show-current)"; then
+  [[ -n "$BRANCH" ]] || BRANCH="DETACHED"
+else
+  git_status=$?
+  printf 'status=FAIL_RECOVERABLE\n' >&2
+  printf '%s\n' 'reason=Could not resolve the current Git branch.' >&2
+  printf '%s\n' 'next=Inspect Git worktree state; a detached HEAD is reported explicitly.' >&2
+  exit "$git_status"
+fi
 
 printf '%s\n' '============================================================'
 printf 'OFFLINE CI: %s\n' "$RUN_NAME"

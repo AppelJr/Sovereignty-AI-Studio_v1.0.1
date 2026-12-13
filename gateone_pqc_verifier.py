@@ -1,101 +1,75 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-GATEONE PQC Verifier — production FastAPI service.
+"""GateOne device-attestation verifier (v2).
 
-ML-DSA-87 (Dilithium) signature verification + TPM 2.0 quote checking.
-Fail closed on missing/invalid TPM quote.
-
-Security (v1.0):
-  - Bearer token required on /verify-attestation (GATEONE_VERIFIER_TOKEN)
-  - Binds to 0.0.0.0:8444 behind TLS termination (nginx/traefik)
-  - Rate limiting: 30 requests/minute per IP
-  - Audit logging of every verification attempt
-  - CORS locked to Keycloak origin only
-
-Provenance: Grok (xAI) drafted. Owner: AppelJr.
-Timestamp: 2026-10-08T20:30:00Z. Version: v1.0.
+Verification-only service: it loads a pinned ML-DSA-87 public key and never
+creates, imports, stores, or exports a private key. Device attestation is a
+separate protocol from GateAuthorizationReceipt v1.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import secrets
 import time
 from collections import defaultdict
-from typing import Any, Optional
+from pathlib import Path
+from typing import Any, Callable, Optional
 
 import oqs
+from blake3 import blake3
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 try:
-    import qrcode
-except ImportError:  # pragma: no cover
-    qrcode = None  # type: ignore
-
-try:
     from gateone_enclave.tpm_attestation import verify_tpm_quote
 except ImportError:  # pragma: no cover
-
     def verify_tpm_quote(tpm_quote: Any, nonce: str) -> bool:
-        """Fail closed: no TPM bridge means attestation is not valid."""
+        """Fail closed when the TPM bridge is unavailable."""
         return False
 
 
-# ---------------------------
-# Configuration
-# ---------------------------
 SIG_ALG = "ML-DSA-87"
-KEY_DIR = os.environ.get("GATEONE_KEY_DIR", os.path.join(os.path.expanduser("~"), ".gateone", "keys"))
-SCAR_LOG_PATH = os.environ.get(
-    "GATEONE_SCAR_LOG",
-    os.path.join(os.path.expanduser("~"), ".gateone", "scar.log"),
-)
-VERIFIER_TOKEN = os.environ.get("GATEONE_VERIFIER_TOKEN")
+SCHEMA_VERSION = "gateone.device.attestation.v2"
+HASH_ALGORITHM = "BLAKE3-512"
+SIGNATURE_ALGORITHM = "ML-DSA-87"
+
+VERIFIER_TOKEN = os.environ.get("GATEONE_VERIFIER_TOKEN", "")
 if not VERIFIER_TOKEN:
     raise RuntimeError("GATEONE_VERIFIER_TOKEN must be set — refusing to start without auth")
 
-os.makedirs(KEY_DIR, exist_ok=True)
-os.makedirs(os.path.dirname(SCAR_LOG_PATH) or ".", exist_ok=True)
+PUBLIC_KEY_B64 = os.environ.get("GATEONE_PQC_PUBLIC_KEY_B64", "")
+if not PUBLIC_KEY_B64:
+    raise RuntimeError("GATEONE_PQC_PUBLIC_KEY_B64 must be provisioned — verifier will not generate keys")
+try:
+    PUBLIC_KEY = base64.b64decode(PUBLIC_KEY_B64, validate=True)
+except ValueError as exc:
+    raise RuntimeError("GATEONE_PQC_PUBLIC_KEY_B64 is invalid base64") from exc
 
-PUB_KEY_FILE = os.path.join(KEY_DIR, "dilithium_pub.key")
-PRIV_KEY_FILE = os.path.join(KEY_DIR, "dilithium_priv.key")
-
-# ---------------------------
-# Persistent Key Management
-# ---------------------------
-signer = oqs.Signature(SIG_ALG)
-if os.path.exists(PRIV_KEY_FILE) and os.path.exists(PUB_KEY_FILE):
-    with open(PRIV_KEY_FILE, "rb") as f:
-        secret = f.read()
-    signer.import_secret_key(secret)
-    with open(PUB_KEY_FILE, "rb") as f:
-        PUBLIC_KEY = f.read()
-else:
-    PUBLIC_KEY = signer.generate_keypair()
-    with open(PRIV_KEY_FILE, "wb") as f:
-        f.write(signer.export_secret_key())
-    with open(PUB_KEY_FILE, "wb") as f:
-        f.write(PUBLIC_KEY)
-    os.chmod(PRIV_KEY_FILE, 0o600)
-    os.chmod(PUB_KEY_FILE, 0o644)
+AUDIT_LOG_PATH = Path(os.environ.get(
+    "GATEONE_AUDIT_LOG",
+    str(Path.home() / ".gateone" / "device-attestation-audit.jsonl"),
+)).expanduser()
+AUDIT_LOG_PATH.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
 
 
-# ---------------------------
-# SCAR Logging (append-only)
-# ---------------------------
-def scar_log(entry: dict) -> None:
-    entry = dict(entry)
-    entry["timestamp"] = time.time()
-    with open(SCAR_LOG_PATH, "a", encoding="utf-8") as log_file:
-        log_file.write(json.dumps(entry, sort_keys=True) + "\n")
+def audit_log(entry: dict[str, Any]) -> None:
+    """Append a sanitized audit record and fsync; this is not the SCAR ledger."""
+    record = {**entry, "timestamp": time.time()}
+    encoded = json.dumps(record, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n"
+    flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(AUDIT_LOG_PATH, flags, 0o600)
+    try:
+        written = os.write(fd, encoded)
+        if written != len(encoded):
+            raise OSError("short audit log write")
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
-# ---------------------------
-# Rate limiting
-# ---------------------------
 RATE_LIMIT = 30
 RATE_WINDOW = 60
 _buckets: dict[str, list[float]] = defaultdict(list)
@@ -104,61 +78,90 @@ _buckets: dict[str, list[float]] = defaultdict(list)
 def check_rate_limit(ip: str) -> bool:
     now = time.time()
     bucket = _buckets[ip]
-    _buckets[ip] = [t for t in bucket if now - t < RATE_WINDOW]
+    _buckets[ip] = [stamp for stamp in bucket if now - stamp < RATE_WINDOW]
     if len(_buckets[ip]) >= RATE_LIMIT:
         return False
     _buckets[ip].append(now)
     return True
 
 
-# ---------------------------
-# Token Generator
-# ---------------------------
-def generate_attestation_token(
-    node_id: str,
-    output_qr: Optional[str] = None,
-    tpm_quote: Optional[dict] = None,
-) -> str:
-    """
-    Build and sign an attestation token.
+def verify_attestation_token(
+    token_json: str,
+    *,
+    public_key: bytes,
+    max_age_seconds: int = 300,
+    now: float | None = None,
+    tpm_verifier: Callable[[Any, str], bool] = verify_tpm_quote,
+) -> dict[str, Any]:
+    """Verify v2 canonical BLAKE3-512 digest, ML-DSA-87 signature, and TPM quote."""
+    try:
+        data = json.loads(token_json)
+        required = {
+            "schema_version", "hash_algorithm", "signature_algorithm",
+            "payload", "digest", "signature", "tpm_quote",
+        }
+        if not isinstance(data, dict) or set(data) != required:
+            return {"valid": False, "reason": "invalid_token_schema"}
+        if data["schema_version"] != SCHEMA_VERSION:
+            return {"valid": False, "reason": "unsupported_schema_version"}
+        if data["hash_algorithm"] != HASH_ALGORITHM or data["signature_algorithm"] != SIGNATURE_ALGORITHM:
+            return {"valid": False, "reason": "unsupported_crypto_profile"}
+        payload = data["payload"]
+        if not isinstance(payload, dict) or set(payload) != {"node_id", "timestamp", "nonce"}:
+            return {"valid": False, "reason": "invalid_payload"}
+        node_id = payload.get("node_id")
+        nonce = payload.get("nonce")
+        if not isinstance(node_id, str) or not node_id.strip():
+            return {"valid": False, "reason": "missing_node_id"}
+        if not isinstance(nonce, str) or len(nonce) != 64:
+            return {"valid": False, "reason": "invalid_nonce"}
+        try:
+            bytes.fromhex(nonce)
+            timestamp = float(payload["timestamp"])
+        except (ValueError, TypeError, KeyError):
+            return {"valid": False, "reason": "invalid_payload_encoding"}
+        current = time.time() if now is None else now
+        age = current - timestamp
+        if age > max_age_seconds or age < 0:
+            return {"valid": False, "reason": "token_too_old", "age": age}
 
-    tpm_quote must be a real TPM 2.0 quote structure when TPM is required.
-    Passing None or {} causes verification to fail closed.
-    """
-    payload = {
-        "node_id": node_id,
-        "timestamp": time.time(),
-        "nonce": secrets.token_hex(32),
-    }
-    message_bytes = json.dumps(payload, sort_keys=True).encode("utf-8")
-    signature = signer.sign(message_bytes)
+        tpm_quote = data.get("tpm_quote")
+        if not isinstance(tpm_quote, dict) or not tpm_quote:
+            return {"valid": False, "reason": "tpm_quote_missing"}
+        signed_document = {"payload": payload, "tpm_quote": tpm_quote}
+        canonical = json.dumps(
+            signed_document, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")
+        digest = blake3(canonical).hexdigest(length=64)
+        if data["digest"] != digest:
+            return {"valid": False, "reason": "digest_mismatch"}
+        signature = bytes.fromhex(data["signature"])
+        with oqs.Signature(SIG_ALG) as verifier:
+            signature_valid = verifier.verify(bytes.fromhex(digest), signature, public_key) is True
+        if not signature_valid:
+            return {"valid": False, "reason": "signature_invalid", "node_id": node_id}
 
-    token = {
-        "payload": payload,
-        "signature": signature.hex(),
-        "public_key": PUBLIC_KEY.hex(),
-        "tpm_quote": tpm_quote if tpm_quote is not None else {},
-        "algorithm": SIG_ALG,
-    }
+        tpm_quote = data.get("tpm_quote")
+        tpm_valid = bool(tpm_quote) and bool(tpm_verifier(tpm_quote, nonce))
+        if not tpm_valid:
+            return {
+                "valid": False,
+                "reason": "tpm_quote_invalid",
+                "signature_valid": True,
+                "tpm_valid": False,
+                "node_id": node_id,
+            }
+        return {
+            "valid": True,
+            "node_id": node_id,
+            "algorithm": "BLAKE3-512 + ML-DSA-87 + TPM 2.0",
+            "digest": digest,
+        }
+    except Exception:
+        return {"valid": False, "reason": "verification_error"}
 
-    token_json = json.dumps(token, sort_keys=True)
-    scar_log({"event": "token_generated", "node_id": node_id})
 
-    if output_qr:
-        if qrcode is None:
-            raise RuntimeError("qrcode package not installed; cannot write QR")
-        img = qrcode.make(token_json)
-        img.save(output_qr)
-        scar_log({"event": "qr_generated", "file": output_qr, "node_id": node_id})
-
-    return token_json
-
-
-# ---------------------------
-# FastAPI Verifier
-# ---------------------------
-app = FastAPI(title="GATEONE PQC Verifier", version="1.0.0")
-
+app = FastAPI(title="GateOne PQC Device Attestation Verifier", version="2.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://gateone.sovereignty.local:8443"],
@@ -178,81 +181,39 @@ async def verify_attestation(
     token: AttestationToken,
     request: Request,
     authorization: Optional[str] = Header(default=None),
-) -> dict:
+) -> dict[str, Any]:
     ip = request.client.host if request.client else "unknown"
     if not check_rate_limit(ip):
-        scar_log({"event": "rate_limited", "ip": ip})
+        audit_log({"event": "rate_limited", "ip": ip})
         raise HTTPException(status_code=429, detail="Rate limit exceeded")
-
     if not authorization or not authorization.startswith("Bearer "):
-        scar_log({"event": "verify_rejected", "reason": "missing_bearer", "ip": ip})
+        audit_log({"event": "verify_rejected", "reason": "missing_bearer", "ip": ip})
         raise HTTPException(status_code=401, detail="Bearer token required")
     if not secrets.compare_digest(authorization[7:], VERIFIER_TOKEN):
-        scar_log({"event": "verify_rejected", "reason": "invalid_bearer", "ip": ip})
+        audit_log({"event": "verify_rejected", "reason": "invalid_bearer", "ip": ip})
         raise HTTPException(status_code=401, detail="Invalid bearer token")
 
-    try:
-        data = json.loads(token.attestation_token)
-        payload = data.get("payload") or {}
-        signature_hex = data.get("signature") or ""
-        public_key_hex = data.get("public_key") or ""
-        tpm_quote = data.get("tpm_quote")
-
-        node_id = payload.get("node_id")
-        ts = float(payload.get("timestamp") or 0)
-        age = time.time() - ts
-
-        if age > token.max_age_seconds or age < 0:
-            scar_log({"event": "verify", "result": "stale_token", "node_id": node_id, "age": age})
-            return {"valid": False, "reason": "token_too_old"}
-
-        message_bytes = json.dumps(payload, sort_keys=True).encode("utf-8")
-        signature = bytes.fromhex(signature_hex)
-        public_key = bytes.fromhex(public_key_hex)
-
-        verifier = oqs.Signature(SIG_ALG)
-        is_dilithium_valid = bool(verifier.verify(message_bytes, signature, public_key))
-
-        # Fail closed: empty or missing TPM quote is invalid
-        if not tpm_quote:
-            is_tpm_valid = False
-        else:
-            is_tpm_valid = bool(verify_tpm_quote(tpm_quote, payload.get("nonce", "")))
-
-        result = is_dilithium_valid and is_tpm_valid
-        scar_log(
-            {
-                "event": "verify",
-                "node_id": node_id,
-                "dilithium_valid": is_dilithium_valid,
-                "tpm_valid": is_tpm_valid,
-                "result": result,
-                "ip": ip,
-            }
-        )
-
-        if result:
-            return {
-                "valid": True,
-                "node_id": node_id,
-                "algorithm": "ML-DSA-87 + TPM 2.0",
-            }
-        return {
-            "valid": False,
-            "dilithium_valid": is_dilithium_valid,
-            "tpm_valid": is_tpm_valid,
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        scar_log({"event": "verify_error", "error": str(e), "ip": ip})
-        return {"valid": False, "reason": "Internal verification error"}
+    result = verify_attestation_token(
+        token.attestation_token,
+        public_key=PUBLIC_KEY,
+        max_age_seconds=token.max_age_seconds,
+    )
+    audit_log({
+        "event": "device_attestation_verification",
+        "node_id": result.get("node_id"),
+        "digest": result.get("digest"),
+        "result": result.get("valid") is True,
+        "reason": result.get("reason"),
+        "ip": ip,
+    })
+    return result
 
 
-# ---------------------------
-# CLI
-# ---------------------------
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=8444)
+    uvicorn.run(
+        app,
+        host=os.environ.get("GATEONE_VERIFIER_HOST", "127.0.0.1"),
+        port=int(os.environ.get("GATEONE_VERIFIER_PORT", "8444")),
+    )

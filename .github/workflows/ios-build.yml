@@ -23,7 +23,7 @@ jobs:
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${{ github.sha}}"
           git checkout --detach FETCH_HEAD
-          git config --unset-all http.extraheader
+          # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
       - name: Validate source presence
         shell: bash
         run: |
@@ -37,10 +37,21 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          if find ios -type f -name '*.swift' -print -quit 2>/dev/null | grep -q .; then
-            while IFS= read -r -d '' file; do
-              xcrun swiftc -parse "$file"
-            done < <(find ios -type f -name '*.swift' -print0)
+          if [[ ! -d ios ]]; then
+            echo 'NOT_APPLICABLE: ios/ directory does not exist.'
+            exit 0
+          fi
+          if swift_files="$(find ios -type f -name '*.swift' -print)"; then
+            if [[ -n "$swift_files" ]]; then
+              while IFS= read -r file; do
+                xcrun swiftc -parse "$file"
+              done <<< "$swift_files"
+            else
+              echo 'NOT_APPLICABLE: no Swift source files found.'
+            fi
           else
-            echo 'No Swift source files found; native source parse not applicable.'
+            find_status=$?
+            printf 'FAIL_RECOVERABLE: Swift source discovery failed (exit %s).\n' "$find_status" >&2
+            printf '%s\n' 'next=Inspect the visible find error and rerun the iOS source validation.' >&2
+            exit "$find_status"
           fi

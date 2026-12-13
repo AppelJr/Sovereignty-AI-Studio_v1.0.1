@@ -107,7 +107,7 @@ def invoke(router, *, proof=None, evidence=None):
             event_type=event["what"],
             task_id=event["task_id"],
             event_id="test-release-event",
-            event_hash="a" * 64,
+            event_hash="blake3-512:" + "a" * 128,
             signature="test-signature",
             sequence=0,
         )

@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
+import re
 from typing import Any, Callable, Mapping
 
 from backend.coordination.authorization_proof import (
@@ -170,8 +171,7 @@ def verify_before_release(
         or not isinstance(append_receipt.event_id, str)
         or not append_receipt.event_id.strip()
         or not isinstance(append_receipt.event_hash, str)
-        or len(append_receipt.event_hash) != 64
-        or any(char not in "0123456789abcdef" for char in append_receipt.event_hash.lower())
+        or not re.fullmatch(r"blake3-512:[0-9a-f]{128}", append_receipt.event_hash)
         or not isinstance(append_receipt.signature, str)
         or not append_receipt.signature.strip()
         or type(append_receipt.sequence) is not int

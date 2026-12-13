@@ -13,7 +13,7 @@
 # =============================================================================
 set -euo pipefail
 
-# Restrict newly created files only. Existing data permissions are never rewritten.
+# Restrict newly created files only; preserve existing data permissions.
 umask 077
 
 MODE_RAW="${1:-LOCAL}"

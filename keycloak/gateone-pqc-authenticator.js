@@ -1,9 +1,9 @@
 // File: gateone-pqc-authenticator.js
 // Deploy in Keycloak standalone under: providers/ or as part of a custom JAR
 //
-// GATEONE PQC Verifier Script Authenticator (v1.0 — production)
+// GATEONE Device Attestation v2 Script Authenticator
 // Calls the GATEONE FastAPI endpoint (gateone_pqc_verifier.py) to verify
-// ML-DSA-87 (Dilithium) signatures + TPM 2.0 attestation quotes.
+// BLAKE3-512 + ML-DSA-87 signatures over the canonical payload and TPM 2.0 quote.
 //
 // Security (v1.0):
 //   - mTLS client certificate presented to the verifier
@@ -27,10 +27,11 @@ var BufferedReader = Java.type("java.io.BufferedReader");
 var InputStreamReader = Java.type("java.io.InputStreamReader");
 
 /**
- * GATEONE PQC Verifier Script Authenticator (v1.0)
+ * GATEONE Device Attestation v2 Script Authenticator
  *
- * Expects the client to supply an attestation_token form parameter
- * (JSON string: payload, signature, public_key, optional tpm_quote).
+ * Expects an attestation_token form parameter using the v2 schema:
+ * schema_version, hash_algorithm, signature_algorithm, payload, digest,
+ * signature, and tpm_quote. The verifier pins the public key locally.
  * POSTs it to GATEONE_VERIFIER_URL/verify-attestation with:
  *   - mTLS client certificate (GATEONE_CLIENT_CERT_PATH / GATEONE_CLIENT_KEY_PATH)
  *   - Bearer token (GATEONE_VERIFIER_TOKEN)

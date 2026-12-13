@@ -10,7 +10,6 @@ from __future__ import annotations
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -28,7 +27,7 @@ from .ledger import (
     canonical_bytes,
 )
 
-RECORD_VERSION = 1
+RECORD_VERSION = 2
 
 
 class SignatureVerifier(Protocol):
@@ -130,6 +129,8 @@ class DurableSCARLedger:
         for sequence, record in enumerate(records):
             if record.get("record_version") != RECORD_VERSION:
                 raise DurableSCARLedgerError(f"unsupported record version at sequence {sequence}")
+            if record.get("hash_algorithm") != "BLAKE3-512":
+                raise DurableSCARLedgerError(f"unsupported hash algorithm at sequence {sequence}")
             if record.get("ledger_id") != self.ledger_id:
                 raise DurableSCARLedgerError(f"ledger identity mismatch at sequence {sequence}")
             document = record.get("document")
@@ -238,6 +239,7 @@ class DurableSCARLedger:
             event_hash = _hash_event(document, signature)
             record = {
                 "record_version": RECORD_VERSION,
+                "hash_algorithm": "BLAKE3-512",
                 "ledger_id": self.ledger_id,
                 "document": document,
                 "signature": signature,
