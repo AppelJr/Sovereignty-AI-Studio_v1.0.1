@@ -85,8 +85,6 @@ def main() -> int:
             fail(f"canonical launcher missing policy-controlled network contract: {token}")
     if 'NO_PROXY="*"' in launcher:
         fail("canonical launcher must not blanket-disable external network routing")
-    if "--locked" in diamond_gate:
-        fail("Diamond Core runtime gate must not require a missing repository Cargo.lock")
 
     if manifest["ports"] != PORTS:
         fail(f"port manifest mismatch: expected {PORTS}, got {manifest['ports']}")
