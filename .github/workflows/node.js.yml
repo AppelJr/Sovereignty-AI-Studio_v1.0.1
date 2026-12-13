@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          CARGO_NET_OFFLINE=true bash ./scripts/diamond-core-runtime-gate.sh
+          bash ./scripts/diamond-core-runtime-gate.sh
 
       - name: Install exact root lockfile without lifecycle scripts
         run: npm ci --ignore-scripts --no-audit --no-fund
