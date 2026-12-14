@@ -11,15 +11,9 @@ on:
         description: 'Reason for this SCAR attestation run'
         required: false
         default: 'manual-attest'
-      force_key_rotation:
-        description: 'EXPLICIT COMPROMISE ONLY: set true to request key rotation (owner must still approve)'
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
-  actions: write
 
 jobs:
   scar-contract:
@@ -57,57 +51,55 @@ jobs:
             echo "SCAR_SOURCE_GATE=NOT_RUN (scripts/scar_pqc_attest.py is absent)"
           fi
 
-      - name: SCAR hash-chain integrity check
+      - name: Verify legacy SCAR chain without claiming production conformance
         id: chain
         shell: bash
         run: |
           set -Eeuo pipefail
           python3 - <<'PY'
-          import hashlib, json, os, pathlib, sys
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import sys
 
-          scar_dir = pathlib.Path("scar")
-          if not scar_dir.exists():
-              for alt in ("SCAR", "evidence/scar", "logs/scar"):
-                  if pathlib.Path(alt).exists():
-                      scar_dir = pathlib.Path(alt)
-                      break
-
-          if not scar_dir.exists():
-              print("SCAR_CHAIN=NOT_RUN (no SCAR records directory found)")
+          path = pathlib.Path("scar/scar.jsonl")
+          if not path.is_file():
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("status=NOT_RUN" + chr(10))
-              sys.exit(0)
+                  output.write("status=NOT_RUN\\n")
+              print("SCAR_CHAIN=NOT_RUN: authoritative scar/scar.jsonl is missing")
+              sys.exit(2)
 
-          records = sorted(scar_dir.rglob("*.json"))
-          if not records:
-              print("SCAR_CHAIN=NOT_RUN (no SCAR JSON records found)")
+          previous = None
+          count = 0
+          for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+              if not raw.strip():
+                  continue
+              record = json.loads(raw)
+              required = ("prev", "event", "detail", "ts", "hash")
+              if any(key not in record for key in required):
+                  raise SystemExit(f"SCAR_CHAIN=FAIL: required field missing at line {number}")
+              if record["prev"] != previous:
+                  raise SystemExit(f"SCAR_CHAIN=FAIL: predecessor mismatch at line {number}")
+              payload = {key: record[key] for key in ("prev", "event", "detail", "ts")}
+              canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+              digest = hashlib.sha256(canonical).hexdigest()
+              if digest != record["hash"]:
+                  raise SystemExit(f"SCAR_CHAIN=FAIL: SHA-256 digest mismatch at line {number}")
+              previous = digest
+              count += 1
+
+          if count == 0:
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("status=NOT_RUN" + chr(10))
-              sys.exit(0)
+                  output.write("status=NOT_RUN\\n")
+              print("SCAR_CHAIN=NOT_RUN: no records were verified")
+              sys.exit(2)
 
-          prev_hash = None
-          checked = 0
-          for rec in records:
-              try:
-                  data = json.loads(rec.read_text(encoding="utf-8"))
-              except json.JSONDecodeError as e:
-                  print(f"SCAR_CHAIN=FAIL_RECOVERABLE (malformed JSON: {rec}): {e}")
-                  print("next=Repair the identified record from its authoritative source; preserve the original and rerun verification.")
-                  sys.exit(1)
-
-              if prev_hash is not None and data.get("hash_prev") is not None:
-                  if data["hash_prev"] != prev_hash:
-                      print(f"SCAR_CHAIN=FAIL_RECOVERABLE (broken link at {rec})")
-                      print("next=Recover the missing predecessor from the append-only source; do not rewrite or delete prior evidence.")
-                      sys.exit(1)
-
-              canonical = json.dumps(data, sort_keys=True, separators=(",", ":")).encode("utf-8")
-              prev_hash = hashlib.sha256(canonical).hexdigest()
-              checked += 1
-
-          print(f"SCAR_CHAIN=PASS ({checked} records parsed and available hash_prev links matched)")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("status=PASS" + chr(10))
+              output.write("status=LEGACY_SHA256_VERIFIED_NOT_PRODUCTION\\n")
+          print(f"SCAR_CHAIN=LEGACY_SHA256_VERIFIED_NOT_PRODUCTION records={count}")
+          print("Required algorithm: BLAKE3; legacy SHA-256 evidence is not a production PASS.")
+          sys.exit(2)
           PY
 
       - name: SCAR evidence status (no signature claim)
