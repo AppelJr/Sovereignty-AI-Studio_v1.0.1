@@ -1,4 +1,4 @@
-name: Sovereign CI
+name: Sovereign Self-Hosted ARM64 Conformance
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   sovereign-ci:
-    name: Sovereign CI
+    name: Self-hosted ARM64 runtime conformance
     runs-on: [self-hosted, linux, arm64]
     steps:
       - name: Checkout without external action
