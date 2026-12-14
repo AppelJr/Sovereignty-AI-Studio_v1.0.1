@@ -66,5 +66,7 @@ jobs:
                   prev = rec["hash"]
                   n += 1
 
-          print(f"OK: scar chain valid, {n} records")
+          print(f"LEGACY_SHA256_CHAIN_VERIFIED_NOT_PRODUCTION records={n}")
+          print("FAIL: production SCAR requires BLAKE3; legacy SHA-256 does not satisfy the algorithm policy.")
+          sys.exit(2)
           PY
