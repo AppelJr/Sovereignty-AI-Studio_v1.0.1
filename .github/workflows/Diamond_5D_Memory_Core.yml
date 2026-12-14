@@ -1,4 +1,4 @@
-name: Diamond Lattice 5D Core v0.1
+name: Diamond Core Contract Tests
 
 on:
   push:
@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: read
-  actions: write
 
 concurrency:
   group: diamond-core-v0.1-${{ github.ref }}
@@ -22,7 +21,7 @@ concurrency:
 
 jobs:
   contract:
-    name: Diamond Core v0.1 Contract Gate
+    name: Diamond Core Tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -33,7 +32,6 @@ jobs:
         run: |
           set -Eeuo pipefail
           : "${GH_TOKEN:?GITHUB_TOKEN is required}"
-          rm -rf .git
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
@@ -69,9 +67,10 @@ jobs:
           test -f diamond-core/Cargo.toml
           cargo test --manifest-path diamond-core/Cargo.toml --all-targets
 
-      - name: Contract certification
+      - name: Report executed test result
         shell: bash
         run: |
           set -Eeuo pipefail
-          echo 'DIAMOND_LATTICE_V0_1=PASS'
+          echo 'DIAMOND_CORE_TESTS=PASS'
+          echo 'This result reports the completed cargo test command; it is not a certification or attestation.'
           echo "Validated commit: ${GITHUB_SHA}"
