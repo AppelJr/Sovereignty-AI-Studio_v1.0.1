@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use blake3::Hasher;
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -57,7 +57,10 @@ fn canonical_event_bytes(e: &AuditEvent) -> Vec<u8> {
     )).expect("audit event serialization must be infallible")
 }
 fn event_hash(e: &AuditEvent) -> String {
-    let mut h = Sha256::new(); h.update(canonical_event_bytes(e)); format!("{:x}", h.finalize())
+    let mut hasher = Hasher::new();
+    hasher.update(b"SOVEREIGNTY-AUDIT-EVENT/1");
+    hasher.update(&canonical_event_bytes(e));
+    hasher.finalize().to_hex().to_string()
 }
 
 #[derive(Default)]
