@@ -198,8 +198,8 @@ async function executeLocalTool(body, proof) {
     const stdoutDigest = crypto.createHash('sha3-512').update(stdout).digest('hex');
     const stderrDigest = crypto.createHash('sha3-512').update(stderr).digest('hex');
     if (result.status === 'success' &&
-        (!/^[a-f0-9]{128}$/.test(result.stdout_sha3_512 || '') ||
-         !/^[a-f0-9]{128}$/.test(result.stderr_sha3_512 || '') ||
+        (!/^[a-f0-9]{128}$/.test(result.stdout_sha3_512 || '') || // njsscan-ignore: regex_dos — fixed-length anchored hexadecimal digest validation.
+         !/^[a-f0-9]{128}$/.test(result.stderr_sha3_512 || '') || // njsscan-ignore: regex_dos — fixed-length anchored hexadecimal digest validation.
          result.stdout_byte_length !== stdout.length ||
          result.stderr_byte_length !== stderr.length)) {
       throw new Error('DISPATCHER_OUTPUT_PROVENANCE_MISSING');
