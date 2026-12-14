@@ -1,4 +1,4 @@
-name: iOS Build
+name: iOS Swift Package Tests
 
 on:
   workflow_dispatch:
@@ -7,51 +7,34 @@ permissions:
   contents: read
 
 jobs:
-  package-validation:
-    name: iOS package validation (manual)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  ios-package-tests:
+    name: macOS Swift package build and tests
+    runs-on: macos-15
+    timeout-minutes: 25
     steps:
-      - name: Checkout repository at exact commit
+      - name: Fetch exact commit
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
           git init .
-          git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
-          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${{ github.sha}}"
+          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
-          # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
-      - name: Validate source presence
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+
+      - name: Verify Xcode and Swift toolchain
         shell: bash
         run: |
           set -Eeuo pipefail
-          if [[ -d ios ]]; then
-            find ios -maxdepth 3 -type f -print | head -100
-          else
-            echo 'No ios/ directory exists; source validation not applicable.'
-          fi
-      - name: Validate Swift syntax when Swift sources exist
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          if [[ ! -d ios ]]; then
-            echo 'NOT_APPLICABLE: ios/ directory does not exist.'
-            exit 0
-          fi
-          if swift_files="$(find ios -type f -name '*.swift' -print)"; then
-            if [[ -n "$swift_files" ]]; then
-              while IFS= read -r file; do
-                xcrun swiftc -parse "$file"
-              done <<< "$swift_files"
-            else
-              echo 'NOT_APPLICABLE: no Swift source files found.'
-            fi
-          else
-            find_status=$?
-            printf 'FAIL_RECOVERABLE: Swift source discovery failed (exit %s).\n' "$find_status" >&2
-            printf '%s\n' 'next=Inspect the visible find error and rerun the iOS source validation.' >&2
-            exit "$find_status"
-          fi
+          xcodebuild -version
+          swift --version
+          test -f ios/Package.swift
+
+      - name: Validate Swift package manifest
+        run: swift package --package-path ios describe
+
+      - name: Build and execute iOS package tests
+        run: swift test --package-path ios
