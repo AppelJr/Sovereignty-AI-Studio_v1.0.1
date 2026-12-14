@@ -39,16 +39,25 @@ def main():
     results = []
     for f in TEST_FILES:
         p = Path(f)
-        if not p.exists():
-            print(f"MISSING: {f}")
+        if not p.is_file():
+            result = {
+                "file": f,
+                "passed": False,
+                "status": "NOT_RUN",
+                "reason": "required test file is missing",
+            }
+            results.append(result)
+            print(f"  NOT_RUN  missing required test file: {f}", flush=True)
             continue
         print(f"RUNNING: {f} ...", flush=True)
         r = run_file(p)
+        r["status"] = "PASS" if r["passed"] else "FAIL"
         results.append(r)
-        status = "PASS" if r["passed"] else "FAIL"
-        print(f"  {status}  {r['elapsed_ms']}ms  {r['summary']}", flush=True)
+        print(f"  {r['status']}  {r['elapsed_ms']}ms  {r['summary']}", flush=True)
 
-    all_pass = all(r["passed"] for r in results)
+    all_pass = len(results) == len(TEST_FILES) and all(
+        r.get("passed") is True and r.get("status") == "PASS" for r in results
+    )
     evidence = {
         "event": "LIVE_RUN",
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
