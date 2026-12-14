@@ -1,4 +1,4 @@
-name: CI — Sovereign Device Validation
+name: Sovereign Runtime Conformance
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   conformance:
-    name: Sovereign Device Validation (Ubuntu latest)
+    name: GitHub-hosted Linux runtime conformance
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
