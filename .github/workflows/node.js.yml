@@ -50,6 +50,12 @@ jobs:
       - name: Syntax-check dashboard crypto adapters and inline module
         run: python3 scripts/check_dashboard_crypto_js.py
 
+      - name: Install and test read-only PR review advisor
+        run: |
+          set -Eeuo pipefail
+          npm ci --prefix runner-setup/approval-agent --ignore-scripts --no-audit --no-fund
+          npm test --prefix runner-setup/approval-agent
+
       - name: Validate runtime coherence and execute both Node test suites
         shell: bash
         run: |
