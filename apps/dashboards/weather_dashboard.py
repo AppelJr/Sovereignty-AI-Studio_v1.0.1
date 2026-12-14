@@ -7,7 +7,8 @@ app = Quart(__name__)
 
 # OpenWeatherMap API configuration
 # Users should set their own API key as an environment variable
-API_KEY = os.environ.get('OPENWEATHER_API_KEY', 'your_api_key_here')
+API_KEY = os.environ.get('OPENWEATHER_API_KEY')
+WEATHER_TEST_MODE = os.environ.get('WEATHER_TEST_MODE') == '1'
 BASE_URL = 'https://api.openweathermap.org/data/2.5/weather'
 FORECAST_URL = 'https://api.openweathermap.org/data/2.5/forecast'
 
@@ -20,7 +21,7 @@ async def get_weather():
     city = request.args.get('city', 'London')
     
     # Return dummy data for CI/testing if no API key is set
-    if API_KEY == 'your_api_key_here':
+    if WEATHER_TEST_MODE:
         return jsonify({
             'city': city,
             'country': 'GB',
@@ -34,6 +35,9 @@ async def get_weather():
             'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         })
     
+    if not API_KEY:
+        return jsonify({'error': 'Weather provider is not configured', 'code': 'WEATHER_PROVIDER_NOT_CONFIGURED'}), 503
+
     try:
         # Get current weather
         params = {
@@ -72,7 +76,7 @@ async def get_forecast():
     city = request.args.get('city', 'London')
     
     # Return dummy data for CI/testing if no API key is set
-    if API_KEY == 'your_api_key_here':
+    if WEATHER_TEST_MODE:
         return jsonify([
             {
                 'time': '12:00',
@@ -88,6 +92,9 @@ async def get_forecast():
             }
         ])
     
+    if not API_KEY:
+        return jsonify({'error': 'Weather provider is not configured', 'code': 'WEATHER_PROVIDER_NOT_CONFIGURED'}), 503
+
     try:
         params = {
             'q': city,
