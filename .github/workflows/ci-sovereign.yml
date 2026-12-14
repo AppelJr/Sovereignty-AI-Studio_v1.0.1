@@ -37,6 +37,9 @@ jobs:
           python3 -m pip install -e '.[test,lint]'
           python3 -m pip check
 
+      - name: Enforce Ruff lint and import checks
+        run: ruff check .
+
       - name: Python syntax gate
         run: python3 -m compileall -q backend apps scripts tests
 
