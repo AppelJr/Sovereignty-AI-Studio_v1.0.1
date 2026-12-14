@@ -1,4 +1,4 @@
-name: njsscan sarif
+name: njsscan first-party SAST
 
 on:
   push:
@@ -14,11 +14,11 @@ permissions:
 
 jobs:
   njsscan:
-    name: njsscan (first-party)
+    name: njsscan — all first-party JavaScript
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
-      - name: Checkout exact commit (native git, no external action)
+      - name: Fetch exact commit (native git)
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -29,31 +29,35 @@ jobs:
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
-          # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
 
-      - name: Install njsscan
-        run: |
-          set -Eeuo pipefail
-          python3 -m pip install --upgrade pip
-          python3 -m pip install --no-cache-dir njsscan
+      - name: Set up supported scanner runtime
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.11"
 
-      - name: Scan Node sources (hard fail on findings severity)
+      - name: Install pinned scanner and setuptools compatibility
         shell: bash
         run: |
           set -Eeuo pipefail
-          targets=()
-          for d in node-bridge backend .; do
-            [[ -d "$d" ]] && targets+=("$d")
-          done
-          # Prefer node-bridge if present
-          if [[ -d node-bridge ]]; then
-            scan_path=node-bridge
-          else
-            scan_path=.
-          fi
-          echo "Scanning: $scan_path"
-          # Exit non-zero if njsscan reports issues (no || true)
-          njsscan "$scan_path" --missing-controls || {
-            echo "njsscan reported findings or failed"
+          python -m pip install --disable-pip-version-check setuptools njsscan==0.4.3
+
+      - name: Scan every first-party JavaScript source file
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mapfile -t sources < <(
+            find . \
+              -path './.git' -prune -o \
+              -path './external' -prune -o \
+              -path '*/node_modules' -prune -o \
+              -path './target' -prune -o \
+              -path './dist' -prune -o \
+              -type f -name '*.js' -print | sort
+          )
+          if (( ${#sources[@]} == 0 )); then
+            echo "FAIL: no first-party JavaScript source files discovered" >&2
             exit 1
-          }
+          fi
+          printf 'NJS_SCAN_SOURCE_COUNT=%s\\n' "${#sources[@]}"
+          njsscan --config .njsscan --missing-controls "${sources[@]}"
