@@ -1,5 +1,8 @@
+import os
+os.environ.setdefault('WEATHER_TEST_MODE', '1')
+
 import pytest
-from weather_dashboard import app
+from apps.dashboards.weather_dashboard import app
 
 @pytest.mark.asyncio
 async def test_weather_endpoint():
