@@ -44,8 +44,6 @@ const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
-const { execFile } = require('child_process');
 const { WebSocket: WsClient, WebSocketServer } = require('ws');
 
 // ---------------------------------------------------------------------------
@@ -55,8 +53,6 @@ const PORT = parseInt(process.env.NODE_BRIDGE_PORT || '9899', 10);
 const BACKEND_URL = process.env.BACKEND_URL || 'http://127.0.0.1:8002';
 const WEATHER_URL = process.env.WEATHER_URL || 'http://127.0.0.1:8001';
 const GATEWAY_URL = process.env.GATEWAY_URL || 'http://127.0.0.1:9001';
-const EXEC_CODE_TOKEN = process.env.EXEC_CODE_TOKEN || '';
-const ALLOW_UNTRUSTED_CODE_EXEC = process.env.ALLOW_UNTRUSTED_CODE_EXEC === 'true';
 const SG_BRIDGE_URL = (process.env.SG_BRIDGE_URL || '').trim();
 const SG_BRIDGE_HTTP_URL = (process.env.SG_BRIDGE_HTTP_URL || (SG_BRIDGE_URL ? SG_BRIDGE_URL.replace(/^ws(s?):\/\//, 'http$1://') : '')).trim();
 const PYTHON_WS_URL = (process.env.SOVEREIGN_PYTHON_WS_URL || SG_BRIDGE_URL || SG_BRIDGE_HTTP_URL.replace(/^http(s?):\/\//, 'ws$1://') || 'ws://127.0.0.1:9897').trim();
@@ -463,45 +459,11 @@ function checkRateLimit(req) {
   return bucket.count <= RATE_LIMIT;
 }
 
-app.post('/exec/code', (req, res) => {
-  if (!checkRateLimit(req)) {
-    return res.status(429).json({ error: 'Rate limit exceeded', code: 'RATE_LIMIT' });
-  }
-  if (!ALLOW_UNTRUSTED_CODE_EXEC) {
-    return res.status(403).json({ error: 'Code execution endpoint is disabled' });
-  }
-  if (!EXEC_CODE_TOKEN) {
-    return res.status(403).json({ error: 'Code execution endpoint is not configured' });
-  }
-  const authHeader = req.headers && req.headers.authorization;
-  const bearerPrefix = 'Bearer ';
-  const providedToken = (typeof authHeader === 'string' && authHeader.startsWith(bearerPrefix))
-    ? authHeader.slice(bearerPrefix.length)
-    : '';
-  if (providedToken !== EXEC_CODE_TOKEN) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
-  const lang = ((req.body && req.body.lang) || 'node').toLowerCase();
-  const code = (req.body && req.body.code) || '';
-  if (!code) return res.status(400).json({ error: 'No code provided' });
-  if (lang === 'node' || lang === 'javascript' || lang === 'js') {
-    return res.status(400).json({
-      output: '',
-      error: 'JavaScript execution is disabled for security reasons',
-      lang,
-    });
-  }
-  if (lang === 'python' || lang === 'py') {
-    return execFile('python3', ['-c', code], { timeout: 15000, maxBuffer: 512 * 1024 }, (err, stdout, stderr) => {
-      const output = (stdout || '') + (stderr ? '\n[stderr] ' + stderr : '');
-      res.json({
-        output: output || (err ? err.message : '(no output)'),
-        error: err ? err.message : undefined,
-        lang,
-      });
-    });
-  }
-  return res.status(400).json({ error: 'Unsupported lang: ' + lang });
+app.post('/exec/code', (_req, res) => {
+  return res.status(403).json({
+    error: 'Execution is disabled; an owner-authorized execution adapter is not connected',
+    code: 'EXECUTION_ADAPTER_NOT_CONFIGURED',
+  });
 });
 
 app.get('/satellite/imagery', (_req, res) => unavailable(res, 'satellite/imagery'));
@@ -563,36 +525,12 @@ server.on('upgrade', (request, socket, head) => {
   });
 });
 
-function handleWsExec(msg, ws) {
-  if (!ALLOW_UNTRUSTED_CODE_EXEC) {
-    ws.send(JSON.stringify({ type: 'exec_result', error: 'Code execution disabled' }));
-    return;
-  }
-  const code = (msg && msg.code) || '';
-  if (!code) {
-    ws.send(JSON.stringify({ type: 'exec_result', error: 'No code provided' }));
-    return;
-  }
-  try {
-    const logs = [];
-    const sandbox = {
-      console: {
-        log: (...args) => logs.push(args.map(String).join(' ')),
-        error: (...args) => logs.push('[ERR] ' + args.map(String).join(' ')),
-        warn: (...args) => logs.push('[WARN] ' + args.map(String).join(' ')),
-      },
-      Math, Date, JSON, parseInt, parseFloat, String, Number, Boolean, Array, Object,
-    };
-    const ctx = vm.createContext(sandbox);
-    const script = new vm.Script(code, { filename: 'ws-exec.js', timeout: 10000 });
-    const result = script.runInContext(ctx, { timeout: 10000 });
-    if (result !== undefined && logs.length === 0) {
-      logs.push(typeof result === 'object' ? JSON.stringify(result, null, 2) : String(result));
-    }
-    ws.send(JSON.stringify({ type: 'exec_result', output: logs.join('\n') || '(no output)' }));
-  } catch (err) {
-    ws.send(JSON.stringify({ type: 'exec_result', error: err.message }));
-  }
+function handleWsExec(_msg, ws) {
+  ws.send(JSON.stringify({
+    type: 'exec_result',
+    error: 'Execution is disabled; an owner-authorized execution adapter is not connected',
+    code: 'EXECUTION_ADAPTER_NOT_CONFIGURED',
+  }));
 }
 
 wssAlerts.on('connection', (ws) => {
