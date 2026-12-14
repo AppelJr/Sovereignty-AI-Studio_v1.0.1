@@ -1,8 +1,8 @@
 use chrono::{
-    DateTime, FixedOffset, Local, Utc,
+    DateTime, FixedOffset, Local, SecondsFormat, Utc,
 };
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use blake3::Hasher;
 use thiserror::Error;
 use uuid::Uuid;
 
@@ -266,14 +266,15 @@ impl Receipt {
 
         // Length-prefix each field so delimiters inside values cannot
         // create ambiguous encodings.
-        let mut hasher = Sha256::new();
+        let mut hasher = Hasher::new();
+        hasher.update(b"SOVEREIGNTY-TULIP-RECEIPT/1");
         for field in fields {
             let bytes = field.as_bytes();
             hasher.update((bytes.len() as u64).to_be_bytes());
             hasher.update(bytes);
         }
 
-        format!("{:x}", hasher.finalize())
+        hasher.finalize().to_hex().to_string()
     }
 }
 
