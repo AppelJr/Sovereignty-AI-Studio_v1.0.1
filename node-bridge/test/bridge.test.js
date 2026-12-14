@@ -73,6 +73,18 @@ describe('Node Bridge – Health', () => {
   });
 });
 
+describe('Node Bridge – Execution boundary', () => {
+  it('denies code execution until an owner-authorized execution adapter is connected', async () => {
+    const r = await request('/exec/code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: 'python', code: 'print(1 + 1)' }),
+    });
+    assert.equal(r.status, 403);
+    assert.equal(r.body.code, 'EXECUTION_ADAPTER_NOT_CONFIGURED');
+  });
+});
+
 describe('Node Bridge – Notify', () => {
   it('rejects missing fields', async () => {
     const r = await request('/api/bridge/notify', {
