@@ -1,29 +1,14 @@
 {
-  "name": "sovereignty-approval-agent",
+  "name": "sovereignty-pr-review-advisor",
   "version": "1.0.0",
-  "description": "Local, rule-based GitHub PR approval agent",
+  "private": true,
+  "description": "Read-only pull request review advisor; owner retains all approval authority",
   "main": "index.js",
-  "type": "commonjs",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js",
-    "test": "echo 'Tests not implemented'"
+    "test": "node --test test/*.test.js"
   },
-  "keywords": [
-    "github",
-    "approval",
-    "agent",
-    "ci-cd"
-  ],
-  "author": "Appel420",
-  "license": "Sovereignty-License-2.2.2",
   "engines": {
-    "node": ">=16.0.0"
-  },
-  "dependencies": {
-    "url": "^0.11.0"
-  },
-  "devDependencies": {
-    "nodemon": "^3.0.1"
+    "node": ">=24.0.0"
   }
 }
