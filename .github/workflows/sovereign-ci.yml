@@ -22,14 +22,28 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
           # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
-      - name: Hatch — full SHA payload
+      - name: Verify self-hosted ARM64 runner
         shell: bash
         run: |
           set -Eeuo pipefail
-          printf 'FULL_SHA=%s\n' "${GITHUB_SHA}"
-          printf 'HEAD_SHA_LEN=%s\n' "${#GITHUB_SHA}"
-          test "${#GITHUB_SHA}" -eq 40
-          printf 'HATCH=OPEN\n'
-          printf 'PAYLOAD_ENTERED=true\n'
-          uname -m
-          echo "RUNNER=${RUNNER_NAME:-none}/${RUNNER_OS:-none}/${RUNNER_ARCH:-none}"
+          test "${RUNNER_OS}" = "Linux"
+          test "${RUNNER_ARCH}" = "ARM64"
+          machine="$(uname -m)"
+          case "$machine" in aarch64|arm64) ;; *) echo "Unexpected machine architecture: $machine" >&2; exit 1 ;; esac
+          command -v cargo
+          command -v rustc
+          command -v node
+          command -v python3
+          printf 'RUNNER_ARCH_VERIFIED=%s/%s/%s\\n' "${RUNNER_OS}" "${RUNNER_ARCH}" "$machine"
+
+      - name: Run Diamond Core Rust tests
+        shell: bash
+        run: cargo test --manifest-path diamond-core/Cargo.toml --all-targets
+
+      - name: Run Node evidence-ledger tests
+        shell: bash
+        run: node --test tests/evidence-ledger.test.js
+
+      - name: Run Python governance tests
+        shell: bash
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v
