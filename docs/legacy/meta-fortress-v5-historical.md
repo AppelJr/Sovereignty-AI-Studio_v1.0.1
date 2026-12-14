@@ -7,7 +7,6 @@ Original source paths: `meta-fortress.sh` and `scripts/meta-fortress.sh`. Both p
 ---
 
 METALLAMA: FORTRESS V5 — AUTO-ROTATING TLS, ALERT LOGS, AND SMART FIREWALL
-==========================================================================
 
 This release adds:
 	1.	Automatic self-signed TLS certificate rotation through systemd timer or cron.

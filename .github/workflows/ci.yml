@@ -30,6 +30,40 @@ jobs:
           # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
           git rev-parse --short HEAD
 
+      - name: Bash syntax validation for tracked shell scripts
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mapfile -d '' shell_files < <(git ls-files -z -- '*.sh')
+          if (("${#shell_files[@]}" == 0)); then
+            echo "NOT_APPLICABLE: no tracked shell scripts"
+            exit 0
+          fi
+          for file in "${shell_files[@]}"; do
+            printf 'Checking Bash syntax: %s\n' "$file"
+            bash -n "$file"
+          done
+
+          bash google-citadel.sh status | grep -F 'status=RETIRED_BY_OWNER_POLICY'
+          bash scripts/google-citadel.sh status | grep -F 'status=RETIRED_BY_OWNER_POLICY'
+          bash meta-fortress.sh status | grep -F 'status=RETIRED_UNVERIFIED_IMPLEMENTATION'
+          bash scripts/meta-fortress.sh status | grep -F 'status=RETIRED_UNVERIFIED_IMPLEMENTATION'
+
+          expect_exit() {
+            local expected="$1"
+            shift
+            local actual=0
+            "$@" || actual=$?
+            if [ "$actual" -ne "$expected" ]; then
+              printf 'FAIL: expected exit %s, got %s for %s\n' "$expected" "$actual" "$*"
+              return 1
+            fi
+            printf 'PASS: exit %s for %s\n' "$expected" "$*"
+          }
+          expect_exit 4 bash scripts/google-citadel.sh start
+          expect_exit 4 bash scripts/meta-fortress.sh start
+          expect_exit 5 bash scripts/meta-fortress.sh rollback
+
       - name: Verify Python
         shell: bash
         run: |

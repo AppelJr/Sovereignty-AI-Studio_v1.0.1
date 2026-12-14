@@ -114,20 +114,32 @@ jobs:
           fi
           echo "Checked out full SHA: ${actual_sha}"
 
-      - name: Run npm audit when package.json is present
+      - name: Audit every first-party Node project
         shell: bash
         run: |
           set -Eeuo pipefail
-          if [[ -f node-bridge/package.json ]]; then
-            cd node-bridge
-            npm ci --ignore-scripts --no-audit --no-fund
-            npm audit --audit-level=moderate
-          elif [[ -f package.json ]]; then
-            npm ci --ignore-scripts --no-audit --no-fund
-            npm audit --audit-level=moderate
-          else
-            echo "No package.json present — audit skipped"
+          audited=0
+          for project in . node-bridge; do
+            manifest="$project/package.json"
+            lockfile="$project/package-lock.json"
+            if [[ -f "$manifest" && -f "$lockfile" ]]; then
+              echo "===== npm audit: $project ====="
+              (
+                cd "$project"
+                npm ci --ignore-scripts --no-audit --no-fund
+                npm audit --audit-level=moderate
+              )
+              audited=$((audited + 1))
+            elif [[ -f "$manifest" || -f "$lockfile" ]]; then
+              echo "Incomplete Node project: $project requires both package.json and package-lock.json" >&2
+              exit 1
+            fi
+          done
+          if [[ "$audited" -eq 0 ]]; then
+            echo "No first-party Node project with a lockfile was found" >&2
+            exit 1
           fi
+          echo "Audited $audited first-party Node project(s)."
 
   requirements-lint:
     name: Lint requirements files
