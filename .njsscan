@@ -1,0 +1,18 @@
+nodejs-extensions:
+  - .js
+
+template-extensions:
+  - .html
+  - .hbs
+  - .ejs
+
+ignore-paths:
+  - .git
+  - node_modules
+  - external
+  - target
+  - dist
+
+severity-filter:
+  - WARNING
+  - ERROR
