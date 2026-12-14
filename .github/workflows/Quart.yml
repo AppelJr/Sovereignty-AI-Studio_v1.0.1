@@ -1,4 +1,4 @@
-name: Quart App CI
+name: Quart Weather Application Tests
 
 on:
   push:
@@ -11,16 +11,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: quart-ci-${{ github.ref }}
+  group: quart-weather-tests-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   quart-tests:
-    name: Quart tests
+    name: Quart weather application tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Checkout exact commit (native git, no external action)
+      - name: Fetch exact commit
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -31,28 +31,18 @@ jobs:
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
-          # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
 
-      - name: System Python
+      - name: Install exact Quart test dependencies
+        shell: bash
         run: |
           set -Eeuo pipefail
-          python3 --version
-          python3 -m pip install --upgrade pip
+          python3 -m pip install --disable-pip-version-check quart==0.22.0 requests==2.34.2 pytest==9.2.0 pytest-asyncio==1.4.1.post1
 
-      - name: Install required packages
-        run: |
-          set -Eeuo pipefail
-          # pynacl is the correct PyPI package name (import name is still nacl)
-          python3 -m pip install --no-cache-dir quart fastapi pynacl pydantic pytest-asyncio
+      - name: Validate weather application syntax
+        run: python3 -m py_compile apps/dashboards/weather_dashboard.py
 
-      - name: Verify required imports
-        run: |
-          set -Eeuo pipefail
-          python3 - <<'PY'
-          import fastapi
-          import nacl
-          import pydantic
-          import quart
-          import pytest_asyncio
-          print('Quart imports: ok')
-          PY
+      - name: Run weather endpoint and fail-closed configuration tests
+        env:
+          WEATHER_TEST_MODE: "1"
+        run: python3 -m pytest -q tests/test_app.py tests/test_weather.py
