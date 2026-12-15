@@ -127,9 +127,9 @@ function createXaiAdapter(config) {
       if (!response || typeof response.ok !== 'boolean') {
         result = failure(PROVIDER_REASON.RESPONSE_INVALID, { question_ref: questionRef, invocation_attempted: true });
       } else if (response.status === 401 || response.status === 403) {
-        result = failure(PROVIDER_REASON.AUTH_FAILED, { question_ref: questionRef });
+        result = failure(PROVIDER_REASON.AUTH_FAILED, { question_ref: questionRef, invocation_attempted: true });
       } else if (response.status === 429) {
-        result = failure(PROVIDER_REASON.RATE_LIMITED, { question_ref: questionRef });
+        result = failure(PROVIDER_REASON.RATE_LIMITED, { question_ref: questionRef, invocation_attempted: true });
       } else if (!response.ok) {
         result = failure(PROVIDER_REASON.UNAVAILABLE, {
           question_ref: questionRef,
@@ -146,7 +146,7 @@ function createXaiAdapter(config) {
         const text = data && data.choices && data.choices[0] &&
           data.choices[0].message && data.choices[0].message.content;
         if (typeof text !== 'string') {
-          result = failure(PROVIDER_REASON.RESPONSE_INVALID, { question_ref: questionRef });
+          result = failure(PROVIDER_REASON.RESPONSE_INVALID, { question_ref: questionRef, invocation_attempted: true });
         } else {
           const usage = data.usage && typeof data.usage === 'object' ? data.usage : {};
           const inValue = Number.isSafeInteger(usage.prompt_tokens) ? usage.prompt_tokens :
