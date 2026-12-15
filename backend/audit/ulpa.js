@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('crypto');
-const SCHEMA = 'sovereignty.ulpa.event.v1';
+const SCHEMA = 'sovereignty.ulpa.event.v1.1';
 const WASTE_CATEGORIES = Object.freeze([
   'duplicate_work','unnecessary_model_invocation','context_overrun','retry_exhaustion',
   'idle_compute','network_egress','unbounded_output','failed_dispatch','stale_artifact',
