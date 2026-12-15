@@ -20,15 +20,15 @@ const pipeline = createSovereigntyPipeline({
   scarPath: process.env.SCAR_LEDGER_PATH,
   ownerId: process.env.OWNER_ID,
   xai: {
-  enabled: process.env.XAI_ENABLED === 'true',
-  api_key: process.env.XAI_API_KEY,
-  base_url: 'https://api.x.ai',
-  model: process.env.XAI_MODEL,
-  network_policy: {
-    mode: process.env.CONNECTIVITY_MODE,
-    allow_external: process.env.NET_PERMIT === 'true',
-    allowed_hosts: ['api.x.ai']
-  },
+    enabled: process.env.XAI_ENABLED === 'true',
+    api_key: process.env.XAI_API_KEY,
+    base_url: 'https://api.x.ai',
+    model: process.env.XAI_MODEL,
+    network_policy: {
+      mode: process.env.CONNECTIVITY_MODE,
+      allow_external: process.env.NET_PERMIT === 'true',
+      allowed_hosts: ['api.x.ai']
+    }
   }
 });
 ```
@@ -50,4 +50,4 @@ The ULPA v1.1 record hash in this repository currently uses SHA3-512. The local 
 
 ## Verification boundaries
 
-The Node tests use an injected fetch implementation and a test usage recorder. They verify request construction, host allow-list enforcement, accounting receipts, failure behavior, and the local-runtime boundary. They do not verify a live xAI credential, live network connectivity, ULPA persistence in a deployed service, or a deployed local model runtime.
+The Node tests use an injected fetch implementation and a test usage recorder. They verify request construction, host allow-list enforcement, opaque question references, exactly-one ULPA v1.1 receipt, local SCAR persistence-before-return under a mocked provider call, failure behavior, and the local-runtime boundary. They do not verify a live xAI credential, live network connectivity, ULPA persistence in a deployed service, or a deployed local model runtime.
