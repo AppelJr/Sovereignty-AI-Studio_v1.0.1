@@ -75,6 +75,16 @@ function createUlpaRecord(input) {
   const waste = WASTE_CATEGORIES.map(category => wasteByCategory.get(category) || ({
     category, state: 'NOT_MEASURED', quantity: null, unit: null, evidence_ref: null
   }));
+  const question_ref = input.question_ref === undefined || input.question_ref === null
+    ? null : requiredString(input.question_ref, 'question_ref');
+  if (input.stage === 'provider_invocation') {
+    if (!question_ref || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(question_ref)) {
+      throw new TypeError('provider invocation requires an opaque UUID question_ref');
+    }
+    if (model.invocation_status !== 'INVOKED') {
+      throw new TypeError('provider invocation record requires INVOKED model attribution');
+    }
+  }
   const body = {
     schema: SCHEMA,
     audit_id: requiredString(input.audit_id, 'audit_id'),
@@ -84,6 +94,7 @@ function createUlpaRecord(input) {
     outcome: requiredString(input.outcome, 'outcome'),
     actor_id: requiredString(input.actor_id, 'actor_id'),
     task_id: input.task_id === undefined || input.task_id === null ? null : requiredString(input.task_id, 'task_id'),
+    question_ref,
     model, enumerations, resources: normalizeResources(input.resources), waste
   };
   body.record_hash = sha3(SCHEMA + '\0' + JSON.stringify(body));
