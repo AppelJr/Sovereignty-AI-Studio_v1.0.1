@@ -49,7 +49,8 @@ function createInferenceRouter(deps) {
       actor: routeResult.actor || 'unknown',
       authorized: routeResult.allowed === true,
       prompt: payload && payload.prompt,
-      question_ref: payload && payload.question_ref
+      question_ref: payload && payload.question_ref,
+      task_id: payload && payload.task_id
     };
 
     if (routeResult.route === ROUTE.LOCAL) {
@@ -60,7 +61,9 @@ function createInferenceRouter(deps) {
         threat: local.threat === true,
         result: local,
         route: ROUTE.LOCAL,
-        provider_involved: false
+        provider_involved: false,
+        provider_invocation_attempted: false,
+        inference_path_entered: true
       };
     }
 
@@ -72,7 +75,9 @@ function createInferenceRouter(deps) {
         threat: ext.threat === true,
         result: ext,
         route: ROUTE.EXTERNAL,
-        provider_involved: true,
+        provider_involved: ext.invocation_attempted === true,
+        provider_invocation_attempted: ext.invocation_attempted === true,
+        inference_path_entered: true,
         local_still_available: Boolean(localRuntime)
       };
     }
