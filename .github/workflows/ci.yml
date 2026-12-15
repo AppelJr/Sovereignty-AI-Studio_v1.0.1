@@ -64,9 +64,16 @@ jobs:
           expect_exit 4 bash scripts/meta-fortress.sh start
           expect_exit 5 bash scripts/meta-fortress.sh rollback
 
-      - name: Verify Python
+      - name: Verify Python runtime
         shell: bash
         run: |
           set -Eeuo pipefail
           python3 --version
-          python3 -m pip install --upgrade pip
+
+      - name: Run approval-agent tests (no install required)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --version
+          node -e "const major = Number(process.versions.node.split('.')[0]); if (major < 20) process.exit(1)"
+          npm test --prefix runner-setup/approval-agent
