@@ -54,11 +54,66 @@ async function main() {
   assert.ok(entries.length >= 2);
   const lastEntry = entries[entries.length - 1];
   assert.strictEqual(lastEntry.details.ulpa.schema, 'sovereignty.ulpa.event.v1');
-  assert.strictEqual(lastEntry.details.ulpa.model.provider_id, 'xai');
+  assert.strictEqual(lastEntry.details.ulpa.model.provider_id, 'pipeline');
   assert.strictEqual(lastEntry.details.ulpa.model.model_id, null);
   assert.strictEqual(lastEntry.details.ulpa.model.invocation_status, 'NOT_INVOKED');
   assert.strictEqual(lastEntry.details.provider_invocation_attempted, false);
   assert.strictEqual(pipeline.scar.verifyChain().ok, true);
+
+  const providerScarPath = path.join(root, 'provider-scar.log');
+  const providerPipeline = createSovereigntyPipeline({
+    statePath,
+    scarPath: providerScarPath,
+    ownerId,
+    xai: {
+      enabled: true,
+      api_key: 'test-secret-never-persist',
+      base_url: 'https://api.x.ai',
+      model: 'grok-test-model',
+      network_policy: {
+        mode: 'ONLINE',
+        allow_external: true,
+        allowed_hosts: ['api.x.ai']
+      },
+      fetch_impl: async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [{ message: { content: 'mocked provider response' } }],
+          usage: { prompt_tokens: 4, completion_tokens: 6 }
+        })
+      })
+    }
+  });
+  const providerResult = await providerPipeline.execute({
+    requester_id: ownerId,
+    action: 'mutate_policy',
+    task_id: 'task-provider-pipeline'
+  }, {
+    prompt: 'sensitive provider prompt',
+    task_id: 'task-provider-pipeline'
+  });
+  assert.strictEqual(providerResult.ok, true);
+  assert.strictEqual(providerResult.execution.provider_invocation_attempted, true);
+  assert.strictEqual(providerResult.execution.provider_involved, true);
+  assert.strictEqual(providerResult.execution.result.output.text, 'mocked provider response');
+  const providerSnapshot = providerPipeline.scar.readAll();
+  assert.strictEqual(providerSnapshot.ok, true);
+  const providerEvent = providerSnapshot.entries.find(entry => entry.action === 'provider_invocation');
+  assert.ok(providerEvent);
+  const providerUlpa = providerEvent.details.ulpa;
+  assert.strictEqual(providerUlpa.stage, 'provider_invocation');
+  assert.match(providerUlpa.question_ref, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+  assert.strictEqual(providerUlpa.model.provider_id, 'xai');
+  assert.strictEqual(providerUlpa.model.model_id, 'grok-test-model');
+  assert.strictEqual(providerUlpa.model.invocation_status, 'INVOKED');
+  assert.strictEqual(providerUlpa.resources.input_tokens, 4);
+  assert.strictEqual(providerUlpa.resources.output_tokens, 6);
+  const providerLedgerText = fs.readFileSync(providerScarPath, 'utf8');
+  assert.strictEqual(providerLedgerText.includes('sensitive provider prompt'), false);
+  assert.strictEqual(providerLedgerText.includes('mocked provider response'), false);
+  assert.strictEqual(providerLedgerText.includes('test-secret-never-persist'), false);
+  assert.strictEqual(providerPipeline.scar.verifyChain().ok, true);
 
   const invalidState = await pipeline.execute({
     requester_id: ownerId,
