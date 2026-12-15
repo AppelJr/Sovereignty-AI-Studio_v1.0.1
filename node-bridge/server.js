@@ -44,7 +44,6 @@ const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 const { execFile } = require('child_process');
 const { WebSocket: WsClient, WebSocketServer } = require('ws');
 
@@ -56,7 +55,6 @@ const BACKEND_URL = process.env.BACKEND_URL || 'http://127.0.0.1:8002';
 const WEATHER_URL = process.env.WEATHER_URL || 'http://127.0.0.1:8001';
 const GATEWAY_URL = process.env.GATEWAY_URL || 'http://127.0.0.1:9001';
 const EXEC_CODE_TOKEN = process.env.EXEC_CODE_TOKEN || '';
-const ALLOW_UNTRUSTED_CODE_EXEC = process.env.ALLOW_UNTRUSTED_CODE_EXEC === 'true';
 const SG_BRIDGE_URL = (process.env.SG_BRIDGE_URL || '').trim();
 const SG_BRIDGE_HTTP_URL = (process.env.SG_BRIDGE_HTTP_URL || (SG_BRIDGE_URL ? SG_BRIDGE_URL.replace(/^ws(s?):\/\//, 'http$1://') : '')).trim();
 const PYTHON_WS_URL = (process.env.SOVEREIGN_PYTHON_WS_URL || SG_BRIDGE_URL || SG_BRIDGE_HTTP_URL.replace(/^http(s?):\/\//, 'ws$1://') || 'ws://127.0.0.1:9897').trim();
@@ -563,36 +561,13 @@ server.on('upgrade', (request, socket, head) => {
   });
 });
 
-function handleWsExec(msg, ws) {
-  if (!ALLOW_UNTRUSTED_CODE_EXEC) {
-    ws.send(JSON.stringify({ type: 'exec_result', error: 'Code execution disabled' }));
-    return;
-  }
-  const code = (msg && msg.code) || '';
-  if (!code) {
-    ws.send(JSON.stringify({ type: 'exec_result', error: 'No code provided' }));
-    return;
-  }
-  try {
-    const logs = [];
-    const sandbox = {
-      console: {
-        log: (...args) => logs.push(args.map(String).join(' ')),
-        error: (...args) => logs.push('[ERR] ' + args.map(String).join(' ')),
-        warn: (...args) => logs.push('[WARN] ' + args.map(String).join(' ')),
-      },
-      Math, Date, JSON, parseInt, parseFloat, String, Number, Boolean, Array, Object,
-    };
-    const ctx = vm.createContext(sandbox);
-    const script = new vm.Script(code, { filename: 'ws-exec.js', timeout: 10000 });
-    const result = script.runInContext(ctx, { timeout: 10000 });
-    if (result !== undefined && logs.length === 0) {
-      logs.push(typeof result === 'object' ? JSON.stringify(result, null, 2) : String(result));
-    }
-    ws.send(JSON.stringify({ type: 'exec_result', output: logs.join('\n') || '(no output)' }));
-  } catch (err) {
-    ws.send(JSON.stringify({ type: 'exec_result', error: err.message }));
-  }
+function handleWsExec(_msg, ws) {
+  // Node's vm module is not a security boundary. Never execute client-supplied
+  // JavaScript in the bridge process, even when legacy environment flags are set.
+  ws.send(JSON.stringify({
+    type: 'exec_result',
+    error: 'UNTRUSTED_CODE_EXECUTION_DISABLED_BY_POLICY',
+  }));
 }
 
 wssAlerts.on('connection', (ws) => {
