@@ -10,12 +10,16 @@ The xAI adapter performs a real HTTPS Chat Completions request only when all of 
 - The network policy is explicitly ONLINE, permits external access, and lists the exact host (no wildcard matching).
 - A usage recorder is supplied. Without it, the provider call is denied before network access.
 
-Example wiring (the recorder must be the application's connected ULPA implementation):
+Example pipeline wiring (the pipeline persists the provider receipt to its SCAR ledger before returning the provider output):
 
 ```js
-const { createXaiAdapter } = require('../backend/inference/xai_adapter');
+const { createSovereigntyPipeline } = require('../backend/integration/sovereignty_pipeline');
 
-const xai = createXaiAdapter({
+const pipeline = createSovereigntyPipeline({
+  statePath: process.env.CANONICAL_STATE_PATH,
+  scarPath: process.env.SCAR_LEDGER_PATH,
+  ownerId: process.env.OWNER_ID,
+  xai: {
   enabled: process.env.XAI_ENABLED === 'true',
   api_key: process.env.XAI_API_KEY,
   base_url: 'https://api.x.ai',
@@ -25,13 +29,13 @@ const xai = createXaiAdapter({
     allow_external: process.env.NET_PERMIT === 'true',
     allowed_hosts: ['api.x.ai']
   },
-  usage_recorder: recordUlpaUsage
+  }
 });
 ```
 
 Do not put API keys in repository files, SCAR events, logs, or usage receipts.
 
-The adapter records one opaque receipt per attempted provider invocation. The receipt contains provider, model, opaque `question_ref`, input/output token counts, accounting status, and outcome. It never includes prompts, completions, API keys, or raw provider response bodies. A failed or missing usage recorder converts the provider result to `ULPA_RECORD_FAILED`; a successful provider response is not returned as successful when accounting persistence fails.
+The adapter records one opaque ULPA v1.1 receipt per attempted provider invocation. When constructed through createSovereigntyPipeline, the pipeline supplies a SCAR-backed ULPA recorder automatically; direct createXaiAdapter use still requires the caller to provide a durable recorder. The receipt contains provider, model, opaque `question_ref`, input/output token counts, accounting status, and outcome. It never includes prompts, completions, API keys, or raw provider response bodies. A failed or missing usage recorder converts the provider result to `ULPA_RECORD_FAILED`; a successful provider response is not returned as successful when accounting persistence fails.
 
 HTTP authentication, rate-limit, timeout, unavailable-provider, malformed-response, and accounting failures have distinct reason codes. Provider failures do not grant or revoke owner authority.
 
