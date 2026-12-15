@@ -1,16 +1,5 @@
 'use strict';
 
-/**
- * Inference Router — Step 6
- *
- * Consumes DevAssist420 route decisions.
- * LOCAL → local runtime (never blocked by provider state).
- * EXTERNAL → provider adapter boundary.
- * DENY / RESOURCE_WAIT → no execution.
- *
- * Provider failure must not deny local platform capability.
- */
-
 const { ROUTE } = require('../coordination/devassist_router');
 const { executeLocal } = require('./local_runtime');
 const { createXaiAdapter } = require('./xai_adapter');
@@ -26,27 +15,16 @@ const INFERENCE_REASON = Object.freeze({
   INVALID: 'INVALID'
 });
 
-/**
- * @param {{ xai?: object }} [deps]
- */
 function createInferenceRouter(deps) {
-  const xai = (deps && deps.xai) || createXaiAdapter({ enabled: false });
+  const options = deps || {};
+  const xai = options.xai || createXaiAdapter({ enabled: false });
+  const localRuntime = typeof options.local_runtime === 'function' ? options.local_runtime : null;
 
-  /**
-   * @param {object} routeResult — from DevAssist420.route()
-   * @param {{ prompt?: string }} [payload]
-   */
-  function execute(routeResult, payload) {
+  async function execute(routeResult, payload) {
     if (!routeResult || typeof routeResult.route !== 'string') {
-      return {
-        ok: false,
-        reason: INFERENCE_REASON.NO_ROUTE,
-        threat: true,
-        result: null
-      };
+      return { ok: false, reason: INFERENCE_REASON.NO_ROUTE, threat: true, result: null };
     }
-
-    if (routeResult.route === ROUTE.DENY || routeResult.allowed === false) {
+    if (routeResult.route === ROUTE.DENY || routeResult.allowed !== true) {
       return {
         ok: false,
         reason: INFERENCE_REASON.DENIED,
@@ -55,7 +33,6 @@ function createInferenceRouter(deps) {
         route: ROUTE.DENY
       };
     }
-
     if (routeResult.route === ROUTE.RESOURCE_WAIT) {
       return {
         ok: false,
@@ -63,19 +40,20 @@ function createInferenceRouter(deps) {
         threat: false,
         result: null,
         route: ROUTE.RESOURCE_WAIT,
-        authorized: true,
-        note: 'Authorized but resources constrained; not a provider denial'
+        authorized: true
       };
     }
 
     const job = {
       action: routeResult.action || 'infer',
       actor: routeResult.actor || 'unknown',
-      prompt: payload && payload.prompt
+      authorized: routeResult.allowed === true,
+      prompt: payload && payload.prompt,
+      question_ref: payload && payload.question_ref
     };
 
     if (routeResult.route === ROUTE.LOCAL) {
-      const local = executeLocal(job);
+      const local = await executeLocal(job, localRuntime);
       return {
         ok: local.ok,
         reason: local.ok ? INFERENCE_REASON.LOCAL_OK : INFERENCE_REASON.LOCAL_FAIL,
@@ -87,8 +65,7 @@ function createInferenceRouter(deps) {
     }
 
     if (routeResult.route === ROUTE.EXTERNAL) {
-      const ext = xai.call(job);
-      // External failure is external only — does not imply local platform denial
+      const ext = await xai.call(job);
       return {
         ok: ext.ok,
         reason: ext.ok ? INFERENCE_REASON.EXTERNAL_OK : INFERENCE_REASON.EXTERNAL_FAIL,
@@ -96,22 +73,14 @@ function createInferenceRouter(deps) {
         result: ext,
         route: ROUTE.EXTERNAL,
         provider_involved: true,
-        local_still_available: true
+        local_still_available: Boolean(localRuntime)
       };
     }
 
-    return {
-      ok: false,
-      reason: INFERENCE_REASON.INVALID,
-      threat: true,
-      result: null
-    };
+    return { ok: false, reason: INFERENCE_REASON.INVALID, threat: true, result: null };
   }
 
   return Object.freeze({ execute, INFERENCE_REASON });
 }
 
-module.exports = {
-  INFERENCE_REASON,
-  createInferenceRouter
-};
+module.exports = { INFERENCE_REASON, createInferenceRouter };
