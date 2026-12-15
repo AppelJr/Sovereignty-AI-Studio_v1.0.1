@@ -99,7 +99,9 @@ async function main() {
   assert.strictEqual(providerResult.execution.result.output.text, 'mocked provider response');
   const providerSnapshot = providerPipeline.scar.readAll();
   assert.strictEqual(providerSnapshot.ok, true);
-  const providerEvent = providerSnapshot.entries.find(entry => entry.action === 'provider_invocation');
+  const providerEvents = providerSnapshot.entries.filter(entry => entry.action === 'provider_invocation');
+  assert.strictEqual(providerEvents.length, 1);
+  const providerEvent = providerEvents[0];
   assert.ok(providerEvent);
   const providerUlpa = providerEvent.details.ulpa;
   assert.strictEqual(providerUlpa.stage, 'provider_invocation');
