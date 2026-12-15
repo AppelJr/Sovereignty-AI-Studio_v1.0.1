@@ -82,9 +82,8 @@ function createXaiAdapter(config) {
       return failure(PROVIDER_REASON.UNAVAILABLE);
     }
 
-    const questionRef = typeof job.question_ref === 'string' &&
-      /^[A-Za-z0-9_-]{16,128}$/.test(job.question_ref)
-      ? job.question_ref : randomUUID();
+    // Always generate the opaque reference locally; never trust caller-supplied text as a reference.
+    const questionRef = randomUUID();
     let result = failure(PROVIDER_REASON.UNAVAILABLE);
     let attempted = false;
     let inputTokens = null;
