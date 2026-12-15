@@ -60,7 +60,20 @@ function createXaiAdapter(config) {
   }
 
   function failure(reason, extra = {}) {
-    return { ok: false, reason, threat: false, output: null, path: 'external', ...extra };
+    const attempted = extra.invocation_attempted === true;
+    return {
+      ok: false,
+      reason,
+      threat: false,
+      output: null,
+      path: 'external',
+      provider_id: 'xai',
+      model_id: attempted ? model : null,
+      model_version: null,
+      invocation_attempted: attempted,
+      invocation_status: attempted ? 'INVOKED' : 'NOT_INVOKED',
+      ...extra
+    };
   }
 
   async function call(job) {
@@ -84,6 +97,8 @@ function createXaiAdapter(config) {
 
     // Always generate the opaque reference locally; never trust caller-supplied text as a reference.
     const questionRef = randomUUID();
+    const actorId = typeof job.actor === 'string' && job.actor ? job.actor : 'provider-router';
+    const taskId = typeof job.task_id === 'string' && job.task_id ? job.task_id : null;
     let result = failure(PROVIDER_REASON.UNAVAILABLE);
     let attempted = false;
     let inputTokens = null;
@@ -110,7 +125,7 @@ function createXaiAdapter(config) {
       });
 
       if (!response || typeof response.ok !== 'boolean') {
-        result = failure(PROVIDER_REASON.RESPONSE_INVALID, { question_ref: questionRef });
+        result = failure(PROVIDER_REASON.RESPONSE_INVALID, { question_ref: questionRef, invocation_attempted: true });
       } else if (response.status === 401 || response.status === 403) {
         result = failure(PROVIDER_REASON.AUTH_FAILED, { question_ref: questionRef });
       } else if (response.status === 429) {
@@ -118,7 +133,8 @@ function createXaiAdapter(config) {
       } else if (!response.ok) {
         result = failure(PROVIDER_REASON.UNAVAILABLE, {
           question_ref: questionRef,
-          http_status: Number.isInteger(response.status) ? response.status : null
+          http_status: Number.isInteger(response.status) ? response.status : null,
+          invocation_attempted: true
         });
       } else {
         let data;
@@ -151,6 +167,11 @@ function createXaiAdapter(config) {
             provider: 'xAI',
             model,
             question_ref: questionRef,
+            provider_id: 'xai',
+            model_id: model,
+            model_version: null,
+            invocation_attempted: true,
+            invocation_status: 'INVOKED',
             output: { text },
             usage: { input_tokens: inputTokens, output_tokens: outputTokens },
             usage_status: usageStatus
@@ -160,13 +181,16 @@ function createXaiAdapter(config) {
     } catch (error) {
       const timedOut = error && (error.name === 'TimeoutError' || error.name === 'AbortError');
       result = failure(timedOut ? PROVIDER_REASON.TIMEOUT : PROVIDER_REASON.UNAVAILABLE, {
-        question_ref: questionRef
+        question_ref: questionRef,
+        invocation_attempted: true
       });
     } finally {
       if (attempted) {
         const receipt = Object.freeze({
           provider: 'xAI',
           model,
+          actor_id: actorId,
+          task_id: taskId,
           question_ref: questionRef,
           input_tokens: inputTokens,
           output_tokens: outputTokens,
@@ -179,13 +203,15 @@ function createXaiAdapter(config) {
           if (!accepted) {
             result = failure(PROVIDER_REASON.ULPA_RECORD_FAILED, {
               question_ref: questionRef,
-              usage_status: 'UNVERIFIABLE'
+              usage_status: 'UNVERIFIABLE',
+              invocation_attempted: true
             });
           }
         } catch {
           result = failure(PROVIDER_REASON.ULPA_RECORD_FAILED, {
             question_ref: questionRef,
-            usage_status: 'UNVERIFIABLE'
+            usage_status: 'UNVERIFIABLE',
+            invocation_attempted: true
           });
         }
       }
