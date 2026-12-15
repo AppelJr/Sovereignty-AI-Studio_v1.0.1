@@ -192,6 +192,8 @@ function createXaiAdapter(config) {
           actor_id: actorId,
           task_id: taskId,
           question_ref: questionRef,
+          invocation_attempted: true,
+          invocation_status: 'INVOKED',
           input_tokens: inputTokens,
           output_tokens: outputTokens,
           status: usageStatus,
