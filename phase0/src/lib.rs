@@ -1,10 +1,16 @@
-use chrono::{DateTime, FixedOffset, Local, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
-use thiserror::Error;
-use uuid::Uuid;
+
+fn encode_hex(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        write!(&mut output, "{byte:02x}").expect("writing to String cannot fail");
+    }
+    output
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AccessDecision { Allow, Deny }
@@ -60,7 +66,7 @@ fn canonical_event_bytes(e: &AuditEvent) -> Vec<u8> {
     )).expect("audit event serialization must be infallible")
 }
 fn event_hash(e: &AuditEvent) -> String {
-    let mut h = Sha256::new(); h.update(canonical_event_bytes(e)); format!("{:x}", h.finalize())
+    let mut h = Sha256::new(); h.update(canonical_event_bytes(e)); encode_hex(&h.finalize())
 }
 
 #[derive(Default)]
@@ -158,6 +164,14 @@ mod tests {
 
 
 
+
+pub mod tulip {
+    use super::encode_hex;
+    use chrono::{DateTime, FixedOffset, Local, SecondsFormat, Utc};
+    use serde::{Deserialize, Serialize};
+    use sha2::{Digest, Sha256};
+    use thiserror::Error;
+    use uuid::Uuid;
 
 #[derive(Debug, Error)]
 pub enum TulipError {
@@ -426,7 +440,7 @@ impl Receipt {
             hasher.update(bytes);
         }
 
-        format!("{:x}", hasher.finalize())
+        encode_hex(&hasher.finalize())
     }
 }
 
@@ -780,4 +794,6 @@ mod tests {
 
         assert!(log.verify().is_ok());
     }
+}
+
 }
