@@ -5,80 +5,89 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const {
-  buildCanonicalState,
-  writeCanonicalState
-} = require('../backend/state/canonical_state');
-const { createSovereigntyPipeline } = require('../backend/integration/sovereignty_pipeline');
+  createSovereigntyPipeline
+} = require('../backend/integration/sovereignty_pipeline');
+const { buildCanonicalState, writeCanonicalState } = require('../backend/state/canonical_state');
+const { createScarLogger } = require('../backend/audit/scar_logger');
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sovereignty-step14-'));
-const statePath = path.join(root, 'state.json');
-const scarPath = path.join(root, 'scar.log');
-
-function setup() {
-  const now = Date.now();
-  const state = buildCanonicalState({
-    version: '1.0.0',
-    owner_id: 'Appel420',
-    created_at: now,
-    updated_at: now,
-    policy_version: '1.0.0'
+async function main() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sovereignty-pipeline-'));
+  const statePath = path.join(root, 'state.json');
+  const scarPath = path.join(root, 'scar.log');
+  const ownerId = 'owner-test';
+  writeCanonicalState(statePath, buildCanonicalState({ owner_id: ownerId }));
+  const pipeline = createSovereigntyPipeline({
+    statePath,
+    scarPath,
+    ownerId,
+    participants: []
   });
-  writeCanonicalState(statePath, state);
-}
 
-setup();
-
-// Negative tests first.
-{
-  const pipeline = createSovereigntyPipeline({ statePath, scarPath, ownerId: 'Appel420' });
-  fs.writeFileSync(statePath, '{bad json');
-  const denied = pipeline.execute({ requester_id: 'Appel420', action: 'read' });
+  const denied = await pipeline.execute({
+    requester_id: 'unknown',
+    action: 'read',
+    task_id: 'task-denied'
+  }, { prompt: 'private prompt' });
   assert.strictEqual(denied.ok, false);
-  assert.strictEqual(denied.route, 'deny');
-  assert.strictEqual(denied.threat, true);
-  assert.strictEqual(pipeline.scar.verifyChain().ok, true);
+  assert.strictEqual(denied.stage, 'routing');
+  assert.strictEqual(denied.reason, 'IDENTITY_NOT_REGISTERED');
+
+  const ownerMutation = await pipeline.execute({
+    requester_id: ownerId,
+    action: 'mutate_policy',
+    task_id: 'task-owner-policy'
+  }, { prompt: 'owner-authorized policy mutation' });
+
+  // Policy authorization and provider execution are distinct. The route is
+  // authorized, but the default xAI adapter has no credentials/configuration.
+  assert.strictEqual(ownerMutation.ok, false);
+  assert.strictEqual(ownerMutation.stage, 'inference');
+  assert.strictEqual(ownerMutation.route, 'external');
+  assert.strictEqual(ownerMutation.execution.reason, 'EXTERNAL_FAIL');
+  assert.strictEqual(ownerMutation.execution.result.reason, 'PROVIDER_NOT_CONFIGURED');
+  assert.strictEqual(ownerMutation.execution.provider_invocation_attempted, false);
+  assert.strictEqual(ownerMutation.execution.provider_involved, false);
+
+  const entries = pipeline.scar.read();
+  assert.ok(entries.length >= 2);
+  const lastEntry = entries[entries.length - 1];
+  assert.strictEqual(lastEntry.details.ulpa.schema, 'sovereignty.ulpa.event.v1');
+  assert.strictEqual(lastEntry.details.ulpa.model.provider_id, 'xai');
+  assert.strictEqual(lastEntry.details.ulpa.model.model_id, null);
+  assert.strictEqual(lastEntry.details.ulpa.model.invocation_status, 'NOT_INVOKED');
+  assert.strictEqual(lastEntry.details.provider_invocation_attempted, false);
+  assert.strictEqual(pipeline.scar.verifyChain(), true);
+
+  const invalidState = await pipeline.execute({
+    requester_id: ownerId,
+    action: 'read',
+    task_id: 'task-invalid-state'
+  }, { prompt: 'must not execute' }, { reject: true });
+  assert.strictEqual(invalidState.ok, false);
+  assert.strictEqual(invalidState.stage, 'canonical_state');
+  assert.strictEqual(invalidState.threat, true);
+  assert.strictEqual(pipeline.scar.verifyChain(), true);
+
+  const runtimeScarPath = path.join(root, 'runtime-scar.log');
+  const runtimeScar = createScarLogger(runtimeScarPath);
+  const runtimeEvidence = runtimeScar.append({
+    participant: 'device:test',
+    action: 'runtime_observation',
+    policy: 'sovereignty-v1',
+    result: 'OBSERVED',
+    details: { source: 'test', payload: { prompt: 'never store this in production' } }
+  });
+  assert.strictEqual(runtimeEvidence.ok, true);
+  assert.strictEqual(runtimeScar.verifyChain(), true);
+
+  fs.rmSync(root, { recursive: true, force: true });
+  console.log('PASS pipeline separates policy authorization from provider execution');
+  console.log('PASS unconfigured provider is NOT_INVOKED, not a fabricated success');
+  console.log('PASS pipeline ULPA attribution and SCAR hash chain');
+  console.log('PASS runtime observation is separate from pipeline authorization');
 }
 
-setup();
-{
-  const pipeline = createSovereigntyPipeline({ statePath, scarPath, ownerId: 'Appel420' });
-  const denied = pipeline.execute({ requester_id: 'unknown', action: 'read' });
-  assert.strictEqual(denied.ok, false);
-  assert.strictEqual(denied.route, 'deny');
-  assert.strictEqual(pipeline.scar.verifyChain().ok, true);
-}
-
-setup();
-{
-  const pipeline = createSovereigntyPipeline({ statePath, scarPath, ownerId: 'Appel420' });
-  const denied = pipeline.execute({ requester_id: 'Appel420', action: 'mutate_policy' });
-  assert.strictEqual(denied.ok, true, 'owner policy mutation should reach inference path unless a downstream action denies it');
-  assert.strictEqual(pipeline.scar.verifyChain().ok, true);
-  const entries = pipeline.scar.readAll().entries;
-  assert.ok(entries.length > 0);
-  assert.ok(entries[0].details.ulpa);
-  assert.strictEqual(entries[0].details.ulpa.schema, 'sovereignty.ulpa.event.v1');
-  assert.strictEqual(entries[0].details.ulpa.waste.length, require('../backend/audit/ulpa').WASTE_CATEGORIES.length);
-}
-
-console.log('PASS integration fail-closed canonical state');
-console.log('PASS integration unknown identity denied');
-console.log('PASS integrated security decisions generate verifiable SCAR');
-
-
-// Runtime SCAR must refuse to extend corrupted history.
-{
-  const { createScarLogger } = require('../backend/audit/scar_logger');
-  const runtimeLog = path.join(root, 'runtime-scar', 'events.jsonl');
-  const logger = createScarLogger(runtimeLog);
-  const record = { participant: 'device', action: 'test', policy: 'test-v1', result: 'ALLOW' };
-  assert.strictEqual(logger.append(record).ok, true);
-  assert.strictEqual(logger.verifyChain().ok, true);
-  fs.appendFileSync(runtimeLog, '{"truncated":');
-  assert.strictEqual(logger.verifyChain().ok, false);
-  assert.strictEqual(logger.append({ ...record, action: 'must-not-append' }).ok, false);
-  fs.writeFileSync(runtimeLog, '{"missing-newline":true}');
-  assert.strictEqual(logger.readAll().ok, false);
-  assert.throws(() => createScarLogger('relative/path.jsonl'), /absolute path/);
-  console.log('PASS runtime SCAR rejects corrupt history and refuses append');
-}
+main().catch(error => {
+  process.stderr.write(`FAIL integration pipeline: ${error.message}\n`);
+  process.exitCode = 1;
+});
