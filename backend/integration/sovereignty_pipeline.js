@@ -21,6 +21,7 @@ const {
 const { createExecutionPolicy } = require('../policy/execution_policy');
 const { createDevAssistRouter } = require('../coordination/devassist_router');
 const { createInferenceRouter } = require('../inference/router');
+const { createXaiAdapter } = require('../inference/xai_adapter');
 const { createScarLogger } = require('../audit/scar_logger');
 const { createUlpaRecord } = require('../audit/ulpa');
 
@@ -78,7 +79,79 @@ function createSovereigntyPipeline(options) {
     policy,
     orchestratorId: options.orchestratorId || 'DevAssist420'
   });
-  const inference = createInferenceRouter(options.inference);
+  const inferenceOptions = options.inference && typeof options.inference === 'object'
+    ? options.inference : {};
+  const xaiConfig = options.xai || inferenceOptions.xai_config ||
+    (inferenceOptions.xai && typeof inferenceOptions.xai.call !== 'function' ? inferenceOptions.xai : {});
+  if (inferenceOptions.xai && typeof inferenceOptions.xai.call === 'function') {
+    throw new Error('prebuilt xAI adapters are refused; pass xAI configuration so SCAR-backed ULPA cannot be bypassed');
+  }
+  const externalUsageRecorder = typeof xaiConfig.usage_recorder === 'function'
+    ? xaiConfig.usage_recorder : null;
+
+  async function persistProviderUsage(receipt) {
+    const model = {
+      provider_id: 'xai',
+      model_id: receipt.model,
+      version: null,
+      invocation_status: 'INVOKED'
+    };
+    const ulpa = createUlpaRecord({
+      audit_id: crypto.randomUUID(),
+      occurred_at: new Date().toISOString(),
+      stage: 'provider_invocation',
+      operation: 'xai_chat_completion',
+      outcome: receipt.outcome,
+      actor_id: receipt.actor_id || 'provider-router',
+      task_id: receipt.task_id || null,
+      question_ref: receipt.question_ref,
+      model,
+      enumerations: [
+        {
+          category: 'provider_token_io',
+          identifier: 'input_tokens',
+          count: receipt.input_tokens,
+          unit: 'tokens',
+          model
+        },
+        {
+          category: 'provider_token_io',
+          identifier: 'output_tokens',
+          count: receipt.output_tokens,
+          unit: 'tokens',
+          model
+        }
+      ],
+      resources: {
+        input_tokens: receipt.input_tokens,
+        output_tokens: receipt.output_tokens
+      },
+      waste: []
+    });
+    const evidence = scar.append({
+      participant: receipt.actor_id || 'provider-router',
+      action: 'provider_invocation',
+      policy: 'sovereignty-v1',
+      result: receipt.outcome,
+      details: { ulpa }
+    });
+    if (!evidence || evidence.ok !== true) return { ok: false };
+    if (externalUsageRecorder) {
+      const external = await externalUsageRecorder(receipt);
+      if (!(external === true || (external && external.ok === true))) return { ok: false };
+    }
+    return { ok: true };
+  }
+
+  const xai = createXaiAdapter({
+    ...xaiConfig,
+    usage_recorder: persistProviderUsage
+  });
+  const inference = createInferenceRouter({
+    xai,
+    local_runtime: typeof options.local_runtime === 'function'
+      ? options.local_runtime : inferenceOptions.local_runtime
+  });
 
   function record(event) {
     const actor = event.participant || 'system';
@@ -177,7 +250,7 @@ function createSovereigntyPipeline(options) {
         provider_involved: execution.provider_involved === true,
         provider_invocation_attempted: execution.provider_invocation_attempted === true
       },
-      model: modelAttribution(execution)
+      model: { provider_id: 'pipeline', model_id: null, version: null, invocation_status: 'NOT_INVOKED' }
     });
 
     return {
