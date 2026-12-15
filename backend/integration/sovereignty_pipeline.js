@@ -36,14 +36,14 @@ function modelAttribution(execution) {
       invocation_status: 'INVOKED'
     };
   }
-  if (execution && execution.provider_involved === true) {
-    const definitelyNotCalled = result.reason === 'PROVIDER_NOT_CONFIGURED' ||
-      result.reason === 'NETWORK_DISABLED' || result.reason === 'CALL_NOT_IMPLEMENTED';
+  if (execution && (execution.route === 'external' || result.path === 'external')) {
+    const invoked = result.invocation_attempted === true &&
+      typeof result.model_id === 'string' && result.model_id.length > 0;
     return {
       provider_id: 'xai',
-      model_id: null,
-      version: null,
-      invocation_status: definitelyNotCalled ? 'NOT_INVOKED' : 'UNKNOWN'
+      model_id: invoked ? result.model_id : null,
+      version: typeof result.model_version === 'string' ? result.model_version : null,
+      invocation_status: invoked ? 'INVOKED' : 'NOT_INVOKED'
     };
   }
   return {
@@ -125,7 +125,7 @@ function createSovereigntyPipeline(options) {
     return { evidence, ulpa };
   }
 
-  function execute(request, payload, stateOptions) {
+  async function execute(request, payload, stateOptions) {
     const canonical = loadCanonicalState(options.statePath, stateOptions);
     if (!canonical.allowed) {
       const audit = record({
@@ -163,7 +163,7 @@ function createSovereigntyPipeline(options) {
       };
     }
 
-    const execution = inference.execute(route, payload);
+    const execution = await inference.execute(route, payload);
     const outcome = execution.ok ? 'ALLOW' : 'FAIL';
     const audit = record({
       participant: request.requester_id,
@@ -174,7 +174,8 @@ function createSovereigntyPipeline(options) {
       details: {
         route: route.route,
         inference_reason: execution.reason,
-        provider_involved: execution.provider_involved === true
+        provider_involved: execution.provider_involved === true,
+        provider_invocation_attempted: execution.provider_invocation_attempted === true
       },
       model: modelAttribution(execution)
     });
