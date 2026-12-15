@@ -53,7 +53,7 @@ async function main() {
   const entries = snapshot.entries;
   assert.ok(entries.length >= 2);
   const lastEntry = entries[entries.length - 1];
-  assert.strictEqual(lastEntry.details.ulpa.schema, 'sovereignty.ulpa.event.v1');
+  assert.strictEqual(lastEntry.details.ulpa.schema, 'sovereignty.ulpa.event.v1.1');
   assert.strictEqual(lastEntry.details.ulpa.model.provider_id, 'pipeline');
   assert.strictEqual(lastEntry.details.ulpa.model.model_id, null);
   assert.strictEqual(lastEntry.details.ulpa.model.invocation_status, 'NOT_INVOKED');
