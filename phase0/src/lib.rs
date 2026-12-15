@@ -57,7 +57,10 @@ fn canonical_event_bytes(e: &AuditEvent) -> Vec<u8> {
     )).expect("audit event serialization must be infallible")
 }
 fn event_hash(e: &AuditEvent) -> String {
-    let mut h = Sha256::new(); h.update(canonical_event_bytes(e)); format!("{:x}", h.finalize())
+    let mut h = Sha256::new();
+    h.update(canonical_event_bytes(e));
+    let digest = h.finalize();
+    lower_hex(digest.as_slice())
 }
 
 #[derive(Default)]
@@ -159,6 +162,16 @@ use chrono::{
 };
 use thiserror::Error;
 use uuid::Uuid;
+
+fn lower_hex(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        output.push(HEX[(byte >> 4) as usize] as char);
+        output.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    output
+}
 
 #[derive(Debug, Error)]
 pub enum TulipError {
@@ -427,7 +440,8 @@ impl Receipt {
             hasher.update(bytes);
         }
 
-        format!("{:x}", hasher.finalize())
+        let digest = hasher.finalize();
+        lower_hex(digest.as_slice())
     }
 }
 
