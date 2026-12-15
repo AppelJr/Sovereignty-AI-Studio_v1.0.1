@@ -227,6 +227,20 @@ test('xAI HTTP call returns provider content and records token-only ULPA receipt
   assert.equal(JSON.stringify(receipts).includes('test-secret-never-log'), false);
 });
 
+test('router marks provider involvement only after a real HTTP invocation', async () => {
+  const adapter = createXaiAdapter(xaiConfig());
+  const router = createInferenceRouter({ xai: adapter });
+  const result = await router.execute(externalRoute(), {
+    prompt: 'router integration test',
+    task_id: 'task-router-invocation'
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.inference_path_entered, true);
+  assert.equal(result.provider_invocation_attempted, true);
+  assert.equal(result.provider_involved, true);
+  assert.equal(result.result.invocation_status, 'INVOKED');
+});
+
 test('provider rate limit is typed and still emits one unverifiable usage receipt', async () => {
   const receipts = [];
   const adapter = createXaiAdapter(xaiConfig({
