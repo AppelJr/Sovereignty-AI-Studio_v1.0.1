@@ -43,6 +43,11 @@ HTTP authentication, rate-limit, timeout, unavailable-provider, malformed-respon
 
 The default local runtime does not generate an echo or placeholder model response. It returns `LOCAL_RUNTIME_NOT_CONFIGURED` until a real local model runtime is injected. An injected runtime must return an explicit `{ ok: true, output }` result. No network or provider call is made on the local route.
 
+
+## Evidence cryptography boundary
+
+The ULPA v1.1 record hash in this repository currently uses SHA3-512. The local SCAR JSONL chain currently uses SHA-256. Neither is BLAKE3, neither establishes signer identity, and the local SCAR logger does not create ML-DSA-87 or Ed25519 signatures. Do not describe these records as signed or BLAKE3-verified.
+
 ## Verification boundaries
 
 The Node tests use an injected fetch implementation and a test usage recorder. They verify request construction, host allow-list enforcement, accounting receipts, failure behavior, and the local-runtime boundary. They do not verify a live xAI credential, live network connectivity, ULPA persistence in a deployed service, or a deployed local model runtime.
