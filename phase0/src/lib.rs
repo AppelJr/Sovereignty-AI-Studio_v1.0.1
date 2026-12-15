@@ -320,33 +320,36 @@ pub struct GateCard {
     pub smoke_tests: Vec<SmokeTest>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GateCardInput {
+    pub gate_name: String,
+    pub stage: Lane,
+    pub proposed_action: String,
+    pub target: Option<String>,
+    pub trace: DecisionTrace,
+    pub risks: Vec<String>,
+    pub rewards: Vec<String>,
+    pub pros: Vec<String>,
+    pub cons: Vec<String>,
+    pub smoke_tests: Vec<SmokeTest>,
+}
+
 impl GateCard {
-    pub fn new(
-        gate_name: impl Into<String>,
-        stage: Lane,
-        proposed_action: impl Into<String>,
-        target: Option<String>,
-        trace: DecisionTrace,
-        risks: Vec<String>,
-        rewards: Vec<String>,
-        pros: Vec<String>,
-        cons: Vec<String>,
-        smoke_tests: Vec<SmokeTest>,
-    ) -> Result<Self, TulipError> {
+    pub fn new(input: GateCardInput) -> Result<Self, TulipError> {
         let card = Self {
             tulip_id: Uuid::new_v4(),
-            gate_name: gate_name.into(),
-            stage,
+            gate_name: input.gate_name,
+            stage: input.stage,
             timestamp: TimestampPair::now(),
             presented_at: Utc::now(),
-            proposed_action: proposed_action.into(),
-            target,
-            trace,
-            risks,
-            rewards,
-            pros,
-            cons,
-            smoke_tests,
+            proposed_action: input.proposed_action,
+            target: input.target,
+            trace: input.trace,
+            risks: input.risks,
+            rewards: input.rewards,
+            pros: input.pros,
+            cons: input.cons,
+            smoke_tests: input.smoke_tests,
         };
         card.validate()?;
         Ok(card)
