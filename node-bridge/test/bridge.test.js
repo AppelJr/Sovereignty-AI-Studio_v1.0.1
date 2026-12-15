@@ -162,6 +162,42 @@ describe('Node Bridge – WebSocket', () => {
   });
 });
 
+describe('Node Bridge – Code execution boundary', () => {
+  it('HTTP code execution remains unavailable without an OS sandbox', async () => {
+    const r = await request('/exec/code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: 'python', code: 'print(1)' }),
+    });
+    assert.equal(r.status, 503);
+    assert.equal(r.body.code, 'CODE_SANDBOX_UNAVAILABLE');
+    assert.equal(r.body.ok, false);
+  });
+
+  it('WebSocket code execution is rejected without evaluating supplied code', async () => {
+    const addr = server.address();
+    const ws = new WebSocket(`ws://localhost:${addr.port}/`);
+    await new Promise((resolve, reject) => {
+      ws.once('open', resolve);
+      ws.once('error', reject);
+    });
+    const result = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('timeout waiting for exec_result')), 3000);
+      ws.on('message', raw => {
+        const message = JSON.parse(raw);
+        if (message.type !== 'exec_result') return;
+        clearTimeout(timer);
+        resolve(message);
+        ws.close();
+      });
+      ws.on('error', error => { clearTimeout(timer); reject(error); });
+      ws.send(JSON.stringify({ type: 'exec', code: 'process.exit(1)' }));
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.code, 'CODE_SANDBOX_UNAVAILABLE');
+  });
+});
+
 describe('Node Bridge – Status', () => {
   it('GET /api/bridge/status returns service health', async () => {
     const r = await request('/api/bridge/status');
