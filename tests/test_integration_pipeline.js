@@ -48,7 +48,9 @@ async function main() {
   assert.strictEqual(ownerMutation.execution.provider_invocation_attempted, false);
   assert.strictEqual(ownerMutation.execution.provider_involved, false);
 
-  const entries = pipeline.scar.read();
+  const snapshot = pipeline.scar.readAll();
+  assert.strictEqual(snapshot.ok, true);
+  const entries = snapshot.entries;
   assert.ok(entries.length >= 2);
   const lastEntry = entries[entries.length - 1];
   assert.strictEqual(lastEntry.details.ulpa.schema, 'sovereignty.ulpa.event.v1');
@@ -56,7 +58,7 @@ async function main() {
   assert.strictEqual(lastEntry.details.ulpa.model.model_id, null);
   assert.strictEqual(lastEntry.details.ulpa.model.invocation_status, 'NOT_INVOKED');
   assert.strictEqual(lastEntry.details.provider_invocation_attempted, false);
-  assert.strictEqual(pipeline.scar.verifyChain(), true);
+  assert.strictEqual(pipeline.scar.verifyChain().ok, true);
 
   const invalidState = await pipeline.execute({
     requester_id: ownerId,
@@ -75,10 +77,10 @@ async function main() {
     action: 'runtime_observation',
     policy: 'sovereignty-v1',
     result: 'OBSERVED',
-    details: { source: 'test', payload: { prompt: 'never store this in production' } }
+    details: { source: 'test', content_commitment: 'test-commitment-only' }
   });
   assert.strictEqual(runtimeEvidence.ok, true);
-  assert.strictEqual(runtimeScar.verifyChain(), true);
+  assert.strictEqual(runtimeScar.verifyChain().ok, true);
 
   fs.rmSync(root, { recursive: true, force: true });
   console.log('PASS pipeline separates policy authorization from provider execution');
