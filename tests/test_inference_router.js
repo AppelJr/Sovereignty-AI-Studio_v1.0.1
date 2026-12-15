@@ -195,12 +195,18 @@ test('xAI HTTP call returns provider content and records token-only ULPA receipt
     action: 'provider_call',
     actor: 'owner-test',
     authorized: true,
-    prompt: 'sensitive prompt text'
+    prompt: 'sensitive prompt text',
+    task_id: 'task-provider-1',
+    question_ref: 'sensitive-prompt-text-should-not-be-used'
   });
 
   assert.equal(result.ok, true);
   assert.equal(result.output.text, 'verified provider output');
   assert.equal(result.usage_status, 'VERIFIED');
+  assert.equal(result.invocation_attempted, true);
+  assert.equal(result.invocation_status, 'INVOKED');
+  assert.equal(result.provider_id, 'xai');
+  assert.equal(result.model_id, 'grok-test-model');
   assert.deepEqual(result.usage, { input_tokens: 11, output_tokens: 7 });
   assert.equal(request.url, 'https://api.x.ai/v1/chat/completions');
   assert.equal(request.init.method, 'POST');
@@ -209,7 +215,12 @@ test('xAI HTTP call returns provider content and records token-only ULPA receipt
   assert.equal(receipts[0].provider, 'xAI');
   assert.equal(receipts[0].input_tokens, 11);
   assert.equal(receipts[0].output_tokens, 7);
-  assert.equal(typeof receipts[0].question_ref, 'string');
+  assert.match(receipts[0].question_ref, /^[0-9a-f-]{36}$/i);
+  assert.notEqual(receipts[0].question_ref, 'sensitive-prompt-text-should-not-be-used');
+  assert.equal(receipts[0].actor_id, 'owner-test');
+  assert.equal(receipts[0].task_id, 'task-provider-1');
+  assert.equal(receipts[0].invocation_attempted, true);
+  assert.equal(receipts[0].invocation_status, 'INVOKED');
   assert.equal(Object.hasOwn(receipts[0], 'prompt'), false);
   assert.equal(Object.hasOwn(receipts[0], 'response'), false);
   assert.equal(JSON.stringify(receipts).includes('sensitive prompt text'), false);
@@ -233,6 +244,8 @@ test('provider rate limit is typed and still emits one unverifiable usage receip
   });
   assert.equal(result.ok, false);
   assert.equal(result.reason, PROVIDER_REASON.RATE_LIMITED);
+  assert.equal(result.invocation_attempted, true);
+  assert.equal(result.invocation_status, 'INVOKED');
   assert.equal(receipts.length, 1);
   assert.equal(receipts[0].status, 'UNVERIFIABLE');
   assert.equal(receipts[0].outcome, 'FAILED');
