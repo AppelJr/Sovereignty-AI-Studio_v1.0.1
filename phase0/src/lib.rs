@@ -157,8 +157,6 @@ mod tests {
 use chrono::{
     DateTime, FixedOffset, Local, SecondsFormat, Utc,
 };
-use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use thiserror::Error;
 use uuid::Uuid;
 
