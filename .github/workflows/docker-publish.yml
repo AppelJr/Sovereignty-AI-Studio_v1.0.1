@@ -90,8 +90,7 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
             -subj '/CN=ci-compose-validation' \
             -keyout "$RUNNER_TEMP/compose-tls/key.pem" \
-            -out "$RUNNER_TEMP/compose-tls/cert.pem" \
-            2>/dev/null
+            -out "$RUNNER_TEMP/compose-tls/cert.pem"
           test -s "$RUNNER_TEMP/compose-tls/cert.pem"
           test -s "$RUNNER_TEMP/compose-tls/key.pem"
 
