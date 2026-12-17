@@ -3,6 +3,15 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+fn encode_hex(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        write!(&mut output, "{byte:02x}").expect("writing to String cannot fail");
+    }
+    output
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AccessDecision { Allow, Deny }
 
@@ -57,10 +66,7 @@ fn canonical_event_bytes(e: &AuditEvent) -> Vec<u8> {
     )).expect("audit event serialization must be infallible")
 }
 fn event_hash(e: &AuditEvent) -> String {
-    let mut h = Sha256::new();
-    h.update(canonical_event_bytes(e));
-    let digest = h.finalize();
-    lower_hex(digest.as_slice())
+    let mut h = Sha256::new(); h.update(canonical_event_bytes(e)); encode_hex(&h.finalize())
 }
 
 #[derive(Default)]
@@ -157,11 +163,15 @@ mod tests {
 
 
 
-use chrono::{
-    DateTime, FixedOffset, Local, SecondsFormat, Utc,
-};
-use thiserror::Error;
-use uuid::Uuid;
+
+
+pub mod tulip {
+    use super::encode_hex;
+    use chrono::{DateTime, FixedOffset, Local, SecondsFormat, Utc};
+    use serde::{Deserialize, Serialize};
+    use sha2::{Digest, Sha256};
+    use thiserror::Error;
+    use uuid::Uuid;
 
 fn lower_hex(bytes: &[u8]) -> String {
     const HEX: &[u8; 16] = b"0123456789abcdef";
@@ -321,7 +331,7 @@ pub struct GateCard {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct GateCardInput {
+pub struct GateCardSpec {
     pub gate_name: String,
     pub stage: Lane,
     pub proposed_action: String,
@@ -335,21 +345,21 @@ pub struct GateCardInput {
 }
 
 impl GateCard {
-    pub fn new(input: GateCardInput) -> Result<Self, TulipError> {
+    pub fn new(spec: GateCardSpec) -> Result<Self, TulipError> {
         let card = Self {
             tulip_id: Uuid::new_v4(),
-            gate_name: input.gate_name,
-            stage: input.stage,
+            gate_name: spec.gate_name,
+            stage: spec.stage,
             timestamp: TimestampPair::now(),
             presented_at: Utc::now(),
-            proposed_action: input.proposed_action,
-            target: input.target,
-            trace: input.trace,
-            risks: input.risks,
-            rewards: input.rewards,
-            pros: input.pros,
-            cons: input.cons,
-            smoke_tests: input.smoke_tests,
+            proposed_action: spec.proposed_action,
+            target: spec.target,
+            trace: spec.trace,
+            risks: spec.risks,
+            rewards: spec.rewards,
+            pros: spec.pros,
+            cons: spec.cons,
+            smoke_tests: spec.smoke_tests,
         };
         card.validate()?;
         Ok(card)
@@ -443,8 +453,7 @@ impl Receipt {
             hasher.update(bytes);
         }
 
-        let digest = hasher.finalize();
-        lower_hex(digest.as_slice())
+        encode_hex(&hasher.finalize())
     }
 }
 
@@ -798,4 +807,6 @@ mod tulip_tests {
 
         assert!(log.verify().is_ok());
     }
+}
+
 }

@@ -37,6 +37,20 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install --no-cache-dir njsscan
 
+      - name: Validate Node bridge JavaScript syntax before security scan
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mapfile -d '' js_files < <(find node-bridge -type f -name '*.js' -print0 | sort -z)
+          if (("${#js_files[@]}" == 0)); then
+            echo "FAIL: no Node bridge JavaScript files found"
+            exit 1
+          fi
+          for file in "${js_files[@]}"; do
+            printf 'Checking JavaScript syntax: %s\\n' "$file"
+            node --check "$file"
+          done
+
       - name: Scan Node sources (hard fail on findings severity)
         shell: bash
         run: |
