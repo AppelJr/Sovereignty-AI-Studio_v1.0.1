@@ -136,3 +136,10 @@ See [Genesis → GateOne → Studio MCP integration](docs/GENESIS_GATEONE_MCP_IN
 The local MCP server now has a GateOne v1 receipt verifier, task/capability binding, one-use replay protection, and a durable SCAR adapter using BLAKE3-512 event hashes. Production workspace access remains fail-closed until the owner supplies the GateOne public key and a local root-of-trust provider through `SOVEREIGN_ROOT_PROVIDER`.
 
 The separate TPM device-attestation verifier is now public-key-only and uses the v2 BLAKE3-512 + ML-DSA-87 token profile. It does not generate or persist private keys. Its JSONL audit file is not the durable SCAR ledger.
+
+
+## Genesis v3 / GateOne MCP authorization integration
+
+The runtime includes a GateOne v1 receipt verifier, task/capability binding, one-use replay protection, and a durable append-only SCAR evidence ledger using BLAKE3-512 hash-chain records. The ledger is not itself an ML-DSA signature. Production workspace access remains fail-closed until the owner supplies the GateOne public key and a local root-of-trust provider through `SOVEREIGN_ROOT_PROVIDER`.
+
+The remediation branch adds mandatory OQS-backed ML-DSA-87 receipt tests, removes silent PQC test skips, and forces Git status/log calls to disable optional index writes. See [CI Evidence](docs/CI_EVIDENCE.md).

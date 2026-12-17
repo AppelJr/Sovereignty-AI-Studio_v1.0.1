@@ -396,7 +396,21 @@ class SovereignMCPServer:
     def _repo_status(self) -> dict[str, Any]:
         def _run(*args: str) -> str:
             try:
-                result = subprocess.run(["git", "-C", str(self.workspace), *args], capture_output=True, text=True, timeout=5, check=False)
+                env = os.environ.copy()
+                env.update({
+                    "GIT_OPTIONAL_LOCKS": "0",
+                    "GIT_TERMINAL_PROMPT": "0",
+                    "GIT_CONFIG_NOSYSTEM": "1",
+                    "GIT_CONFIG_GLOBAL": os.devnull,
+                })
+                result = subprocess.run(
+                    ["git", "-C", str(self.workspace), "--no-optional-locks", *args],
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                    check=False,
+                    env=env,
+                )
                 return result.stdout.strip()
             except (OSError, subprocess.TimeoutExpired):
                 return ""

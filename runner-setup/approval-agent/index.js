@@ -2,112 +2,139 @@
 'use strict';
 
 /**
- * Read-only pull-request review advisor.
+ * Read-only PR triage agent.
  *
- * This process may inspect pull requests, labels, authors, and changed paths.
- * It cannot approve, merge, dismiss reviews, push, or authorize deployment.
- * Every consequential decision remains with the human owner.
+ * This process may summarize pull requests. It cannot approve, merge, dismiss,
+ * request changes, alter labels, or otherwise exercise repository authority.
+ * Every consequential decision remains with the human owner/reviewer.
  */
 
 const https = require('node:https');
 
 const REPO = process.env.GITHUB_REPO || 'AppelJr/Sovereignty-AI-Studio_v1.0.1';
-const TOKEN = process.env.GITHUB_TOKEN;
+const TOKEN = process.env.GITHUB_TOKEN || '';
+const [OWNER, REPO_NAME] = REPO.split('/');
 
-function assertReadOnlyMethod(method) {
-  if (method !== 'GET') {
-    throw new Error('READ_ONLY_GITHUB_CLIENT: only GET requests are permitted');
-  }
+if (!OWNER || !REPO_NAME || REPO.split('/').length !== 2) {
+  throw new Error('GITHUB_REPO must be owner/name');
 }
 
-function ghRequest(method, apiPath) {
-  assertReadOnlyMethod(method);
-  return new Promise((resolve, reject) => {
-    const request = https.request({
-      hostname: 'api.github.com',
-      path: apiPath,
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${TOKEN}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'Sovereignty-PR-Review-Advisor/1.0',
-      },
-    }, (response) => {
-      let body = '';
-      response.setEncoding('utf8');
-      response.on('data', (chunk) => { body += chunk; });
-      response.on('end', () => {
-        let data;
-        try {
-          data = JSON.parse(body);
-        } catch {
-          reject(new Error(`GITHUB_RESPONSE_NOT_JSON:${response.statusCode}`));
-          return;
-        }
-        if (response.statusCode < 200 || response.statusCode >= 300) {
-          reject(new Error(`GITHUB_READ_FAILED:${response.statusCode}:${data.message || 'unknown'}`));
-          return;
-        }
-        resolve(data);
-      });
+/**
+ * Produce a non-authorizing review disposition. Labels and author identity
+ * are context only; neither can grant approval authority.
+ */
+function evaluatePR(pr) {
+  if (!pr || !Number.isInteger(pr.number) || !pr.user || typeof pr.user.login !== 'string') {
+    return Object.freeze({
+      disposition: 'INVALID_INPUT',
+      requiresHumanReview: true,
+      autoApproval: false,
+      reasons: ['Pull request metadata is incomplete']
     });
-    request.on('error', reject);
-    request.end();
+  }
+
+  const reasons = ['Human review is mandatory'];
+  if (Array.isArray(pr.labels) && pr.labels.some(label =>
+    label && ['safe-to-merge', 'auto-approve'].includes(label.name)
+  )) {
+    reasons.push('Approval-like labels are informational only');
+  }
+  if (pr.user.login === 'Appel420') {
+    reasons.push('Historical author identity is not an authorization grant');
+  }
+
+  return Object.freeze({
+    disposition: 'REQUIRES_HUMAN_REVIEW',
+    requiresHumanReview: true,
+    autoApproval: false,
+    pullRequest: pr.number,
+    author: pr.user.login,
+    reasons
   });
 }
 
-function evaluatePullRequest(pr, files = []) {
-  const changedFiles = Array.isArray(files) ? files : [];
-  const workflowOnly = changedFiles.length > 0 && changedFiles.every((file) =>
-    typeof file.filename === 'string' &&
-    (file.filename.startsWith('.github/workflows/') ||
-      file.filename.startsWith('runner-setup/'))
-  );
-  return {
-    pull_request: pr.number,
-    title: pr.title,
-    author: pr.user && pr.user.login,
-    classification: workflowOnly ? 'WORKFLOW_OR_RUNNER_CONFIGURATION_ONLY' : 'GENERAL_CHANGE_REVIEW',
-    decision: 'OWNER_REVIEW_REQUIRED',
-    auto_approval: false,
-    merge_authorized: false,
-    deployment_authorized: false,
-    reason: 'The coordinator has no authority to approve, merge, or authorize deployment.',
-  };
+/** GET-only GitHub API client. Any attempted write is rejected locally. */
+function ghGet(path) {
+  if (typeof path !== 'string' || !path.startsWith('/repos/') ||
+      path.includes('..') || path.includes('\n') || path.includes('\r')) {
+    return Promise.reject(new Error('Invalid GitHub API path'));
+  }
+
+  return new Promise((resolve, reject) => {
+    const headers = {
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'Sovereignty-PR-Triage/1.0'
+    };
+    if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
+
+    const req = https.request({
+      hostname: 'api.github.com',
+      path,
+      method: 'GET',
+      headers,
+      timeout: 15000
+    }, res => {
+      let data = '';
+      res.setEncoding('utf8');
+      res.on('data', chunk => { data += chunk; });
+      res.on('end', () => {
+        let parsed;
+        try { parsed = data ? JSON.parse(data) : null; }
+        catch { return reject(new Error(`GitHub returned non-JSON HTTP ${res.statusCode}`)); }
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          return reject(new Error(`GitHub GET failed: HTTP ${res.statusCode}`));
+        }
+        resolve(parsed);
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('GitHub request timed out')));
+    req.on('error', reject);
+    req.end();
+  });
 }
 
 async function checkAllPRs() {
-  if (!TOKEN) throw new Error('GITHUB_TOKEN_READ_ONLY_REQUIRED');
-  const pullRequests = await ghRequest('GET', `/repos/${REPO}/pulls?state=open&sort=updated&direction=desc&per_page=100`);
-  if (!Array.isArray(pullRequests)) throw new Error('GITHUB_PULL_REQUEST_RESPONSE_INVALID');
-  process.stdout.write(`REPOSITORY=${REPO}\nOPEN_PULL_REQUESTS=${pullRequests.length}\n`);
-  for (const pr of pullRequests) {
-    const files = await ghRequest('GET', `/repos/${REPO}/pulls/${pr.number}/files?per_page=100`);
-    const result = evaluatePullRequest(pr, files);
-    process.stdout.write(JSON.stringify(result) + '\n');
+  const prs = await ghGet(`/repos/${OWNER}/${REPO_NAME}/pulls?state=open&sort=updated&direction=desc&per_page=100`);
+  if (!Array.isArray(prs)) throw new Error('GitHub pull-request response was not an array');
+
+  const results = prs.map(evaluatePR);
+  for (const result of results) {
+    process.stdout.write(`${JSON.stringify(result)}\n`);
   }
+  return results;
 }
 
-async function handleWebhook(event, action, pullRequest) {
-  if (event !== 'pull_request' || !['opened', 'synchronize', 'reopened', 'ready_for_review'].includes(action)) {
-    return { decision: 'NO_ACTION', reason: 'Event is outside the read-only review scope.' };
+/** Compatibility guard: callers cannot use this agent to approve a PR. */
+function approvePR() {
+  throw new Error('AUTHORITY_DENIED: this agent is read-only; a human reviewer must approve');
+}
+
+async function handleWebhook(event, action, pr) {
+  if (event !== 'pull_request' || !['opened', 'synchronize', 'reopened'].includes(action)) {
+    return null;
   }
-  return evaluatePullRequest(pullRequest);
+  return evaluatePR(pr);
 }
 
 async function main() {
-  if (!TOKEN) {
-    throw new Error('GITHUB_TOKEN_READ_ONLY_REQUIRED');
+  const intervalMs = Number(process.env.POLL_INTERVAL_MS || 300000);
+  if (!Number.isSafeInteger(intervalMs) || intervalMs < 60000) {
+    throw new Error('POLL_INTERVAL_MS must be an integer of at least 60000');
   }
   await checkAllPRs();
+  setInterval(() => {
+    checkAllPRs().catch(error => {
+      process.stderr.write(`TRIAGE_ERROR: ${error.message}\n`);
+    });
+  }, intervalMs);
 }
 
 if (require.main === module) {
-  main().catch((error) => {
-    process.stderr.write(`REVIEW_ADVISOR_FAILED=${error.message}\n`);
+  main().catch(error => {
+    process.stderr.write(`FATAL: ${error.message}\n`);
     process.exitCode = 1;
   });
 }
 
-module.exports = { assertReadOnlyMethod, evaluatePullRequest, handleWebhook, checkAllPRs };
+module.exports = { evaluatePR, shouldApprove: () => false, approvePR, handleWebhook, ghGet, checkAllPRs };

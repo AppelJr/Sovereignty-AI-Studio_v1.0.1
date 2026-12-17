@@ -42,7 +42,21 @@ jobs:
           set -Eeuo pipefail
           python -m pip install --disable-pip-version-check setuptools njsscan==0.4.3
 
-      - name: Scan every first-party JavaScript source file
+      - name: Validate Node bridge JavaScript syntax before security scan
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mapfile -d '' js_files < <(find node-bridge -type f -name '*.js' -print0 | sort -z)
+          if (("${#js_files[@]}" == 0)); then
+            echo "FAIL: no Node bridge JavaScript files found"
+            exit 1
+          fi
+          for file in "${js_files[@]}"; do
+            printf 'Checking JavaScript syntax: %s\\n' "$file"
+            node --check "$file"
+          done
+
+      - name: Scan Node sources (hard fail on findings severity)
         shell: bash
         run: |
           set -Eeuo pipefail

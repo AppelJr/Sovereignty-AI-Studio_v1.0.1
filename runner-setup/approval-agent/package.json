@@ -1,14 +1,20 @@
 {
-  "name": "sovereignty-pr-review-advisor",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Read-only pull request review advisor; owner retains all approval authority",
+  "name": "sovereignty-approval-agent",
+  "version": "1.0.1",
+  "description": "Read-only pull request triage; human-owned approval authority",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test"
   },
+  "keywords": [
+    "github",
+    "pull-request",
+    "triage",
+    "human-approval"
+  ],
+  "license": "Sovereignty-License-2.2.2",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=20"
   }
 }

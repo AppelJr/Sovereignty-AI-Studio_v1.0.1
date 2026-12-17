@@ -2,41 +2,51 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { assertReadOnlyMethod, evaluatePullRequest, handleWebhook } = require('../index');
+const { evaluatePR, shouldApprove, approvePR, handleWebhook } = require('../index');
 
-test('owner review remains mandatory regardless of author or labels', () => {
-  const result = evaluatePullRequest({
-    number: 42,
-    title: 'Workflow-only change',
-    user: { login: 'Appel420' },
-    labels: [{ name: 'safe-to-merge' }, { name: 'auto-approve' }],
-  }, [{ filename: '.github/workflows/ci.yml' }]);
-  assert.equal(result.decision, 'OWNER_REVIEW_REQUIRED');
-  assert.equal(result.auto_approval, false);
-  assert.equal(result.merge_authorized, false);
-  assert.equal(result.deployment_authorized, false);
+const sample = overrides => ({
+  number: 17,
+  title: 'Example change',
+  user: { login: 'contributor' },
+  labels: [],
+  ...overrides
 });
 
-test('workflow-only changes are classified but never approved', () => {
-  const result = evaluatePullRequest(
-    { number: 7, title: 'CI changes', user: { login: 'maintainer' } },
-    [{ filename: '.github/workflows/ci.yml' }, { filename: 'runner-setup/agent.js' }],
-  );
-  assert.equal(result.classification, 'WORKFLOW_OR_RUNNER_CONFIGURATION_ONLY');
-  assert.equal(result.decision, 'OWNER_REVIEW_REQUIRED');
+test('ordinary pull request always requires human review', () => {
+  const result = evaluatePR(sample());
+  assert.equal(result.disposition, 'REQUIRES_HUMAN_REVIEW');
+  assert.equal(result.requiresHumanReview, true);
+  assert.equal(result.autoApproval, false);
 });
 
-test('GitHub client permits only GET methods', () => {
-  assert.doesNotThrow(() => assertReadOnlyMethod('GET'));
-  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
-    assert.throws(() => assertReadOnlyMethod(method), /only GET requests are permitted/);
-  }
+test('approval-like labels cannot grant authority', () => {
+  const result = evaluatePR(sample({ labels: [{ name: 'safe-to-merge' }] }));
+  assert.equal(result.autoApproval, false);
+  assert.match(result.reasons.join(' '), /informational only/);
 });
 
-test('webhook handler produces owner-review recommendations only', async () => {
-  const result = await handleWebhook('pull_request', 'opened', {
-    number: 3, title: 'Change', user: { login: 'someone' },
-  });
-  assert.equal(result.decision, 'OWNER_REVIEW_REQUIRED');
-  assert.equal(result.auto_approval, false);
+test('author identity cannot grant authority', () => {
+  const result = evaluatePR(sample({ user: { login: 'Appel420' } }));
+  assert.equal(result.autoApproval, false);
+  assert.match(result.reasons.join(' '), /not an authorization grant/);
+});
+
+test('legacy shouldApprove API is fail-closed', () => {
+  assert.equal(shouldApprove(sample()), false);
+});
+
+test('approval operation is explicitly denied', () => {
+  assert.throws(() => approvePR(17), /AUTHORITY_DENIED/);
+});
+
+test('invalid metadata cannot be approved', () => {
+  const result = evaluatePR({ number: '17' });
+  assert.equal(result.disposition, 'INVALID_INPUT');
+  assert.equal(result.autoApproval, false);
+});
+
+test('webhook triage never authorizes approval', async () => {
+  const result = await handleWebhook('pull_request', 'opened', sample());
+  assert.equal(result.autoApproval, false);
+  assert.equal(result.requiresHumanReview, true);
 });

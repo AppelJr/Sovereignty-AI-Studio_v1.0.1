@@ -26,7 +26,7 @@
 'use strict';
 
 const http = require('http');
-const https = require('https);
+const https = require('https');
 const crypto = require('crypto');
 
 // ---------------------------------------------------------------------------
@@ -177,7 +177,7 @@ function validateMintedToken(token) {
       return reject(new Error('JWKS unavailable: ' + e.message));
     }
     const kid = header.kid;
-    const key = keys.find((k) => k.kid === kid && k.kty === 'OKP' && k.crv === 'Ed25519' && k.alg === 'EdDSA' && k.use === 'sig);
+    const key = keys.find((k) => k.kid === kid && k.kty === 'OKP' && k.crv === 'Ed25519' && k.alg === 'EdDSA' && k.use === 'sig');
     if (!key) {
       return reject(new Error('Key not found in JWKS for kid: ' + kid));
     }
@@ -187,7 +187,7 @@ function validateMintedToken(token) {
     } catch (e) {
       return reject(new Error('Invalid public key encoding'));
     }
-    const message = Buffer.from(parts[0] + '.' + parts[1], 'utf8);
+    const message = Buffer.from(parts[0] + '.' + parts[1], 'utf8');
     const signature = base64urlDecode(parts[2]);
     if (!verifyEd25519(message, signature, publicKeyRaw)) {
       return reject(new Error('Invalid token signature'));

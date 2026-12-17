@@ -4,6 +4,7 @@ import json
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from backend.mcp.mcp_governance import IdentityContext
@@ -169,6 +170,31 @@ class SovereignMCPServerTests(unittest.TestCase):
             self.assertGreaterEqual(result[key], 0)
         self.assertIsInstance(result["clean"], bool)
         self.assertIn("disabled", result["shell_access"])
+
+    def test_repo_status_git_calls_disable_optional_locks(self) -> None:
+        calls: list[tuple[list[str], dict]] = []
+
+        def fake_run(command: list[str], **kwargs):
+            calls.append((command, kwargs))
+            if "rev-parse" in command:
+                stdout = "main\\n"
+            elif "log" in command:
+                stdout = "0123456789abcdef\\n"
+            else:
+                stdout = ""
+            return subprocess.CompletedProcess(command, 0, stdout, "")
+
+        with patch("mcp_server.subprocess.run", side_effect=fake_run):
+            self.server._repo_status()
+
+        self.assertEqual(len(calls), 3)
+        for command, kwargs in calls:
+            self.assertIn("--no-optional-locks", command)
+            self.assertFalse(kwargs.get("shell", False))
+            self.assertEqual(kwargs["env"]["GIT_OPTIONAL_LOCKS"], "0")
+            self.assertEqual(kwargs["env"]["GIT_TERMINAL_PROMPT"], "0")
+            self.assertEqual(kwargs["env"]["GIT_CONFIG_NOSYSTEM"], "1")
+            self.assertEqual(kwargs["env"]["GIT_CONFIG_GLOBAL"], "/dev/null")
 
     def test_repo_status_in_real_git_repo(self) -> None:
         server_in_repo = SovereignMCPServer(workspace=Path.cwd(), identity_context=authorized_identity())

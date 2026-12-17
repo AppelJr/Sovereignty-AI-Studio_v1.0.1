@@ -44,6 +44,7 @@ const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const { execFile } = require('child_process');
 const { WebSocket: WsClient, WebSocketServer } = require('ws');
 
 // ---------------------------------------------------------------------------
@@ -53,6 +54,7 @@ const PORT = parseInt(process.env.NODE_BRIDGE_PORT || '9899', 10);
 const BACKEND_URL = process.env.BACKEND_URL || 'http://127.0.0.1:8002';
 const WEATHER_URL = process.env.WEATHER_URL || 'http://127.0.0.1:8001';
 const GATEWAY_URL = process.env.GATEWAY_URL || 'http://127.0.0.1:9001';
+const EXEC_CODE_TOKEN = process.env.EXEC_CODE_TOKEN || '';
 const SG_BRIDGE_URL = (process.env.SG_BRIDGE_URL || '').trim();
 const SG_BRIDGE_HTTP_URL = (process.env.SG_BRIDGE_HTTP_URL || (SG_BRIDGE_URL ? SG_BRIDGE_URL.replace(/^ws(s?):\/\//, 'http$1://') : '')).trim();
 const PYTHON_WS_URL = (process.env.SOVEREIGN_PYTHON_WS_URL || SG_BRIDGE_URL || SG_BRIDGE_HTTP_URL.replace(/^http(s?):\/\//, 'ws$1://') || 'ws://127.0.0.1:9897').trim();
@@ -526,10 +528,11 @@ server.on('upgrade', (request, socket, head) => {
 });
 
 function handleWsExec(_msg, ws) {
+  // Node's vm module is not a security boundary. Never execute client-supplied
+  // JavaScript in the bridge process, even when legacy environment flags are set.
   ws.send(JSON.stringify({
     type: 'exec_result',
-    error: 'Execution is disabled; an owner-authorized execution adapter is not connected',
-    code: 'EXECUTION_ADAPTER_NOT_CONFIGURED',
+    error: 'UNTRUSTED_CODE_EXECUTION_DISABLED_BY_POLICY',
   }));
 }
 
