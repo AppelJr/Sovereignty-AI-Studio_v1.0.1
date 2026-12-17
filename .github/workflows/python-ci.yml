@@ -85,7 +85,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 -m pip install pytest pytest-asyncio httpx 'jsonschema>=4.25.1,<5'
+          python3 -m pip install pytest pytest-asyncio httpx aiohttp 'jsonschema>=4.25.1,<5'
           python3 -m pytest -q tests/unit/test_offline_tool_dispatcher.py
 
       - name: Run local inference fail-closed tests
@@ -111,7 +111,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 -m pytest -q backend/coordination/test_dual_gate_path.py tests/test_heavy_judge_gate.py tests/test_judge_composition.py tests/test_smart_provider_router.py tests/test_ai_router_dual_gate.py
+          python3 -m pytest -q backend/coordination/test_dual_gate_path.py tests/test_heavy_judge_gate.py tests/test_judge_composition.py tests/test_smart_provider_router.py tests/test_ai_router_dual_gate.py tests/test_loss_prevention_ledger.py tests/test_provider_usage_nulls.py tests/test_agents.py
 
       - name: Run owner-gated Node dispatcher integration tests
         shell: bash

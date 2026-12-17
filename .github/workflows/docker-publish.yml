@@ -122,3 +122,10 @@ jobs:
         run: |
           set -Eeuo pipefail
           docker image inspect "$IMAGE_TAG" >/dev/null
+
+      - name: Build governed gateway image
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker build --file gateway/Dockerfile --tag "sovereignty-gateway:${GITHUB_SHA}" .
+          docker image inspect "sovereignty-gateway:${GITHUB_SHA}" >/dev/null
