@@ -9,6 +9,18 @@
 - The MCP policy adapter independently checks the requested capability, mode, local-only attestation, and workspace boundary.
 - A durable SCAR ledger records both the authorization decision and execution result before the MCP response is returned.
 
+## Read-only Git inspection boundary
+
+The workspace status/log helpers are read-only subprocess calls. They use fixed Git argument arrays (never shell interpolation), place `--no-optional-locks` before the subcommand, and set:
+- `GIT_OPTIONAL_LOCKS=0`
+- `GIT_CONFIG_NOSYSTEM=1`
+- `GIT_CONFIG_GLOBAL=/dev/null`
+- `GIT_TERMINAL_PROMPT=0`
+
+This prevents optional index refresh writes and credential prompts during status inspection. The helpers expose only the explicitly defined read operations; they do not expose add, commit, checkout, reset, push, merge, or deployment.
+
+The BLAKE3-512 SCAR ledger is an append-only integrity hash chain. It is not an ML-DSA signature, a public-key proof, or a remote anchor. The receipt verifier's ML-DSA-87 signature check is a separate control.
+
 ## Required local configuration
 
 - `SOVEREIGN_OWNER_ID`: exact owner identity bound into the receipt.

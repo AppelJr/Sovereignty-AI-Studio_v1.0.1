@@ -197,9 +197,14 @@ async function executeLocalTool(body, proof) {
     const stderr = result.stderr_b64 ? Buffer.from(result.stderr_b64, 'base64') : Buffer.alloc(0);
     const stdoutDigest = crypto.createHash('sha3-512').update(stdout).digest('hex');
     const stderrDigest = crypto.createHash('sha3-512').update(stderr).digest('hex');
+    const isSha3Digest = (value) => typeof value === 'string' &&
+      value.length === 128 &&
+      [...value].every((char) =>
+        (char >= '0' && char <= '9') || (char >= 'a' && char <= 'f')
+      );
     if (result.status === 'success' &&
-        (!/^[a-f0-9]{128}$/.test(result.stdout_sha3_512 || '') ||
-         !/^[a-f0-9]{128}$/.test(result.stderr_sha3_512 || '') ||
+        (!isSha3Digest(result.stdout_sha3_512) ||
+         !isSha3Digest(result.stderr_sha3_512) ||
          result.stdout_byte_length !== stdout.length ||
          result.stderr_byte_length !== stderr.length)) {
       throw new Error('DISPATCHER_OUTPUT_PROVENANCE_MISSING');

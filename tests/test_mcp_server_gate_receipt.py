@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import oqs
+
 import base64
 import json
 import hmac
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import pytest
 from blake3 import blake3
 
 from backend.mcp.gate_receipt_verifier import GateOneReceiptVerifier, GateReceiptReplayStore
@@ -54,7 +55,6 @@ def _signed_receipt(sign, now):
 
 
 def test_mcp_workspace_read_requires_gateone_receipt_and_durable_scar(tmp_path: Path):
-    oqs = pytest.importorskip("oqs", reason="ML-DSA-87 backend unavailable")
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     (workspace / "README.md").write_text("read-only evidence\n", encoding="utf-8")
@@ -113,7 +113,6 @@ def test_mcp_workspace_read_requires_gateone_receipt_and_durable_scar(tmp_path: 
 
 
 def test_mcp_denies_valid_receipt_when_durable_scar_root_is_missing(tmp_path: Path):
-    oqs = pytest.importorskip("oqs", reason="ML-DSA-87 backend unavailable")
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     (workspace / "README.md").write_text("must not be read", encoding="utf-8")

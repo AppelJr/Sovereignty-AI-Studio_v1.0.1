@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import oqs
+
 import base64
 import importlib.util
 import json
@@ -7,7 +9,6 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-import pytest
 
 from gateone_attestation_issuer import issue_attestation_token
 
@@ -29,7 +30,6 @@ def _load_verifier(monkeypatch, tmp_path, public_key):
 
 
 def test_device_attestation_v2_uses_blake3_mldsa_and_tpm_quote_binding(monkeypatch, tmp_path):
-    oqs = pytest.importorskip("oqs", reason="ML-DSA-87 backend unavailable")
     with oqs.Signature("ML-DSA-87") as signer:
         public_key = signer.generate_keypair()
         verifier = _load_verifier(monkeypatch, tmp_path, public_key)
@@ -71,7 +71,6 @@ def test_device_attestation_v2_uses_blake3_mldsa_and_tpm_quote_binding(monkeypat
 
 
 def test_device_attestation_verifier_does_not_generate_or_hold_private_keys(monkeypatch, tmp_path):
-    oqs = pytest.importorskip("oqs", reason="ML-DSA-87 backend unavailable")
     with oqs.Signature("ML-DSA-87") as signer:
         public_key = signer.generate_keypair()
         verifier = _load_verifier(monkeypatch, tmp_path, public_key)

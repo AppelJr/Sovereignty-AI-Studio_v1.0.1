@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import oqs
+
 import base64
 import json
 from datetime import datetime, timedelta, timezone
 
-import pytest
 from blake3 import blake3
 
 from backend.mcp.gate_receipt_verifier import GateOneReceiptVerifier, GateReceiptReplayStore
@@ -38,7 +39,6 @@ def _signed_receipt(sign, now):
 
 
 def test_gateone_receipt_is_verified_once_for_studio_audience(tmp_path):
-    oqs = pytest.importorskip("oqs", reason="ML-DSA-87 backend unavailable")
     now = datetime.now(timezone.utc)
     with oqs.Signature("ML-DSA-87") as signer:
         public_key = signer.generate_keypair()
@@ -57,7 +57,6 @@ def test_gateone_receipt_is_verified_once_for_studio_audience(tmp_path):
 
 
 def test_gateone_receipt_rejects_wrong_task_actor_scope_and_tampering(tmp_path):
-    oqs = pytest.importorskip("oqs", reason="ML-DSA-87 backend unavailable")
     now = datetime.now(timezone.utc)
     with oqs.Signature("ML-DSA-87") as signer:
         public_key = signer.generate_keypair()
