@@ -757,30 +757,30 @@ mod tests {
     #[test]
     fn unclosed_fence_runs_to_end_of_input() {
         let blocks = extract_fenced_blocks("```text\nstill fenced");
-        assert\_eq!(blocks.len(), 1);
+        assert_eq!(blocks.len(), 1);
         assert!(!blocks[0].closed);
-        assert\_eq!(blocks[0].body, "still fenced");
+        assert_eq!(blocks[0].body, "still fenced");
     }
 
     #[test]
-    fn receipt\_hash\_chain\_verifies() {
+    fn receipt_hash_chain_verifies() {
         let mut log = ReceiptLog::default();
 
         let receipt = Receipt {
-            tulip\_id: Uuid::new\_v4(),
+            tulip_id: Uuid::new_v4(),
             choice: Choice::Accept,
             ts: Utc::now(),
-            device\_id: "opaque-local-id".into(),
+            device_id: "opaque-local-id".into(),
             gate: "Smoke:Smoke".into(),
             sequence: 0,
-            previous\_hash: "GENESIS".into(),
-            receipt\_hash: String::new(),
+            previous_hash: "GENESIS".into(),
+            receipt_hash: String::new(),
         };
 
         let mut receipt = receipt;
-        receipt.receipt\_hash = receipt.calculate\_hash();
+        receipt.receipt_hash = receipt.calculate_hash();
         log.receipts.push(receipt);
 
-        assert!(log.verify().is\_ok());
+        assert!(log.verify().is_ok());
     }
 }
