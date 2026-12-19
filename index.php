@@ -11,7 +11,7 @@ $audit = require __DIR__ . '/AUDIT/bootstrap.php';
 
 function local_bridge_status(array $config): array
 {
-    $url = (string) ($config['devassist']['status_url'] ?? 'http://127.0.0.1:9899/api/devassist/status');
+    $url = (string) ($config['devassist420']['status_url'] ?? 'http://127.0.0.1:9899/api/devassist420/status');
     $parts = parse_url($url);
     $host = $parts['host'] ?? '';
     if (!in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
@@ -52,7 +52,7 @@ if ($path === '/health') {
         'status' => 'ok',
         'mode' => $modeResult['mode'],
         'network' => $modeResult['network'],
-        'devassist' => local_bridge_status($config),
+        'devassist420' => local_bridge_status($config),
     ], JSON_THROW_ON_ERROR);
     exit;
 }
@@ -64,7 +64,7 @@ if ($path === '/api/status') {
         'mode' => $modeResult,
         'oauth' => $config['oauth'],
         'network' => $config['network'],
-        'devassist' => local_bridge_status($config),
+        'devassist420' => local_bridge_status($config),
         'audit' => $audit['status'](),
     ], JSON_THROW_ON_ERROR);
     exit;

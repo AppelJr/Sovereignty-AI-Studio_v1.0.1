@@ -6,7 +6,7 @@ Sovereignty AI Studio remains the control surface and coordination hub. Genesis 
 
 ## Recovery behavior
 
-1. Monitor each component independently: dashboard, Python bridge, Node bridge, DevAssist router, GateOne, Sovereignty AI Gate, GitSovereign admission/certificate service, risk engine, SCAR, model adapters, and optional voice/device modules.
+1. Monitor each component independently: dashboard, Python bridge, Node bridge, DevAssist420 router, GateOne, Sovereignty AI Gate, GitSovereign admission/certificate service, risk engine, SCAR, model adapters, and optional voice/device modules.
 2. On failure, mark the component degraded/offline, stop sending new requests to it, retain evidence, and alert the owner.
 3. A backup may be attempted only if it independently passes health checks, current policy, identity/certificate verification, revocation/freshness checks, and scope/capability authorization.
 4. Preserve the original request authorization and request ID; do not broaden scope or load memory implicitly during failover.

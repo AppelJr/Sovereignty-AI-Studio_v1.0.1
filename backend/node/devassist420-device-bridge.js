@@ -7,10 +7,10 @@ const WebSocket = require('ws');
 const { createSovereigntyPipeline } = require('../integration/sovereignty_pipeline');
 const { loadCanonicalState } = require('../state/canonical_state');
 
-const HOST = process.env.DEVASSIST_BRIDGE_HOST || '127.0.0.1';
-const PORT = Number(process.env.DEVASSIST_BRIDGE_PORT || 9899);
+const HOST = process.env.DEVASSIST420_BRIDGE_HOST || '127.0.0.1';
+const PORT = Number(process.env.DEVASSIST420_BRIDGE_PORT || 9899);
 const STATE_PATH = process.env.SOVEREIGN_STATE_PATH || path.resolve('state/canonical.json');
-const SCAR_PATH = process.env.SCAR_PATH || path.resolve('AUDIT/devassist-device.jsonl');
+const SCAR_PATH = process.env.SCAR_PATH || path.resolve('AUDIT/devassist420-device.jsonl');
 const PYTHON_WS_URL = process.env.SOVEREIGN_PYTHON_WS_URL || 'ws://127.0.0.1:9897';
 const MAX_BODY = 64 * 1024;
 const AUTH_TTL_MS = 60 * 1000;
@@ -99,7 +99,7 @@ function authorize(body) {
     return { state: 'DENY', reason: canonical.reason, request, evidence };
   }
 
-  const route = pipeline.devassist.route(canonical, request);
+  const route = pipeline.devassist420.route(canonical, request);
   const evidence = pipeline.record({
     participant: request.requester_id,
     action: request.action,
@@ -174,11 +174,11 @@ function createServer() {
   return http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return json(res, 204, {});
     try {
-      if (req.method === 'GET' && (req.url === '/health' || req.url === '/api/devassist/status')) return json(res, 200, { status: 'ok', service: 'DevAssist420-device-bridge', host: HOST, port: PORT, state_path: STATE_PATH, python_ws: PYTHON_WS_URL, agreement: AGREEMENT, network_accessed: false });
-      if (req.method === 'GET' && req.url === '/api/devassist/agreement') return json(res, 200, AGREEMENT);
-      if (req.method === 'POST' && (req.url === '/api/devassist420/authorize' || req.url === '/api/devassist/authorize')) return json(res, 200, authorize(JSON.parse(await readBody(req))));
-      if (req.method === 'POST' && (req.url === '/api/devassist420/execute' || req.url === '/api/devassist/execute')) return json(res, 200, await execute(JSON.parse(await readBody(req))));
-      if (req.method === 'POST' && (req.url === '/api/v1/shortcut/route' || req.url === '/api/devassist/message')) {
+      if (req.method === 'GET' && (req.url === '/health' || req.url === '/api/devassist420/status')) return json(res, 200, { status: 'ok', service: 'DevAssist420-device-bridge', host: HOST, port: PORT, state_path: STATE_PATH, python_ws: PYTHON_WS_URL, agreement: AGREEMENT, network_accessed: false });
+      if (req.method === 'GET' && req.url === '/api/devassist420/agreement') return json(res, 200, AGREEMENT);
+      if (req.method === 'POST' && (req.url === '/api/devassist420/authorize' || req.url === '/api/devassist420/authorize')) return json(res, 200, authorize(JSON.parse(await readBody(req))));
+      if (req.method === 'POST' && (req.url === '/api/devassist420/execute' || req.url === '/api/devassist420/execute')) return json(res, 200, await execute(JSON.parse(await readBody(req))));
+      if (req.method === 'POST' && (req.url === '/api/v1/shortcut/route' || req.url === '/api/devassist420/message')) {
         const result = await handleMessage(JSON.parse(await readBody(req)));
         return json(res, result.state === 'EXECUTED' || result.status === 'ALLOW' ? 200 : 403, result);
       }
@@ -190,7 +190,7 @@ function createServer() {
 }
 
 if (require.main === module) {
-  if (!['127.0.0.1', 'localhost', '::1'].includes(HOST)) throw new Error('DEVASSIST_BRIDGE_HOST must be loopback');
+  if (!['127.0.0.1', 'localhost', '::1'].includes(HOST)) throw new Error('DEVASSIST420_BRIDGE_HOST must be loopback');
   createServer().listen(PORT, HOST, () => process.stdout.write(`DevAssist420 device bridge listening on http://${HOST}:${PORT}\n`));
 }
 

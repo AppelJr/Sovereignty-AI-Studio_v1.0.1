@@ -1,4 +1,4 @@
-"""Typed contracts for the Genesis -> DevAssist -> evidence boundary.
+"""Typed contracts for the Genesis -> DevAssist420 -> evidence boundary.
 
 These objects carry routing metadata only. They do not grant authority, execute
 commands, or contain credentials/private payloads.

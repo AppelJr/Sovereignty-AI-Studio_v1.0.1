@@ -2,9 +2,9 @@
 (function(global){'use strict';
 function status(){var e=global.document&&global.document.getElementById('sgb-hawking');if(e)return e;if(!global.document||!global.document.body)return null;var s=global.document.createElement('span');s.id='sgb-hawking';s.setAttribute('role','status');s.setAttribute('aria-live','polite');s.textContent='E2EE:INIT · TRUST:UNAVAILABLE';s.style.cssText='display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:#ffb300;font:700 8px monospace;letter-spacing:.5px;white-space:nowrap';(global.document.getElementById('sg-bottom-bar')||global.document.body).appendChild(s);return s;}
 function bootHawking(){if(global.SGHv119HawkingRuntime)return global.SGHv119HawkingRuntime;if(!global.SGHv119Hawking)throw new Error('SGHv119 Hawking integration module is not loaded');var r=global.SGHv119Hawking.create({statusElement:status(),trustedFingerprints:Array.isArray(global.SGH_TRUSTED_FINGERPRINTS)?global.SGH_TRUSTED_FINGERPRINTS:[]});global.SGHv119HawkingRuntime=r;r.init().catch(function(e){if(global.console&&console.warn)console.warn('[SGHv119] Hawking unavailable:',e.message);});return r;}
-function bootDevAssist(){if(!global.SGHV119DevAssist)return null;if(global.SGHV119DevAssistRuntime)return global.SGHV119DevAssistRuntime;global.SGHV119DevAssistRuntime=global.SGHV119DevAssist.create({endpoint:'/api/devassist',statusElement:global.document&&global.document.getElementById('sgb-devassist')});return global.SGHV119DevAssistRuntime;}
-global.SGHv119Runtime={bootHawking:bootHawking,bootDevAssist:bootDevAssist};
-function start(){try{bootHawking();}catch(e){if(global.console&&console.warn)console.warn('[SGHv119] Hawking unavailable:',e.message);}try{bootDevAssist();}catch(e){if(global.console&&console.warn)console.warn('[SGHv119] DevAssist unavailable:',e.message);}}
+function bootDevAssist420(){if(!global.SGHV119DevAssist420)return null;if(global.SGHV119DevAssist420Runtime)return global.SGHV119DevAssist420Runtime;global.SGHV119DevAssist420Runtime=global.SGHV119DevAssist420.create({endpoint:'/api/devassist420',statusElement:global.document&&global.document.getElementById('sgb-devassist420')});return global.SGHV119DevAssist420Runtime;}
+global.SGHv119Runtime={bootHawking:bootHawking,bootDevAssist420:bootDevAssist420};
+function start(){try{bootHawking();}catch(e){if(global.console&&console.warn)console.warn('[SGHv119] Hawking unavailable:',e.message);}try{bootDevAssist420();}catch(e){if(global.console&&console.warn)console.warn('[SGHv119] DevAssist420 unavailable:',e.message);}}
 if(global.document){if(global.document.readyState==='loading')global.document.addEventListener('DOMContentLoaded',start,{once:true});else start();}
 }(typeof window!=='undefined'?window:globalThis));
 
@@ -51,7 +51,7 @@ if(global.document){if(global.document.readyState==='loading')global.document.ad
     return [];
   }
 
-  function loadDevAssistAdapter() {
+  function loadDevAssist420Adapter() {
     if (global.SovereignDevAssist420) return Promise.resolve(global.SovereignDevAssist420);
     if (!global.document) return Promise.reject(new Error('document unavailable'));
 
@@ -98,7 +98,7 @@ if(global.document){if(global.document.readyState==='loading')global.document.ad
       }
     });
 
-    loadDevAssistAdapter().then(function () {
+    loadDevAssist420Adapter().then(function () {
       if (global.console && console.info) {
         console.info('[SGHv119] DevAssist420 boundary loaded');
       }
@@ -113,7 +113,7 @@ if(global.document){if(global.document.readyState==='loading')global.document.ad
 
   global.SGHv119Runtime = {
     bootHawking: boot,
-    loadDevAssist420: loadDevAssistAdapter
+    loadDevAssist420: loadDevAssist420Adapter
   };
 
   if (global.document) {

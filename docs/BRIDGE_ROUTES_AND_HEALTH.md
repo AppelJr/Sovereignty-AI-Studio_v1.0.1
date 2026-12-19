@@ -41,7 +41,7 @@ Canonical aggregated shape:
   "dashboard": "healthy|degraded|offline",
   "pythonBridge": "healthy|degraded|offline",
   "nodeBridge": "healthy|degraded|offline",
-  "devassist": "healthy|degraded|offline|not_configured",
+  "devassist420": "healthy|degraded|offline|not_configured",
   "gate": "healthy|degraded|offline|not_configured",
   "riskEngine": "healthy|degraded|offline|not_configured",
   "amr": "healthy|degraded|offline|not_configured",

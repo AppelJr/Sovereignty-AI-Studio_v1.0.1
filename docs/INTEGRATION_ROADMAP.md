@@ -8,7 +8,7 @@ Status is evidence-based. A green CI check is not a device-runtime or production
 
 - 9897: Python WebSocket bridge with read-only HTTP health at /api/health and /health.
 - 9898: Dashboard server, read-only UI WebSocket, static allowlist, and fixed loopback /api proxy.
-- 9899: Existing Unified Node / DevAssist relay under canonical Unified_Server.js entrypoint.
+- 9899: Existing Unified Node / DevAssist420 relay under canonical Unified_Server.js entrypoint.
 - 8080 / 8443: Keycloak HTTP / HTTPS.
 - 6379 / 5432: Redis / PostgreSQL internal Docker services only.
 - Loopback bind enforcement, duplicate-port checks, safe static file resolution, and compatibility aliases.

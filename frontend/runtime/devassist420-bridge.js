@@ -3,7 +3,7 @@
  *
  * Presentation code must call this adapter instead of calling an agent/model
  * endpoint directly. This module is deliberately authority-blind: it can
- * request a capability, but it cannot grant one. The local DevAssist service
+ * request a capability, but it cannot grant one. The local DevAssist420 service
  * is expected to perform authentication, policy/risk disclosure, owner
  * confirmation, FoldAuthority grant/regrant, and authorize-and-commit before
  * executing consequential work.
@@ -40,7 +40,7 @@
     const rewards = Array.isArray(request.reward_notes) ? request.reward_notes.map(String) : [];
     return Object.freeze({
       request_id: request.request_id || (root.crypto && root.crypto.randomUUID
-        ? root.crypto.randomUUID() : 'devassist-' + Date.now()),
+        ? root.crypto.randomUUID() : 'devassist420-' + Date.now()),
       text: typeof request.text === 'string' && request.text.trim() ? request.text.trim() :
         (typeof request.request_text === 'string' && request.request_text.trim() ? request.request_text.trim() : requireNonEmpty(request.purpose, 'purpose')),
       action: resource.operation,
@@ -105,7 +105,7 @@
       }),
     });
 
-    if (!response.ok) throw new Error('DevAssist execution boundary rejected request');
+    if (!response.ok) throw new Error('DevAssist420 execution boundary rejected request');
     return response.json();
   }
 

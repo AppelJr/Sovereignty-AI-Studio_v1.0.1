@@ -17,14 +17,14 @@ REQUIRED_FILES = (
     "frontend/runtime/transport.js",
     "scripts/run-local-ci.py",
     "backend/coordination/execution_contracts.py",
-    "backend/coordination/devassist_adapter.py",
+    "backend/coordination/devassist420_adapter.py",
     "backend/coordination/task_envelope.py",
 )
 JSON_FILES = ("config/ci-mode-registry.json", "integration/repository-registry.json")
 PYTHON_FILES = (
     "scripts/run-local-ci.py",
     "backend/coordination/execution_contracts.py",
-    "backend/coordination/devassist_adapter.py",
+    "backend/coordination/devassist420_adapter.py",
     "backend/coordination/task_envelope.py",
 )
 
@@ -112,10 +112,10 @@ def _check_sghv_contract(root: Path) -> CheckResult:
     return CheckResult("sghv119-contract", True, "runtime state vocabulary present")
 
 
-def _check_devassist_boundary(root: Path) -> CheckResult:
-    path = root / "backend/coordination/devassist_adapter.py"
+def _check_devassist420_boundary(root: Path) -> CheckResult:
+    path = root / "backend/coordination/devassist420_adapter.py"
     if not path.is_file():
-        return CheckResult("devassist-boundary", False, "adapter missing")
+        return CheckResult("devassist420-boundary", False, "adapter missing")
     text = path.read_text(encoding="utf-8")
     required = (
         "does not authorize",
@@ -124,8 +124,8 @@ def _check_devassist_boundary(root: Path) -> CheckResult:
     )
     missing = [term for term in required if term not in text]
     if missing:
-        return CheckResult("devassist-boundary", False, "boundary markers missing: " + ", ".join(missing))
-    return CheckResult("devassist-boundary", True, "execution remains ALLOW-gated")
+        return CheckResult("devassist420-boundary", False, "boundary markers missing: " + ", ".join(missing))
+    return CheckResult("devassist420-boundary", True, "execution remains ALLOW-gated")
 
 
 def run_maintenance(root: Path) -> dict[str, Any]:
@@ -136,7 +136,7 @@ def run_maintenance(root: Path) -> dict[str, Any]:
         _check_python_syntax(root),
         _check_json(root),
         _check_sghv_contract(root),
-        _check_devassist_boundary(root),
+        _check_devassist420_boundary(root),
     ]
     passed = all(check.passed for check in checks)
     ok, sha = _run_git(root, "rev-parse", "HEAD")
