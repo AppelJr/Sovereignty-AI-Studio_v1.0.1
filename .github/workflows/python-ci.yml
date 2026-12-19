@@ -12,6 +12,7 @@ on:
       - duckAI
       - devassist420
       - codex/authority-runtime-security-remediation
+      - codex/runtime-python-ci
   pull_request:
     branches:
       - Collaboration
