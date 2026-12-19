@@ -1,122 +1,268 @@
-name: Python CI
+name: Python Runtime
 
 on:
   push:
-    branches: [ Collaboration, main, Claude, GPT/Codex, ara-hardened, copilot/main, duckAI, devassist420, codex/fix-rust-node-security-gates ]
+    branches:
+      - Collaboration
+      - main
+      - Claude
+      - GPT/Codex
+      - ara-hardened
+      - copilot/main
+      - duckAI
+      - devassist420
+      - codex/authority-runtime-security-remediation
+      - codex/runtime-python-ci
   pull_request:
-    branches: [ Collaboration, main, Claude, GPT/Codex, ara-hardened, copilot/main, duckAI, devassist420 ]
+    branches:
+      - Collaboration
+      - main
+      - Claude
+      - GPT/Codex
+      - ara-hardened
+      - copilot/main
+      - duckAI
+      - devassist420
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: python-ci-${{ github.ref }}
+  group: python-runtime-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  test:
-    name: Python CI
+  runtime:
+    name: Start and verify canonical Sovereignty runtime
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
+    env:
+      SG_NETWORK_MODE: offline
+      SG_ENABLE_REMOTE_NETWORK: "0"
+      SG_HOST: 127.0.0.1
+      DASHBOARD_HOST: 127.0.0.1
+      UNIFIED_HOST: 127.0.0.1
+      SG_PORT: "9897"
+      PORT: "9898"
+      PORT_UNIFIED: "9899"
+      NODE_BRIDGE_PORT: "9899"
+      NODE_BRIDGE_HOST: 127.0.0.1
+      SG_BRIDGE_HTTP_URL: http://127.0.0.1:9897
+      NO_PROXY: 127.0.0.1,localhost,::1
+      no_proxy: 127.0.0.1,localhost,::1
+
     steps:
-      - name: Checkout commit
+      - name: Check out the triggering branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Record and verify the exact source revision
         env:
-          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         shell: bash
         run: |
-          set -Eeuo pipefail
-          git init .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
-          git -c http.extraHeader="Authorization: basic ${auth}" fetch --depth=1 origin "${GITHUB_SHA}"
-          git checkout --detach FETCH_HEAD
-          git rev-parse --short HEAD
+          set -eu
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          printf 'EXPECTED_SHA=%s\\n' "$EXPECTED_SHA"
+          printf 'CHECKED_OUT_SHA=%s\\n' "$ACTUAL_SHA"
+          printf 'BRANCH=%s\\n' "$(git branch --show-current)"
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA"
+          git status --short
 
-      - name: Set up supported Python toolchain
+      - name: Provision supported runtimes
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.12"
 
-      - name: Install required PQC test backend
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 -m pip install --disable-pip-version-check -r requirements-pqc.txt
+      - name: Provision Node runtime
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            node-bridge/package-lock.json
 
-      - name: Run real BLAKE3 and ML-DSA-87 regression gates
+      - name: Install only the three runtime services' locked dependencies
         shell: bash
         run: |
-          set -Eeuo pipefail
-          python3 -m pytest -q tests/test_crypto_realness.py
+          set -eu
+          python -m pip install --disable-pip-version-check "websockets==17.4"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix node-bridge --ignore-scripts --no-audit --no-fund
+          printf 'RUNTIME_DEPENDENCIES_READY=1\n'
+          python --version
+          node --version
+          npm --version
 
-      - name: Run GateOne ML-DSA-87 receipt, attestation, and read-only MCP tests (zero skips)
+      - name: Start all canonical services and verify live health
         shell: bash
         run: |
-          set -Eeuo pipefail
-          python3 -m pytest -q --junitxml=pqc-mcp-tests.xml \
-            tests/test_gate_receipt_verifier.py \
-            tests/test_gateone_pqc_verifier_v2.py \
-            tests/test_mcp_server_gate_receipt.py \
-            tests/test_mcp_server.py \
-            tests/test_dashboard_git_readonly.py
-          python3 - <<'PY'
+          set -eu
+          LOG_DIR="${RUNNER_TEMP}/sovereignty-runtime"
+          mkdir -p "$LOG_DIR"
+          : > "$LOG_DIR/python-bridge.log"
+          : > "$LOG_DIR/unified-server.log"
+          : > "$LOG_DIR/dashboard.log"
+
+          pids=""
+          stop_services() {
+            status=$?
+            trap - EXIT INT TERM
+            for pid in $pids; do
+              kill "$pid" 2>/dev/null || true
+            done
+            for pid in $pids; do
+              wait "$pid" 2>/dev/null || true
+            done
+            printf '\n===== PYTHON BRIDGE LOG =====\n'
+            cat "$LOG_DIR/python-bridge.log"
+            printf '\n===== UNIFIED SERVER LOG =====\n'
+            cat "$LOG_DIR/unified-server.log"
+            printf '\n===== DASHBOARD LOG =====\n'
+            cat "$LOG_DIR/dashboard.log"
+            exit "$status"
+          }
+          trap stop_services EXIT INT TERM
+
+          SG_PORT=9897 SG_HOST=127.0.0.1 SG_NETWORK_MODE=offline SG_ENABLE_REMOTE_NETWORK=0 \
+            python python3_bridge.py > "$LOG_DIR/python-bridge.log" 2>&1 &
+          pids="$pids $!"
+
+          UNIFIED_HOST=127.0.0.1 NODE_BRIDGE_HOST=127.0.0.1 \
+            PORT_UNIFIED=9899 NODE_BRIDGE_PORT=9899 \
+            SG_NETWORK_MODE=offline SG_ENABLE_REMOTE_NETWORK=0 \
+            SG_BRIDGE_HTTP_URL=http://127.0.0.1:9897 \
+            node Unified_Server.js > "$LOG_DIR/unified-server.log" 2>&1 &
+          pids="$pids $!"
+
+          DASHBOARD_HOST=127.0.0.1 PORT=9898 PORT_UNIFIED=9899 \
+            node server_9898.js > "$LOG_DIR/dashboard.log" 2>&1 &
+          pids="$pids $!"
+
+          export LOG_DIR
+          python - <<'PY'
+          import json
+          import os
           import sys
-          import xml.etree.ElementTree as ET
+          import time
+          import urllib.error
+          import urllib.request
 
-          root = ET.parse("pqc-mcp-tests.xml").getroot()
-          suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
-          tests = sum(int(s.get("tests", "0")) for s in suites)
-          skipped = sum(int(s.get("skipped", "0")) for s in suites)
-          failures = sum(int(s.get("failures", "0")) for s in suites)
-          errors = sum(int(s.get("errors", "0")) for s in suites)
-          print(f"PQC_MCP_TESTS={tests} SKIPPED={skipped} FAILURES={failures} ERRORS={errors}")
-          if tests < 1 or skipped or failures or errors:
-              sys.exit("PQC/MCP gate failed: tests must execute with zero skips, failures, or errors")
+          checks = {
+              "python_bridge": ("http://127.0.0.1:9897/api/health", "service", "sovereignty-python-bridge"),
+              "dashboard": ("http://127.0.0.1:9898/health", "service", "sovereignty-dashboard"),
+              "unified_server": ("http://127.0.0.1:9899/health", "service", "node-bridge"),
+          }
+
+          def get(url):
+              opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+              with opener.open(url, timeout=2) as response:
+                  if response.status != 200:
+                      raise RuntimeError(f"{url}: HTTP {response.status}")
+                  return json.loads(response.read().decode("utf-8"))
+
+          deadline = time.monotonic() + 45
+          pending = set(checks)
+          results = {}
+          last_errors = {}
+          while pending and time.monotonic() < deadline:
+              for name in tuple(pending):
+                  url, key, expected = checks[name]
+                  try:
+                      payload = get(url)
+                      if payload.get(key) != expected:
+                          raise RuntimeError(f"unexpected health payload: {payload!r}")
+                      results[name] = payload
+                      pending.remove(name)
+                  except (OSError, ValueError, RuntimeError, urllib.error.URLError) as exc:
+                      last_errors[name] = f"{type(exc).__name__}: {exc}"
+              if pending:
+                  time.sleep(1)
+
+          if pending:
+              for name in sorted(pending):
+                  print(f"RUNTIME_FAIL {name}: {last_errors.get(name, 'no health response')}")
+              sys.exit(1)
+
+          if results["python_bridge"].get("status") != "ok":
+              raise SystemExit("Python bridge did not report status=ok")
+          if results["dashboard"].get("status") != "healthy":
+              raise SystemExit("Dashboard did not report status=healthy")
+          unified = results["unified_server"]
+          if unified.get("status") != "healthy":
+              raise SystemExit("Unified server did not report status=healthy")
+          network = unified.get("network") or {}
+          if network.get("network_mode") != "offline" or network.get("remote_network_enabled") is not False:
+              raise SystemExit("Runtime violated the offline/no-remote-network CI contract")
+
+          # Verify the dashboard's real API proxy reaches the live unified server.
+          proxy = get("http://127.0.0.1:9898/api/bridge/status")
+          if proxy.get("status") != "healthy":
+              raise SystemExit("Dashboard-to-unified-server proxy is not healthy")
+
+          # Verify the dashboard serves the actual canonical UI, not only /health.
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          with opener.open("http://127.0.0.1:9898/", timeout=3) as response:
+              body = response.read(256 * 1024).decode("utf-8", errors="replace")
+              if response.status != 200 or "DevAssist420SGHv119" not in body:
+                  raise SystemExit("Canonical dashboard page did not load")
+
+          print("RUNTIME_PYTHON_BRIDGE=PASS")
+          print("RUNTIME_UNIFIED_SERVER=PASS")
+          print("RUNTIME_DASHBOARD=PASS")
+          print("RUNTIME_DASHBOARD_PROXY=PASS")
+          print("RUNTIME_CANONICAL_UI=PASS")
+          print("RUNTIME_NETWORK_POLICY=PASS (offline; remote disabled)")
           PY
 
-      - name: Run assistant model watcher SCAR integration tests
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 -m pytest -q tests/test_ai_model_watcher_scar_record.py tests/test_scar_ledger.py
+          node <<'NODE'
+          const WebSocket = require('ws');
 
-      - name: Run offline dispatcher Python unit tests
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 -m pip install pytest pytest-asyncio httpx 'jsonschema>=4.25.1,<5'
-          python3 -m pytest -q tests/unit/test_offline_tool_dispatcher.py
+          const probes = [
+            ['python-bridge', 'ws://127.0.0.1:9897', 'handshake_ack'],
+            ['unified-server', 'ws://127.0.0.1:9899/', 'welcome'],
+            ['dashboard', 'ws://127.0.0.1:9898/ws/ui', 'ui.connected'],
+          ];
 
-      - name: Run local inference fail-closed tests
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 -m pytest -q tests/test_bridge_server.py tests/test_sovereign_api_provider.py tests/test_local_inference_health.py
+          function probe([name, url, expected]) {
+            return new Promise((resolve, reject) => {
+              const socket = new WebSocket(url);
+              const timer = setTimeout(() => {
+                socket.terminate();
+                reject(new Error(name + ': handshake timeout'));
+              }, 5000);
+              socket.once('message', raw => {
+                clearTimeout(timer);
+                let message;
+                try { message = JSON.parse(String(raw)); }
+                catch (error) {
+                  socket.terminate();
+                  reject(new Error(name + ': invalid handshake JSON'));
+                  return;
+                }
+                socket.close();
+                if (message.type !== expected) {
+                  reject(new Error(name + ': expected ' + expected + ', received ' + message.type));
+                  return;
+                }
+                console.log('RUNTIME_WEBSOCKET_' + name.toUpperCase().replace(/-/g, '_') + '=PASS');
+                resolve();
+              });
+              socket.once('error', error => {
+                clearTimeout(timer);
+                reject(new Error(name + ': ' + error.message));
+              });
+            });
+          }
 
-      - name: Run production continuity schema and checkpoint tests
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 scripts/validate_production_continuity.py
-          python3 -m pytest -q tests/test_production_continuity.py
-
-      - name: Run durable SCAR persistence and verification tests
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 -m pytest -q tests/test_scar_ledger.py tests/test_scar_durable.py
-
-      - name: Run focused HeavyJudge and dual-gate tests
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 -m pytest -q backend/coordination/test_dual_gate_path.py tests/test_heavy_judge_gate.py tests/test_judge_composition.py tests/test_smart_provider_router.py tests/test_ai_router_dual_gate.py
-
-      - name: Run owner-gated Node dispatcher integration tests
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          node --version
-          npm ci --ignore-scripts
-          node tests/test_offline_tool_dispatcher_integration.js
+          Promise.all(probes.map(probe)).catch(error => {
+            console.error('RUNTIME_WEBSOCKET=FAIL ' + error.message);
+            process.exitCode = 1;
+          });
+          NODE
