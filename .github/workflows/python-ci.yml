@@ -50,6 +50,12 @@ jobs:
           set -Eeuo pipefail
           python3 -m pytest -q tests/test_crypto_realness.py
 
+      - name: Run Parallel-12 manifest and coordinator contract tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m pytest -q integration/parallel-12/test_coordinator.py integration/parallel-12/test_federation_manifest.py
+
       - name: Run GateOne ML-DSA-87 receipt, attestation, and read-only MCP tests (zero skips)
         shell: bash
         run: |
