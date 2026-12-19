@@ -53,3 +53,11 @@ def test_manifest_does_not_authorize_merge_deployment_or_seal():
     assert gov["merge_state"] == "NOT_AUTHORIZED"
     assert gov["deployment_state"] == "NOT_AUTHORIZED"
     assert gov["seal_state"] == "NOT_READY"
+
+
+def test_default_branch_protection_field_and_supporting_sha256_object_format():
+    manifest = json.loads((HERE / "federation-manifest.json").read_text(encoding="utf-8"))
+    assert all(isinstance(item["default_branch_protected"], bool) for item in manifest["members"])
+    ulpa = next(item for item in manifest["supporting_repositories"] if item["id"] == "ulpa")
+    assert ulpa["object_format"] == "sha256"
+    assert len(ulpa["baseline_sha"]) == 64

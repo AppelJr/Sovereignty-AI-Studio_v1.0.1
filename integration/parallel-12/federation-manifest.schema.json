@@ -34,7 +34,7 @@
           "baseline_ref",
           "baseline_sha",
           "integration_branch_present",
-          "main_protected",
+          "default_branch_protected",
           "ci_status"
         ],
         "properties": {
@@ -52,6 +52,9 @@
               "INSUFFICIENT_EVIDENCE",
               "STALE"
             ]
+          },
+          "default_branch_protected": {
+            "type": "boolean"
           }
         }
       }

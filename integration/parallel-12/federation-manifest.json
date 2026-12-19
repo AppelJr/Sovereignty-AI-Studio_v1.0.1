@@ -25,7 +25,6 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
       "integration_branch_present": true,
-      "main_protected": false,
       "fork": true,
       "parent": "Sovereignty-0ne/Genesis",
       "source": "Sovereignty-0ne/Genesis",
@@ -34,7 +33,8 @@
       "open_prs": [
         4,
         2
-      ]
+      ],
+      "default_branch_protected": false
     },
     {
       "id": "gateone",
@@ -45,13 +45,13 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
       "integration_branch_present": true,
-      "main_protected": true,
       "fork": true,
       "parent": "Sovereignty-0ne/gateone",
       "source": "Sovereignty-0ne/gateone",
       "license": "NOASSERTION",
       "ci_status": "NOT_RUN",
-      "open_prs": []
+      "open_prs": [],
+      "default_branch_protected": true
     },
     {
       "id": "sovereignty-gate",
@@ -62,7 +62,6 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "999c93274a667553a321b0ce4150e3129da9db67",
       "integration_branch_present": true,
-      "main_protected": false,
       "fork": true,
       "parent": "Sovereignty-0ne/Sovereignty-AI-Gate",
       "source": "Sovereignty-0ne/Sovereignty-AI-Gate",
@@ -70,7 +69,8 @@
       "ci_status": "NOT_RUN",
       "open_prs": [
         6
-      ]
+      ],
+      "default_branch_protected": false
     },
     {
       "id": "risk-engine",
@@ -81,7 +81,6 @@
       "baseline_ref": "main",
       "baseline_sha": "ddc9e82e0e66a132d7aac8f19fffc6dc0d0bd52b",
       "integration_branch_present": false,
-      "main_protected": true,
       "fork": false,
       "parent": null,
       "source": null,
@@ -97,7 +96,8 @@
       "open_prs": [
         3,
         1
-      ]
+      ],
+      "default_branch_protected": true
     },
     {
       "id": "model-router",
@@ -108,7 +108,6 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "f841a25cc2a2279b9b322fd125268efb30f2731c",
       "integration_branch_present": true,
-      "main_protected": false,
       "fork": true,
       "parent": "Sovereignty-0ne/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton",
       "source": "Sovereignty-One/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton",
@@ -117,7 +116,8 @@
       "ci_status": "NOT_RUN",
       "open_prs": [
         4
-      ]
+      ],
+      "default_branch_protected": false
     },
     {
       "id": "iso-unc-ai",
@@ -128,7 +128,6 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
       "integration_branch_present": true,
-      "main_protected": false,
       "fork": true,
       "parent": "Sovereignty-0ne/ISO-UNC-AI",
       "source": "Sovereignty-0ne/ISO-UNC-AI",
@@ -137,7 +136,8 @@
       "ci_status": "NOT_RUN",
       "open_prs": [
         1
-      ]
+      ],
+      "default_branch_protected": false
     },
     {
       "id": "mldsa-native",
@@ -148,7 +148,6 @@
       "baseline_ref": "main",
       "baseline_sha": "1f658652789129ab4faec1bc2f348bfe55b9ae2d",
       "integration_branch_present": false,
-      "main_protected": false,
       "fork": true,
       "parent": "pq-code-package/mldsa-native",
       "source": "pq-code-package/mldsa-native",
@@ -182,7 +181,8 @@
           "conclusion": "skipped"
         }
       ],
-      "open_prs": []
+      "open_prs": [],
+      "default_branch_protected": false
     },
     {
       "id": "git-sovereign",
@@ -193,7 +193,6 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "7c49429e657f9867c8ffdd5ddd2f3f754cab9943",
       "integration_branch_present": true,
-      "main_protected": false,
       "fork": true,
       "parent": "Sovereignty-0ne/GitSovereign",
       "source": "Sovereignty-0ne/GitSovereign",
@@ -203,7 +202,8 @@
       "open_prs": [
         11,
         10
-      ]
+      ],
+      "default_branch_protected": false
     },
     {
       "id": "cloud-sealer",
@@ -214,7 +214,6 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
       "integration_branch_present": true,
-      "main_protected": false,
       "fork": true,
       "parent": "Sovereignty-0ne/every-cloud-for-everyone",
       "source": "Sovereignty-0ne/every-cloud-for-everyone",
@@ -222,7 +221,8 @@
       "ci_status": "NOT_RUN",
       "open_prs": [
         6
-      ]
+      ],
+      "default_branch_protected": false
     },
     {
       "id": "devassist420",
@@ -233,7 +233,6 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "64b514be71df347bbee670a3777b396cc6b85711",
       "integration_branch_present": true,
-      "main_protected": false,
       "fork": true,
       "parent": "Sovereignty-0ne/DevAssist420",
       "source": "Sovereignty-0ne/DevAssist420",
@@ -242,7 +241,8 @@
       "open_prs": [
         2,
         1
-      ]
+      ],
+      "default_branch_protected": false
     },
     {
       "id": "neuralscene-ios",
@@ -253,7 +253,6 @@
       "baseline_ref": "main",
       "baseline_sha": "592c38e973d5801843216a7bfa77df8d85808169",
       "integration_branch_present": false,
-      "main_protected": false,
       "fork": false,
       "parent": null,
       "source": null,
@@ -262,7 +261,8 @@
       "ci_status": "NOT_RUN",
       "open_prs": [
         1
-      ]
+      ],
+      "default_branch_protected": false
     },
     {
       "id": "studio",
@@ -273,13 +273,13 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
       "integration_branch_present": true,
-      "main_protected": false,
       "fork": true,
       "parent": "Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1",
       "source": "Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1",
       "license": "NOASSERTION",
       "ci_status": "NOT_RUN",
-      "open_prs": []
+      "open_prs": [],
+      "default_branch_protected": false
     }
   ],
   "supporting_repositories": [
@@ -292,7 +292,8 @@
       "main_protected": true,
       "fork": false,
       "ci_status": "NOT_RUN",
-      "integration_scope": "provider invocation accounting; not an authority gate"
+      "integration_scope": "provider invocation accounting; not an authority gate",
+      "object_format": "sha256"
     }
   ],
   "stages": [
