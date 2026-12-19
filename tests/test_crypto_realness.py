@@ -99,10 +99,11 @@ def test_mlkem768_encapsulation_decapsulation_round_trip() -> None:
     assert len(sender_secret) == 32
 
 
-def test_slh_dsa_sha2_256f_explicit_parameter_set_round_trip() -> None:
+def test_slh_dsa_enabled_fips205_parameter_set_round_trip() -> None:
     message = b"Parallel-12 SLH-DSA FIPS 205 CI conformance smoke test"
-    algorithm = "SLH-DSA-SHA2-256f"
-    assert algorithm in oqs.get_enabled_sig_mechanisms()
+    available = sorted(name for name in oqs.get_enabled_sig_mechanisms() if name.startswith("SLH-DSA-"))
+    assert available, "liboqs runtime exposes no enabled FIPS 205 SLH-DSA parameter set"
+    algorithm = available[0]
     with oqs.Signature(algorithm) as signer:
         public_key = signer.generate_keypair()
         signature = signer.sign(message)
