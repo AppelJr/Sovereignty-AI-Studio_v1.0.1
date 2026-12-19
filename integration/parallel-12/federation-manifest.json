@@ -1,0 +1,424 @@
+{
+  "manifest_version": "2.0.0",
+  "contract": "SOVEREIGNTY_PARALLEL_12/2.0",
+  "as_of": "2026-12-18",
+  "owner": "Appel420",
+  "owner_decision": {
+    "decision": "ACCEPT",
+    "scope": "cross-repository ecosystem compatibility; dedicated branches and PRs only",
+    "recorded": "2026-12-18 conversation",
+    "merge_authorized": false,
+    "deployment_authorized": false
+  },
+  "status": "BASELINE_PINNED_PENDING_INDEPENDENT_VERIFICATION",
+  "source_of_membership": "recovered Parallel-12 candidate registry reconciled against current AppelJr repository metadata",
+  "registry_ref": "registry.json",
+  "crypto_profile_ref": "crypto-profile.json",
+  "branch_policy": "No direct main/default-branch writes. Dedicated branch and PR per repository. Third-party upstreams remain read-only.",
+  "members": [
+    {
+      "id": "genesis",
+      "candidate": "Genesis",
+      "repository": "AppelJr/Genesis",
+      "role": "task-origin-router",
+      "default_branch": "main",
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
+      "integration_branch_present": true,
+      "fork": true,
+      "parent": "Sovereignty-0ne/Genesis",
+      "source": "Sovereignty-0ne/Genesis",
+      "license": "NOASSERTION",
+      "ci_status": "NOT_RUN",
+      "open_prs": [
+        4,
+        2
+      ],
+      "default_branch_protected": false
+    },
+    {
+      "id": "gateone",
+      "candidate": "gateone",
+      "repository": "AppelJr/gateone",
+      "role": "admission-authority",
+      "default_branch": "main",
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
+      "integration_branch_present": true,
+      "fork": true,
+      "parent": "Sovereignty-0ne/gateone",
+      "source": "Sovereignty-0ne/gateone",
+      "license": "NOASSERTION",
+      "ci_status": "NOT_RUN",
+      "open_prs": [],
+      "default_branch_protected": true
+    },
+    {
+      "id": "sovereignty-gate",
+      "candidate": "Sovereignty-AI-Gate",
+      "repository": "AppelJr/Sovereignty-AI-Gate",
+      "role": "authorization-contracts",
+      "default_branch": "main",
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "999c93274a667553a321b0ce4150e3129da9db67",
+      "integration_branch_present": true,
+      "fork": true,
+      "parent": "Sovereignty-0ne/Sovereignty-AI-Gate",
+      "source": "Sovereignty-0ne/Sovereignty-AI-Gate",
+      "license": "NOASSERTION",
+      "ci_status": "NOT_RUN",
+      "open_prs": [
+        6
+      ],
+      "default_branch_protected": false
+    },
+    {
+      "id": "risk-engine",
+      "candidate": "Sovereignty-Risk-Engine-Runtime-Assurance",
+      "repository": "AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance",
+      "role": "risk-assurance",
+      "default_branch": "main",
+      "baseline_ref": "main",
+      "baseline_sha": "ddc9e82e0e66a132d7aac8f19fffc6dc0d0bd52b",
+      "integration_branch_present": false,
+      "fork": false,
+      "parent": null,
+      "source": null,
+      "license": "UNPROVEN",
+      "ci_status": "FAIL",
+      "ci_evidence": [
+        {
+          "run_id": 50076484942,
+          "name": "Rust workspace validation",
+          "conclusion": "startup_failure"
+        }
+      ],
+      "open_prs": [
+        3,
+        1
+      ],
+      "default_branch_protected": true
+    },
+    {
+      "id": "model-router",
+      "candidate": "Grok-4.7-ChatGPT-6.1-Claude-5.5-Skeleton",
+      "repository": "AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1",
+      "role": "bounded-model-router",
+      "default_branch": "main",
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "f841a25cc2a2279b9b322fd125268efb30f2731c",
+      "integration_branch_present": true,
+      "fork": true,
+      "parent": "Sovereignty-0ne/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton",
+      "source": "Sovereignty-One/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton",
+      "identity_resolution": "4.7 candidate maps to 4.8 fork with 4.7 source lineage; version divergence retained",
+      "license": "NOASSERTION",
+      "ci_status": "NOT_RUN",
+      "open_prs": [
+        4
+      ],
+      "default_branch_protected": false
+    },
+    {
+      "id": "iso-unc-ai",
+      "candidate": "ISO-UNC-AI",
+      "repository": "AppelJr/ISO-UNC-AI-1",
+      "role": "evidence-validator",
+      "default_branch": "main",
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
+      "integration_branch_present": true,
+      "fork": true,
+      "parent": "Sovereignty-0ne/ISO-UNC-AI",
+      "source": "Sovereignty-0ne/ISO-UNC-AI",
+      "identity_resolution": "AppelJr fork name carries -1 suffix; source identity preserved",
+      "license": "NOASSERTION",
+      "ci_status": "NOT_RUN",
+      "open_prs": [
+        1
+      ],
+      "default_branch_protected": false
+    },
+    {
+      "id": "mldsa-native",
+      "candidate": "mldsa-native",
+      "repository": "AppelJr/mldsa-native",
+      "role": "native-pqc-library",
+      "default_branch": "main",
+      "baseline_ref": "main",
+      "baseline_sha": "1f658652789129ab4faec1bc2f348bfe55b9ae2d",
+      "integration_branch_present": false,
+      "fork": true,
+      "parent": "pq-code-package/mldsa-native",
+      "source": "pq-code-package/mldsa-native",
+      "license": "NOASSERTION",
+      "upstream_write_policy": "READ_ONLY; no upstream propagation",
+      "ci_status": "UNPROVEN",
+      "ci_evidence": [
+        {
+          "run_id": 50392338492,
+          "name": "ACVP client tests",
+          "conclusion": "success"
+        },
+        {
+          "run_id": 50392338599,
+          "name": "OSSF Scorecard",
+          "conclusion": "success"
+        },
+        {
+          "run_id": 50392338604,
+          "name": "CBMC publish",
+          "conclusion": "skipped"
+        },
+        {
+          "run_id": 50392338589,
+          "name": "SLOTHY re-optimization",
+          "conclusion": "skipped"
+        },
+        {
+          "run_id": 50392338691,
+          "name": "Bench",
+          "conclusion": "skipped"
+        }
+      ],
+      "open_prs": [],
+      "default_branch_protected": false
+    },
+    {
+      "id": "git-sovereign",
+      "candidate": "Git-Sovereign",
+      "repository": "AppelJr/GitSovereign",
+      "role": "governed-git-adapter",
+      "default_branch": "main",
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "7c49429e657f9867c8ffdd5ddd2f3f754cab9943",
+      "integration_branch_present": true,
+      "fork": true,
+      "parent": "Sovereignty-0ne/GitSovereign",
+      "source": "Sovereignty-0ne/GitSovereign",
+      "identity_resolution": "Git-Sovereign alias maps to GitSovereign",
+      "license": "NOASSERTION",
+      "ci_status": "NOT_RUN",
+      "open_prs": [
+        11,
+        10
+      ],
+      "default_branch_protected": false
+    },
+    {
+      "id": "cloud-sealer",
+      "candidate": "every-cloud-for-everyone",
+      "repository": "AppelJr/every-cloud-for-everyone",
+      "role": "swift-client-side-sealing",
+      "default_branch": "main",
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
+      "integration_branch_present": true,
+      "fork": true,
+      "parent": "Sovereignty-0ne/every-cloud-for-everyone",
+      "source": "Sovereignty-0ne/every-cloud-for-everyone",
+      "license": "NOASSERTION",
+      "ci_status": "NOT_RUN",
+      "open_prs": [
+        6
+      ],
+      "default_branch_protected": false
+    },
+    {
+      "id": "devassist420",
+      "candidate": "DevAssist420",
+      "repository": "AppelJr/DevAssist420",
+      "role": "device-coordinator-client",
+      "default_branch": "main",
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "64b514be71df347bbee670a3777b396cc6b85711",
+      "integration_branch_present": true,
+      "fork": true,
+      "parent": "Sovereignty-0ne/DevAssist420",
+      "source": "Sovereignty-0ne/DevAssist420",
+      "license": "NOASSERTION",
+      "ci_status": "NOT_RUN",
+      "open_prs": [
+        2,
+        1
+      ],
+      "default_branch_protected": false
+    },
+    {
+      "id": "neuralscene-ios",
+      "candidate": "NeuralScene-iOS",
+      "repository": "AppelJr/NeuralScene-iOS",
+      "role": "ios-evidence-view",
+      "default_branch": "main",
+      "baseline_ref": "main",
+      "baseline_sha": "592c38e973d5801843216a7bfa77df8d85808169",
+      "integration_branch_present": false,
+      "fork": false,
+      "parent": null,
+      "source": null,
+      "license": "UNPROVEN",
+      "root_inventory": "README.md only",
+      "ci_status": "NOT_RUN",
+      "open_prs": [
+        1
+      ],
+      "default_branch_protected": false
+    },
+    {
+      "id": "studio",
+      "candidate": "Sovereignty-AI-Studio_v1.0.1",
+      "repository": "AppelJr/Sovereignty-AI-Studio_v1.0.1",
+      "role": "integration-host",
+      "default_branch": "Collaboration",
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
+      "integration_branch_present": true,
+      "fork": true,
+      "parent": "Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1",
+      "source": "Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1",
+      "license": "NOASSERTION",
+      "ci_status": "NOT_RUN",
+      "open_prs": [],
+      "default_branch_protected": false
+    }
+  ],
+  "supporting_repositories": [
+    {
+      "id": "ulpa",
+      "repository": "AppelJr/AI-SI-Universal-Loss-Prevention-Audit",
+      "role": "supporting invocation accounting and audit",
+      "default_branch": "main",
+      "baseline_sha": "7483672fe440f0ddbc63193bbe427a8c1b1af083a991be8fcf51e7efd25cb4e9",
+      "main_protected": true,
+      "fork": false,
+      "ci_status": "NOT_RUN",
+      "integration_scope": "provider invocation accounting; not an authority gate",
+      "object_format": "sha256"
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1-control",
+      "depends_on": [],
+      "repositories": [
+        "genesis",
+        "gateone",
+        "sovereignty-gate",
+        "risk-engine"
+      ]
+    },
+    {
+      "id": "stage-2-parallel-analysis",
+      "depends_on": [
+        "stage-1-control"
+      ],
+      "repositories": [
+        "model-router",
+        "iso-unc-ai",
+        "mldsa-native"
+      ]
+    },
+    {
+      "id": "stage-3-governed-operations",
+      "depends_on": [
+        "stage-1-control",
+        "stage-2-parallel-analysis"
+      ],
+      "repositories": [
+        "git-sovereign",
+        "cloud-sealer"
+      ]
+    },
+    {
+      "id": "stage-4-clients",
+      "depends_on": [
+        "stage-1-control",
+        "stage-2-parallel-analysis",
+        "stage-3-governed-operations"
+      ],
+      "repositories": [
+        "devassist420",
+        "neuralscene-ios"
+      ]
+    },
+    {
+      "id": "stage-5-studio-integration",
+      "depends_on": [
+        "stage-1-control",
+        "stage-2-parallel-analysis",
+        "stage-3-governed-operations",
+        "stage-4-clients"
+      ],
+      "repositories": [
+        "studio"
+      ]
+    }
+  ],
+  "dependency_edges": [
+    {
+      "from": "Genesis",
+      "to": "gateone",
+      "contract": "task-origin envelope; provenance only"
+    },
+    {
+      "from": "gateone",
+      "to": "Sovereignty-AI-Gate",
+      "contract": "audience-bound GateAuthorization"
+    },
+    {
+      "from": "Sovereignty-AI-Gate",
+      "to": "Risk Engine",
+      "contract": "identity, authorization, and policy context"
+    },
+    {
+      "from": "Risk Engine",
+      "to": "model-router",
+      "contract": "risk-gated provider selection; router has no authority"
+    },
+    {
+      "from": "mldsa-native",
+      "to": "GateOne/Sovereignty-AI-Gate/GitSovereign",
+      "contract": "ML-DSA primitive dependency; third-party source read-only"
+    },
+    {
+      "from": "ISO-UNC-AI",
+      "to": "all stages",
+      "contract": "independent evidence validation"
+    },
+    {
+      "from": "GitSovereign",
+      "to": "SCAR",
+      "contract": "append-only evidence and governed repository adapter"
+    },
+    {
+      "from": "every-cloud-for-everyone",
+      "to": "authorized consumers",
+      "contract": "client-side sealing and explicit egress policy"
+    },
+    {
+      "from": "DevAssist420",
+      "to": "GateOne/Sovereignty-AI-Gate",
+      "contract": "coordinator/client; no authority"
+    },
+    {
+      "from": "NeuralScene-iOS",
+      "to": "SCAR projection",
+      "contract": "read-only verified evidence view"
+    },
+    {
+      "from": "Sovereignty-AI-Studio",
+      "to": "all members",
+      "contract": "integration host and dashboard; no authority"
+    }
+  ],
+  "governance": {
+    "main_or_default_branches_modified": false,
+    "upstream_writes": false,
+    "secrets_added": false,
+    "production_keys_generated": false,
+    "merge_state": "NOT_AUTHORIZED",
+    "deployment_state": "NOT_AUTHORIZED",
+    "seal_state": "NOT_READY",
+    "pass_claims_require_exact_commit_and_workflow_evidence": true
+  }
+}

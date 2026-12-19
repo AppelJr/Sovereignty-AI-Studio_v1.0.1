@@ -1,0 +1,123 @@
+{
+  "profile_id": "SOVEREIGNTY-PQC-2026.1",
+  "version": "1.0.0",
+  "status": "NORMATIVE_BASELINE_PENDING_ECOSYSTEM_ADOPTION",
+  "standards": {
+    "primary_signature": {
+      "algorithm": "ML-DSA-87",
+      "standard": "NIST FIPS 204",
+      "role": "primary authority and SCAR signature"
+    },
+    "hash_based_signature": {
+      "family": "SLH-DSA",
+      "standard": "NIST FIPS 205",
+      "parameter_set": "MUST be selected explicitly by policy; no implicit default",
+      "allowed_parameter_sets": [
+        "SLH-DSA-SHA2-128s",
+        "SLH-DSA-SHA2-128f",
+        "SLH-DSA-SHA2-192s",
+        "SLH-DSA-SHA2-192f",
+        "SLH-DSA-SHA2-256s",
+        "SLH-DSA-SHA2-256f",
+        "SLH-DSA-SHAKE-128s",
+        "SLH-DSA-SHAKE-128f",
+        "SLH-DSA-SHAKE-192s",
+        "SLH-DSA-SHAKE-192f",
+        "SLH-DSA-SHAKE-256s",
+        "SLH-DSA-SHAKE-256f"
+      ]
+    },
+    "key_encapsulation": {
+      "algorithm": "ML-KEM-768",
+      "standard": "NIST FIPS 203"
+    },
+    "evidence_hash": {
+      "algorithm": "BLAKE3",
+      "output_bits": 512,
+      "identifier": "BLAKE3-512"
+    },
+    "classical_companion_signature": {
+      "algorithm": "Ed25519",
+      "pqc": false,
+      "permitted_use": "SCAR dual-signature companion only when the applicable contract explicitly requires it",
+      "fallback_for_ml_dsa": false
+    },
+    "hybrid_key_exchange": {
+      "algorithms": [
+        "X25519",
+        "ML-KEM-768"
+      ],
+      "enabled_only_by_explicit_policy": true
+    }
+  },
+  "symmetric_primitives": {
+    "aead": [
+      "AES-256-GCM",
+      "ChaCha20-Poly1305"
+    ],
+    "kdf": [
+      "HKDF-SHA-256",
+      "Argon2id"
+    ],
+    "hmac": {
+      "classification": "symmetric MAC; not a digital signature and not PQC",
+      "permitted": "Only explicitly specified symmetric MAC use with independent key separation",
+      "forbidden_roles": [
+        "identity",
+        "owner authorization",
+        "provenance",
+        "digital signature",
+        "SCAR signer authority"
+      ],
+      "migration": "Replace HMAC-based public-key authority/signature paths with ML-DSA-87; do not mislabel HMAC as a signature or mechanically replace legitimate symmetric MAC use."
+    }
+  },
+  "trust_separation": {
+    "required": true,
+    "distinct_fields": [
+      "identity",
+      "authorization",
+      "provenance"
+    ],
+    "signer_identity_must_not_collapse_creator_permission_and_source": true
+  },
+  "provider_policy": {
+    "native_primary": {
+      "library": "liboqs",
+      "binding": "liboqs-python",
+      "binding_version": "0.17.0"
+    },
+    "browser_targets": [
+      {
+        "provider": "liboqs-wasm",
+        "status": "REQUIRES_PINNED_BUILD_AND_INTEROPERABILITY_TESTS"
+      },
+      {
+        "provider": "Noble_Pure_JavaScript",
+        "status": "REQUIRES_PINNED_VERSION_AND_INTEROPERABILITY_TESTS"
+      }
+    ],
+    "missing_algorithm_or_provider": "FAIL_CLOSED",
+    "silent_downgrade": false,
+    "sha256_substitution_for_blake3": false,
+    "ed25519_substitution_for_ml_dsa": false,
+    "fips_validated_module_claim": false
+  },
+  "key_management": {
+    "private_keys_in_repository": false,
+    "private_keys_in_scar": false,
+    "production_key_generation_requires_owner_authorized_provisioning": true,
+    "storage_boundary": "owner-controlled HSM, enclave, or private vault",
+    "public_keys_must_be_pinned_and_revocable": true
+  },
+  "verification_requirements": [
+    "ML-DSA-87 sign/verify and tamper rejection",
+    "ML-KEM-768 encapsulation/decapsulation round trip",
+    "SLH-DSA explicit-parameter-set sign/verify",
+    "BLAKE3-512 known-answer test",
+    "cross-provider interoperability for every enabled provider",
+    "reject malformed or short public keys, secret keys, signatures, and KEM ciphertexts",
+    "zero skipped PQC conformance tests",
+    "no silent algorithm or provider fallback"
+  ]
+}

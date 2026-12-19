@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "profile_id",
+    "version",
+    "status",
+    "standards",
+    "symmetric_primitives",
+    "trust_separation",
+    "provider_policy",
+    "key_management",
+    "verification_requirements"
+  ],
+  "properties": {
+    "profile_id": {
+      "const": "SOVEREIGNTY-PQC-2026.1"
+    },
+    "standards": {
+      "type": "object",
+      "required": [
+        "primary_signature",
+        "hash_based_signature",
+        "key_encapsulation",
+        "evidence_hash",
+        "classical_companion_signature"
+      ]
+    },
+    "symmetric_primitives": {
+      "type": "object",
+      "required": [
+        "aead",
+        "kdf",
+        "hmac"
+      ]
+    },
+    "trust_separation": {
+      "type": "object",
+      "required": [
+        "required",
+        "distinct_fields"
+      ],
+      "properties": {
+        "required": {
+          "const": true
+        },
+        "distinct_fields": {
+          "const": [
+            "identity",
+            "authorization",
+            "provenance"
+          ]
+        }
+      }
+    },
+    "provider_policy": {
+      "type": "object",
+      "required": [
+        "native_primary",
+        "browser_targets",
+        "missing_algorithm_or_provider",
+        "silent_downgrade",
+        "sha256_substitution_for_blake3",
+        "ed25519_substitution_for_ml_dsa"
+      ]
+    },
+    "verification_requirements": {
+      "type": "array",
+      "minItems": 8
+    }
+  },
+  "additionalProperties": true
+}

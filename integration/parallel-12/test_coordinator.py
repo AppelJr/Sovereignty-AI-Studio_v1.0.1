@@ -181,3 +181,15 @@ def test_adapter_result_requires_canonical_json_evidence():
     ))
     assert all(item.status == "failed" for item in results)
     assert all(item.reason_code == "ADAPTER_RESULT_NOT_CANONICAL_JSON" for item in results)
+
+
+def test_adapter_evidence_digest_uses_blake3_512():
+    import json
+    from blake3 import blake3
+    from coordinator import _digest
+
+    value = {"status": "pass", "result": "bounded"}
+    canonical = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    digest = _digest(value)
+    assert digest == blake3(canonical.encode("utf-8")).hexdigest(length=64)
+    assert len(digest) == 128

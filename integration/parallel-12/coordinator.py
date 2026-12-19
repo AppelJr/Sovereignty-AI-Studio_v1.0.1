@@ -6,7 +6,7 @@ network transport, repository mutation, or implicit provider SDK is used here.
 from __future__ import annotations
 
 import asyncio
-import hashlib
+from blake3 import blake3
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -76,7 +76,7 @@ def validate_preflight(evidence: Mapping[str, Any]) -> None:
 
 def _digest(value: Any) -> str:
     canonical = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    return hashlib.sha256(canonical.encode()).hexdigest()
+    return blake3(canonical.encode("utf-8")).hexdigest(length=64)
 
 
 class Parallel12Coordinator:
