@@ -95,3 +95,46 @@ test('dashboard proxies API only to loopback and preserves owner-session proof',
     owner_session: 'test-proof-not-a-credential'
   });
 });
+
+
+test('dashboard ULPA proxy keeps bearer token server-side and exposes GET only', async t => {
+  const previous = {
+    host: process.env.ULPA_API_HOST,
+    port: process.env.ULPA_API_PORT,
+    token: process.env.ULPA_API_TOKEN
+  };
+  const token = 'test-ulpa-token-' + 'x'.repeat(40);
+  const upstream = http.createServer((req, res) => {
+    const ok = req.headers.authorization === 'Bearer ' + token;
+    res.writeHead(ok ? 200 : 401, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ path: req.url, authenticated: ok }));
+  });
+  await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
+  process.env.ULPA_API_HOST = '127.0.0.1';
+  process.env.ULPA_API_PORT = String(upstream.address().port);
+  process.env.ULPA_API_TOKEN = token;
+  const app = createDashboardServer({ root: process.cwd(), upstreamPort: 1 });
+  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    await app.close();
+    await new Promise(resolve => upstream.close(resolve));
+    for (const [key, value] of Object.entries({
+      ULPA_API_HOST: previous.host,
+      ULPA_API_PORT: previous.port,
+      ULPA_API_TOKEN: previous.token
+    })) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  const port = app.server.address().port;
+  const status = await request(port, '/api/ulpa/status');
+  assert.equal(status.status, 200);
+  assert.deepEqual(JSON.parse(status.body), { path: '/v1/status', authenticated: true });
+  const events = await request(port, '/api/ulpa/events?limit=25');
+  assert.equal(events.status, 200);
+  assert.deepEqual(JSON.parse(events.body), { path: '/v1/events?limit=25', authenticated: true });
+  assert.equal((await request(port, '/api/ulpa/events?limit=999')).status, 400);
+  assert.equal((await request(port, '/api/ulpa/status?arbitrary=1')).status, 400);
+  assert.equal((await request(port, '/api/ulpa/unknown')).status, 404);
+});
