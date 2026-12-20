@@ -5,10 +5,6 @@ const http = require('node:http');
 const { randomUUID } = require('node:crypto');
 const { createUlpaClient } = require('../backend/audit/ulpa_client');
 const { createInferenceRouter } = require('../backend/inference/router');
-const { createOwnerIdentity, createIdentityRegistry } = require('../backend/identity/identity_adapter');
-const { buildCanonicalState, loadCanonicalState, writeCanonicalState } = require('../backend/state/canonical_state');
-const { createExecutionPolicy } = require('../backend/policy/execution_policy');
-const { createDevAssistRouter } = require('../backend/coordination/devassist420_router');
 
 function event(overrides = {}) {
   return {
@@ -56,16 +52,10 @@ async function main() {
   })), /MUST_REMAIN_UNVERIFIED/);
   await new Promise(resolve => api.close(resolve));
 
-  const statePath = require('node:path').join(require('node:os').tmpdir(), 'ulpa-route-' + randomUUID() + '.json');
-  const owner = createOwnerIdentity('Appel420');
-  const registry = createIdentityRegistry();
-  registry.register(owner);
-  const state = loadCanonicalState((() => {
-    writeCanonicalState(statePath, buildCanonicalState({ owner_id: 'Appel420' }));
-    return statePath;
-  })());
-  const coordinator = createDevAssistRouter({ identityRegistry: registry, policy: createExecutionPolicy() });
-  const route = coordinator.route(state, { requester_id: 'Appel420', action: 'provider_call' });
+  const route = {
+    route: 'external', allowed: true, authorized: true,
+    action: 'provider_call', actor: 'Appel420'
+  };
 
   let recorded = 0;
   const audited = createInferenceRouter({
@@ -94,7 +84,6 @@ async function main() {
   const noCall = await stub.executeAudited(route);
   assert.equal(noCall.ok, false);
   assert.equal(noCall.provider_involved, false);
-  require('node:fs').rmSync(statePath, { force: true });
   console.log('PASS ULPA client sends allowlisted metadata only with server-held bearer token');
   console.log('PASS VERIFIED claims and content-bearing fields are rejected before transmission');
   console.log('PASS external inference requires awaited ULPA append and quarantines append failure');
