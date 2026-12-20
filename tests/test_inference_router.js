@@ -93,7 +93,7 @@ check('resource wait → no execution, still authorized signal', () => {
   assert.strictEqual(r.authorized, true);
 });
 
-check('external path without config → EXTERNAL_FAIL fail closed', () => {
+check('external path without ULPA client → quarantined before provider call', () => {
   const route = da.route(canonicalOk, {
     requester_id: 'Appel420',
     action: 'provider_call'
@@ -101,12 +101,14 @@ check('external path without config → EXTERNAL_FAIL fail closed', () => {
   assert.strictEqual(route.route, ROUTE.EXTERNAL);
   const r = inference.execute(route);
   assert.strictEqual(r.ok, false);
-  assert.strictEqual(r.reason, INFERENCE_REASON.EXTERNAL_FAIL);
-  assert.strictEqual(r.result.reason, PROVIDER_REASON.NOT_CONFIGURED);
+  assert.strictEqual(r.reason, 'ULPA_CLIENT_REQUIRED');
+  assert.strictEqual(r.result, null);
+  assert.strictEqual(r.provider_involved, false);
+  assert.strictEqual(r.quarantine, true);
   assert.strictEqual(r.local_still_available, true);
 });
 
-check('configured adapter still does not fake success', () => {
+check('configured adapter cannot bypass the ULPA async audit gate', () => {
   const configured = createInferenceRouter({
     xai: createXaiAdapter({
       enabled: true,
