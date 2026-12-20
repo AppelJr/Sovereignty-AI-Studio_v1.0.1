@@ -1,24 +1,24 @@
-/* SGHV119 command bus: one routing spine for UI, voice, terminal, bridge, agents, council, fixers, and bug hunters. */
+/* DevAssist420SGHV119 command bus: one routing spine for UI, voice, terminal, bridge, agents, council, fixers, and bug hunters. */
 (function () {
   'use strict';
 
   const handlers = new Map();
   const history = [];
   const branchOwners = Object.freeze({
-    'ara-hardened': ['security', 'attestation', 'hardening'],
-    'claude': ['implementation', 'refactor'],
-    'gpt': ['architecture', 'integration', 'verification'],
-    'copilot': ['code-assistance', 'fixes'],
-    'devassist420': ['routing', 'coordination'],
-    'sovereignty-ai': ['policy', 'governance', 'evidence'],
-    'family': ['family', 'usability', 'sanitization'],
-    'owner': ['architecture', 'approval', 'ownership']
+    'ara-hardened': ['security', 'attestation', 'SCAR', 'hardening'],
+    'claude': ['implementation', 'SCAR', 'refactor'],
+    'gpt': ['architecture', 'integration', 'SCAR', 'verification'],
+    'copilot': ['code-assistance', 'SCAR', 'fixes'],
+    'devassist420': ['smart-intelligent-routing', 'REPMHL', 'AI-SI-ML-UL' 'O-ring', 'translator', 'orchestrator', 'judge', 'SCAR', 'coordination'],
+    'sovereignty-ai': ['policy', 'governance', 'SCAR', 'evidence'],
+    'family': ['family', 'usability', 'SCAR','sanitization'],
+    'owner': ['architecture', 'hydration', 'dehydration', 'rehydration', 'approval', 'SCAR', 'ownership']
   });
 
   function now() { return new Date().toISOString(); }
   function id() {
     if (globalThis.crypto && crypto.randomUUID) return crypto.randomUUID();
-    return 'cmd-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+    return 'cmd-' + Date.now() + '-' + crypto.random().toString(16).slice(2);
   }
 
   function routeAgentCommand(command) {
@@ -44,7 +44,7 @@
     const normalized = {
       id: command.id || id(),
       type: String(command.type),
-      source: command.source || 'sghv119',
+      source: command.source || 'DevAssist420SGHv119',
       target: command.target || 'system',
       payload: command.payload || {},
       meta: command.meta || {},
@@ -71,7 +71,7 @@
     return { command: normalized, results };
   }
 
-  globalThis.SGHV119Bus = {
+  globalThis.DevAssist420SGHV119Bus = {
     publish,
     subscribe,
     history: () => history.slice(),
