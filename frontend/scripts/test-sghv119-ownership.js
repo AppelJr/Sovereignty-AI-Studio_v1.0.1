@@ -2,15 +2,47 @@
 'use strict';
 
 const assert = require('assert');
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..', '..');
-const dashboardPath = path.join(root, 'DevAssist420SGHv119.html');
+const canonicalDashboardName = 'DevAssist420SGHv119.html';
+const dashboardPath = path.join(root, canonicalDashboardName);
 const source = fs.readFileSync(dashboardPath, 'utf8');
 
 assert.ok(fs.existsSync(dashboardPath), 'canonical DevAssist420SGHv119.html is missing');
 assert.ok(!source.toLowerCase().includes('trimmed for brevity'), 'canonical dashboard is truncated');
+
+const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+assert.ok(
+  readme.includes(canonicalDashboardName),
+  'README does not identify the canonical dashboard'
+);
+
+const runtimeManifest = JSON.parse(
+  fs.readFileSync(path.join(root, 'config', 'runtime-coherence.json'), 'utf8')
+);
+assert.strictEqual(
+  runtimeManifest.canonical_runtime.dashboard,
+  canonicalDashboardName,
+  'runtime manifest does not identify the canonical dashboard'
+);
+
+// Construct the rejected legacy typo in fragments so this test does not match itself.
+const rejectedDashboardName = ['DevAssist420', 'DevAssist420SGHv119.html'].join('');
+try {
+  const matches = execFileSync(
+    'git',
+    ['grep', '-n', '-I', '-F', rejectedDashboardName],
+    { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+  );
+  assert.fail('noncanonical dashboard references remain in tracked text files:\n' + matches);
+} catch (error) {
+  if (error.status !== 1) {
+    throw error;
+  }
+}
 
 const runtimeFiles = [
   'frontend/runtime/transport.js',
@@ -21,10 +53,10 @@ const runtimeFiles = [
 
 for (const relativePath of runtimeFiles) {
   const absolutePath = path.join(root, relativePath);
-  assert.ok(fs.existsSync(absolutePath), `required runtime module is missing: ${relativePath}`);
+  assert.ok(fs.existsSync(absolutePath), 'required runtime module is missing: ' + relativePath);
   assert.ok(
     source.includes(relativePath),
-    `canonical dashboard does not load required runtime module: ${relativePath}`
+    'canonical dashboard does not load required runtime module: ' + relativePath
   );
 }
 
@@ -34,7 +66,7 @@ const orderedTags = runtimeFiles.map((relativePath) =>
 for (let index = 1; index < orderedTags.length; index += 1) {
   assert.ok(
     orderedTags[index - 1] < orderedTags[index],
-    `runtime load order is invalid: ${runtimeFiles[index - 1]} must precede ${runtimeFiles[index]}`
+    'runtime load order is invalid: ' + runtimeFiles[index - 1] + ' must precede ' + runtimeFiles[index]
   );
 }
 
@@ -45,7 +77,7 @@ for (const relativePath of runtimeFiles) {
   assert.strictEqual(
     scriptTags.filter((src) => src === normalized || src === relativePath).length,
     1,
-    `runtime module must be loaded exactly once: ${relativePath}`
+    'runtime module must be loaded exactly once: ' + relativePath
   );
 }
 
