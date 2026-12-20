@@ -1,4 +1,4 @@
-name: Python Build and Run
+name: Python CI
 
 on:
   push:
@@ -12,7 +12,7 @@ on:
       - duckAI
       - devassist420
       - codex/authority-runtime-security-remediation
-      - codex/python-ci-build-run
+      - codex/python-ci-legitimate
   pull_request:
     branches:
       - Collaboration
@@ -29,16 +29,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: python-build-run-${{ github.ref }}
+  group: python-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-run:
-    name: Build and run Sovereignty AI Studio
+  test:
+    name: Python and Node regression gates
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
+
     steps:
-      - name: Checkout source
+      - name: Checkout triggering revision
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
@@ -49,117 +50,95 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: |
+            requirements-pqc.txt
+            pyproject.toml
 
-      - name: Set up Node.js
+      - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            node-bridge/package-lock.json
+          cache-dependency-path: package-lock.json
 
-      - name: Build Python runtime
-        shell: bash
+      - name: Install native build tools for liboqs
         run: |
-          set -e
-          python -m venv .venv
-          .venv/bin/python -m pip install --upgrade pip
-          .venv/bin/python -m pip install -r requirements.txt
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential cmake ninja-build
 
-      - name: Build Node.js runtimes
-        shell: bash
+      - name: Install Python project and PQC test dependencies
         run: |
-          set -e
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm ci --prefix node-bridge --ignore-scripts --no-audit --no-fund
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-pqc.txt
+          python -m pip install --editable ".[test]"
 
-      - name: Start canonical runtime and confirm live services
-        shell: bash
-        env:
-          PYTHON_BIN: ${{ github.workspace }}/.venv/bin/python
-          SG_NETWORK_MODE: offline
-          SG_ENABLE_REMOTE_NETWORK: "0"
-          SG_EXTERNAL_NETWORK_POLICY_APPROVED: "0"
-          SG_PORT: "9897"
-          PORT: "9898"
-          PORT_UNIFIED: "9899"
-          NODE_BRIDGE_PORT: "9899"
-          SG_DEVICE_MODE: ghost
-          SOVEREIGN_STATE_ROOT: ${{ runner.temp }}/sovereignty-state
-          SOVEREIGN_STATE_PATH: ${{ runner.temp }}/sovereignty-state/state/canonical.json
-          SCAR_PATH: ${{ runner.temp }}/sovereignty-state/audit/runtime.jsonl
-          SOVEREIGNTY_CONTINUITY_LEDGER: ${{ runner.temp }}/sovereignty-state/continuity/checkpoints.jsonl
+      - name: Verify real BLAKE3 and ML-DSA-87
         run: |
-          set -e
-          mkdir -p "$RUNNER_TEMP/sovereignty-state"
-          bash ./START_SERVER.sh > "$RUNNER_TEMP/sovereignty-runtime.log" 2>&1 &
-          runtime_pid=$!
-          finish() {
-            status=$?
-            trap - EXIT INT TERM
-            if kill -0 "$runtime_pid" 2>/dev/null; then
-              kill -TERM "$runtime_pid" 2>/dev/null || true
-            fi
-            wait "$runtime_pid" 2>/dev/null || true
-            cat "$RUNNER_TEMP/sovereignty-runtime.log"
-            exit "$status"
-          }
-          trap finish EXIT INT TERM
+          python -m pytest -q tests/test_crypto_realness.py
 
+      - name: Verify GateOne receipts, attestation, and read-only MCP
+        run: |
+          python -m pytest -q --junitxml=pqc-mcp-tests.xml \
+            tests/test_gate_receipt_verifier.py \
+            tests/test_gateone_pqc_verifier_v2.py \
+            tests/test_mcp_server_gate_receipt.py \
+            tests/test_mcp_server.py \
+            tests/test_dashboard_git_readonly.py
           python - <<'PY'
-          import json
-          import time
-          import urllib.request
+          import sys
+          import xml.etree.ElementTree as ET
 
-          endpoints = {
-              "python_bridge": ("http://127.0.0.1:9897/api/health", "status", "ok"),
-              "dashboard": ("http://127.0.0.1:9898/health", "status", "healthy"),
-              "unified_server": ("http://127.0.0.1:9899/health", "status", "healthy"),
+          root = ET.parse("pqc-mcp-tests.xml").getroot()
+          suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
+          totals = {
+              key: sum(int(suite.get(key, "0")) for suite in suites)
+              for key in ("tests", "skipped", "failures", "errors")
           }
-
-          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-          deadline = time.monotonic() + 75
-          pending = set(endpoints)
-          last_error = {}
-
-          while pending and time.monotonic() < deadline:
-              for name in tuple(pending):
-                  url, field, expected = endpoints[name]
-                  try:
-                      with opener.open(url, timeout=3) as response:
-                          payload = json.loads(response.read().decode("utf-8"))
-                      if payload.get(field) != expected:
-                          raise RuntimeError(f"unexpected response: {payload}")
-                      pending.remove(name)
-                      print(f"{name.upper()}_LIVE=1")
-                  except Exception as exc:
-                      last_error[name] = f"{type(exc).__name__}: {exc}"
-              if pending:
-                  time.sleep(1)
-
-          if pending:
-              for name in sorted(pending):
-                  print(f"{name.upper()}_START_FAILURE={last_error.get(name, 'no response')}")
-              raise SystemExit(1)
-
-          with opener.open("http://127.0.0.1:9899/health", timeout=3) as response:
-              unified = json.loads(response.read().decode("utf-8"))
-          network = unified.get("network") or {}
-          if network.get("network_mode") != "offline" or network.get("remote_network_enabled") is not False:
-              raise SystemExit("Runtime did not retain offline network policy")
-
-          with opener.open("http://127.0.0.1:9898/", timeout=5) as response:
-              page = response.read().decode("utf-8", errors="replace")
-          if "DevAssist420SGHv119" not in page:
-              raise SystemExit("Canonical dashboard did not render")
-
-          print("CANONICAL_DASHBOARD_LIVE=1")
-          print("NETWORK_POLICY=offline")
+          print("PQC_MCP_TESTS=" + " ".join(f"{key.upper()}={value}" for key, value in totals.items()))
+          if totals["tests"] == 0 or any(totals[key] for key in ("skipped", "failures", "errors")):
+              sys.exit("GateOne/MCP regression gate requires executed tests and zero skips, failures, or errors")
           PY
 
-          kill -0 "$runtime_pid"
-          sleep 5
-          kill -0 "$runtime_pid"
-          printf '%s\n' "RUNTIME_STAYED_ONLINE=1"
+      - name: Verify model watcher and SCAR integration
+        run: |
+          python -m pytest -q tests/test_ai_model_watcher_scar_record.py
+
+      - name: Verify offline dispatcher
+        run: |
+          python -m pytest -q tests/unit/test_offline_tool_dispatcher.py
+
+      - name: Verify local inference fail-closed behavior
+        run: |
+          python -m pytest -q \
+            tests/test_bridge_server.py \
+            tests/test_sovereign_api_provider.py \
+            tests/test_local_inference_health.py
+
+      - name: Verify production continuity
+        run: |
+          python scripts/validate_production_continuity.py
+          python -m pytest -q tests/test_production_continuity.py
+
+      - name: Verify durable SCAR persistence
+        run: |
+          python -m pytest -q tests/test_scar_ledger.py tests/test_scar_durable.py
+
+      - name: Verify HeavyJudge and dual-gate paths
+        run: |
+          python -m pytest -q \
+            backend/coordination/test_dual_gate_path.py \
+            tests/test_heavy_judge_gate.py \
+            tests/test_judge_composition.py \
+            tests/test_smart_provider_router.py \
+            tests/test_ai_router_dual_gate.py \
+            tests/test_loss_prevention_ledger.py \
+            tests/test_provider_usage_nulls.py \
+            tests/test_agents.py
+
+      - name: Install locked Node dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Verify owner-gated Node dispatcher integration
+        run: |
+          node tests/test_offline_tool_dispatcher_integration.js
