@@ -3,7 +3,6 @@ name: Python Build and Run
 on:
   push:
     branches:
-      - gpt/parallel12-pqc-ecosystem-20261218
       - Collaboration
       - main
       - Claude
@@ -29,16 +28,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: python-build-run-${{ github.ref }}
+  group: python-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-run:
-    name: Build and run Sovereignty AI Studio
+  test:
+    name: Python and Node regression gates
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
+
     steps:
-      - name: Checkout source
+      - name: Checkout triggering revision
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
@@ -53,89 +53,86 @@ jobs:
             requirements-pqc.txt
             pyproject.toml
 
-      - name: Set up Node.js
+      - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            node-bridge/package-lock.json
+          cache-dependency-path: package-lock.json
 
-      - name: Build standardized liboqs runtime
-        shell: bash
+      - name: Install native build tools for liboqs
         run: |
-          set -Eeuo pipefail
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends build-essential cmake ninja-build libssl-dev
-          export OQS_INSTALL_PATH="$RUNNER_TEMP/liboqs"
-          git clone --depth 1 --branch 0.17.0 https://github.com/open-quantum-safe/liboqs.git "$RUNNER_TEMP/liboqs-src"
-          cmake -S "$RUNNER_TEMP/liboqs-src" -B "$RUNNER_TEMP/liboqs-build" -GNinja \
-            -DCMAKE_INSTALL_PREFIX="$OQS_INSTALL_PATH" \
-            -DBUILD_SHARED_LIBS=ON \
-            -DOQS_ALGS_ENABLED=STD \
-            -DOQS_BUILD_ONLY_LIB=ON
-          cmake --build "$RUNNER_TEMP/liboqs-build" --parallel 2
-          cmake --install "$RUNNER_TEMP/liboqs-build"
-          echo "OQS_INSTALL_PATH=$OQS_INSTALL_PATH" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=$OQS_INSTALL_PATH/lib:$OQS_INSTALL_PATH/lib64:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          sudo apt-get install --yes --no-install-recommends build-essential cmake ninja-build
 
-      - name: Build Python runtime dependencies
-        shell: bash
+      - name: Install Python project and PQC test dependencies
         run: |
-          set -Eeuo pipefail
-          python -m venv .venv
-          .venv/bin/python -m pip install --upgrade pip
-          .venv/bin/python -m pip install -r requirements-runtime.txt -r requirements-pqc.txt
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-pqc.txt
+          python -m pip install --editable ".[test]"
 
-      - name: Build Node.js runtimes
-        shell: bash
+      - name: Verify real BLAKE3 and ML-DSA-87
         run: |
-          set -Eeuo pipefail
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm ci --prefix node-bridge --ignore-scripts --no-audit --no-fund
-          cargo --version
-          node --version
-          .venv/bin/python --version
+          python -m pytest -q tests/test_crypto_realness.py
 
-      - name: Start canonical runtime and confirm live services
-        shell: bash
-        env:
-          PYTHON_BIN: ${{ github.workspace }}/.venv/bin/python
-          OQS_INSTALL_PATH: ${{ runner.temp }}/liboqs
-          SG_NETWORK_MODE: offline
-          SG_ENABLE_REMOTE_NETWORK: "0"
-          SG_EXTERNAL_NETWORK_POLICY_APPROVED: "0"
-          SG_PORT: "9897"
-          PORT: "9898"
-          PORT_UNIFIED: "9899"
-          NODE_BRIDGE_PORT: "9899"
-          SG_DEVICE_MODE: ghost
-          SOVEREIGN_STATE_ROOT: ${{ runner.temp }}/sovereignty-state
-          SOVEREIGN_STATE_PATH: ${{ runner.temp }}/sovereignty-state/state/canonical.json
-          SCAR_PATH: ${{ runner.temp }}/sovereignty-state/audit/runtime.jsonl
-          SOVEREIGNTY_CONTINUITY_LEDGER: ${{ runner.temp }}/sovereignty-state/continuity/checkpoints.jsonl
+      - name: Verify GateOne receipts, attestation, and read-only MCP
         run: |
-          set -Eeuo pipefail
-          mkdir -p "$RUNNER_TEMP/sovereignty-state"
-          bash ./START_SERVER.sh > "$RUNNER_TEMP/sovereignty-runtime.log" 2>&1 &
-          runtime_pid=$!
-          finish() {
-            status=$?
-            trap - EXIT INT TERM
-            if kill -0 "$runtime_pid" 2>/dev/null; then
-              kill -TERM "$runtime_pid" 2>/dev/null || true
-            fi
-            wait "$runtime_pid" 2>/dev/null || true
-            cat "$RUNNER_TEMP/sovereignty-runtime.log"
-            exit "$status"
+          python -m pytest -q --junitxml=pqc-mcp-tests.xml \
+            tests/test_gate_receipt_verifier.py \
+            tests/test_gateone_pqc_verifier_v2.py \
+            tests/test_mcp_server_gate_receipt.py \
+            tests/test_mcp_server.py \
+            tests/test_dashboard_git_readonly.py
+          python - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("pqc-mcp-tests.xml").getroot()
+          suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
+          totals = {
+              key: sum(int(suite.get(key, "0")) for suite in suites)
+              for key in ("tests", "skipped", "failures", "errors")
           }
-          trap finish EXIT INT TERM
+          print("PQC_MCP_TESTS=" + " ".join(f"{key.upper()}={value}" for key, value in totals.items()))
+          if totals["tests"] == 0 or any(totals[key] for key in ("skipped", "failures", "errors")):
+              sys.exit("GateOne/MCP regression gate requires executed tests and zero skips, failures, or errors")
+          PY
 
-          .venv/bin/python - <<'PY'
-          import json
-          import time
-          import urllib.request
+      - name: Verify model watcher and SCAR integration
+        run: |
+          python -m pytest -q tests/test_ai_model_watcher_scar_record.py
+
+      - name: Verify offline dispatcher
+        run: |
+          python -m pytest -q tests/unit/test_offline_tool_dispatcher.py
+
+      - name: Verify local inference fail-closed behavior
+        run: |
+          python -m pytest -q \
+            tests/test_bridge_server.py \
+            tests/test_sovereign_api_provider.py \
+            tests/test_local_inference_health.py
+
+      - name: Verify production continuity
+        run: |
+          python scripts/validate_production_continuity.py
+          python -m pytest -q tests/test_production_continuity.py
+
+      - name: Verify durable SCAR persistence
+        run: |
+          python -m pytest -q tests/test_scar_ledger.py tests/test_scar_durable.py
+
+      - name: Verify HeavyJudge and dual-gate paths
+        run: |
+          python -m pytest -q \
+            backend/coordination/test_dual_gate_path.py \
+            tests/test_heavy_judge_gate.py \
+            tests/test_judge_composition.py \
+            tests/test_smart_provider_router.py \
+            tests/test_ai_router_dual_gate.py \
+            tests/test_loss_prevention_ledger.py \
+            tests/test_provider_usage_nulls.py \
+            tests/test_agents.py
 
       - name: Install locked Node dependencies
         run: |
