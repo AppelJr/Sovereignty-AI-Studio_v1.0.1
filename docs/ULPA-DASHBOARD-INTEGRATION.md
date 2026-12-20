@@ -21,7 +21,16 @@ The dashboard never receives the ULPA bearer token. The proxy accepts only GET r
 
 ## Start
 
-Start the ULPA service as documented in `AI-SI-Universal-Loss-Prevention-Audit/docs/STUDIO-DASHBOARD-INTEGRATION.md`. Set `ULPA_API_HOST=127.0.0.1`, `ULPA_API_PORT=9896`, and the same private `ULPA_API_TOKEN` in the Studio server process. Start the existing Studio dashboard on `9898`. The UI adds an `ULPA` item to the bottom bar.
+Start the ULPA service as documented in `AI-SI-Universal-Loss-Prevention-Audit/docs/STUDIO-DASHBOARD-INTEGRATION.md`. In the Studio repository shell, load the same private token without printing it and start the dashboard:
+
+```sh
+export ULPA_API_HOST=127.0.0.1
+export ULPA_API_PORT=9896
+export ULPA_API_TOKEN="$(cat /absolute/path/to/AI-SI-Universal-Loss-Prevention-Audit/.ulpa-api-token)"
+npm run dashboard
+```
+
+Do not print or commit the token. The UI adds an `ULPA` item to the bottom bar.
 
 ## Evidence semantics
 
