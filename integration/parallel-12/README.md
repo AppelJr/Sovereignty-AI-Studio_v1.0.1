@@ -43,3 +43,15 @@ python3 -m pytest -q
 
 Then run repository-native checks in each affected checkout. Do not promote
 until all stage-specific tests and cross-repository evidence checks pass.
+
+
+## Reconciled ecosystem baseline — 2026-12-18
+
+- `registry.json`: the twelve repository IDs and stage dependencies used by the coordinator.
+- `federation-manifest.json`: current AppelJr repository identities, fork/source lineage, default branches, integration refs, exact baseline commit pins, open PRs, and observed CI evidence.
+- `crypto-profile.json`: shared policy for ML-DSA-87 (FIPS 204), ML-KEM-768 (FIPS 203), SLH-DSA (FIPS 205 with explicit parameter selection), and BLAKE3-512.
+- JSON schemas and `test_federation_manifest.py` validate the registry baseline. The previous `binding-manifest.json` is retained as a superseded historical record.
+
+A matching branch name is not proof of synchronization. Missing workflow evidence remains NOT_RUN or UNPROVEN. HMAC is a symmetric MAC, not a public-key signature or PQC: HMAC-based owner identity, authorization, provenance, or SCAR signer paths are prohibited and must migrate to ML-DSA-87. Legitimate symmetric MAC use is not mechanically replaced. Ed25519 is not a PQC fallback; it is permitted only as a separately identified companion when the SCAR contract requires dual signatures.
+
+No private key belongs in this repository or in SCAR. Missing PQC providers or algorithms fail closed. This PR does not authorize merge, default-branch writes, deployment, production key generation, or Knowledge Seal.

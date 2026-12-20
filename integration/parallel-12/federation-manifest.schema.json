@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "manifest_version",
+    "contract",
+    "as_of",
+    "owner",
+    "owner_decision",
+    "status",
+    "registry_ref",
+    "crypto_profile_ref",
+    "members",
+    "supporting_repositories",
+    "stages",
+    "dependency_edges",
+    "governance"
+  ],
+  "properties": {
+    "contract": {
+      "const": "SOVEREIGNTY_PARALLEL_12/2.0"
+    },
+    "members": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "repository",
+          "role",
+          "default_branch",
+          "baseline_ref",
+          "baseline_sha",
+          "integration_branch_present",
+          "default_branch_protected",
+          "ci_status"
+        ],
+        "properties": {
+          "baseline_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "ci_status": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "NOT_RUN",
+              "BLOCKED",
+              "UNPROVEN",
+              "INSUFFICIENT_EVIDENCE",
+              "STALE"
+            ]
+          },
+          "default_branch_protected": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "supporting_repositories": {
+      "type": "array"
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1
+    },
+    "governance": {
+      "type": "object",
+      "required": [
+        "main_or_default_branches_modified",
+        "upstream_writes",
+        "secrets_added",
+        "merge_state",
+        "deployment_state",
+        "seal_state"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

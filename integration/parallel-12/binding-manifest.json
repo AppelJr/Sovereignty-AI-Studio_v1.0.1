@@ -3,7 +3,7 @@
   "name": "Sovereignty AI Cross-Repository Binding",
   "as_of_date": "2026-12-09",
   "owner": "Appel420",
-  "state": "INTEGRATION_IN_PROGRESS",
+  "state": "SUPERSEDED_HISTORICAL_BASELINE",
   "authority_chain": [
     "Human Owner",
     "Genesis",
@@ -212,5 +212,8 @@
     "production_keys_generated": false,
     "automatic_receipt_transport": "NOT_IMPLEMENTED",
     "no_claimed_runtime_pass_without_workflow_evidence": true
-  }
+  },
+  "superseded_by": "federation-manifest.json",
+  "superseded_on": "2026-12-18",
+  "note": "Historical 2026-12-09 pin set. Repository identities, branches, commit pins, and CI observations are stale. Use federation-manifest.json and registry.json for the reconciled Parallel-12 baseline."
 }

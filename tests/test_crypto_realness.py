@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from blake3 import blake3
 import oqs
 
@@ -77,3 +79,46 @@ def test_mldsa87_sign_verify_round_trip_with_ephemeral_test_key() -> None:
         public_key = signer.generate_keypair()
         signature = signer.sign(message)
         assert signer.verify(message, signature, public_key) is True
+
+
+def test_blake3_512_uses_real_xof_output_length() -> None:
+    digest = blake3(b"").hexdigest(length=64)
+    assert digest.startswith("af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262")
+    assert len(digest) == 128
+
+
+def test_mlkem768_encapsulation_decapsulation_round_trip() -> None:
+    with oqs.KeyEncapsulation("ML-KEM-768") as recipient:
+        public_key = recipient.generate_keypair()
+        secret_key = recipient.export_secret_key()
+    with oqs.KeyEncapsulation("ML-KEM-768") as sender:
+        ciphertext, sender_secret = sender.encap_secret(public_key)
+    with oqs.KeyEncapsulation("ML-KEM-768", secret_key=secret_key) as recipient:
+        recipient_secret = recipient.decap_secret(ciphertext)
+    assert sender_secret == recipient_secret
+    assert len(sender_secret) == 32
+
+
+def test_slh_dsa_enabled_fips205_parameter_set_round_trip() -> None:
+    message = b"Parallel-12 SLH-DSA FIPS 205 CI conformance smoke test"
+    available = sorted(name for name in oqs.get_enabled_sig_mechanisms() if name.startswith("SLH-DSA-"))
+    assert available, "liboqs runtime exposes no enabled FIPS 205 SLH-DSA parameter set"
+    algorithm = available[0]
+    with oqs.Signature(algorithm) as signer:
+        public_key = signer.generate_keypair()
+        signature = signer.sign(message)
+    with oqs.Signature(algorithm) as verifier:
+        assert verifier.verify(message, signature, public_key) is True
+        assert verifier.verify(message + b"!", signature, public_key) is False
+
+
+def test_liboqs_rejects_short_mldsa_public_key() -> None:
+    with oqs.Signature("ML-DSA-87") as verifier:
+        with pytest.raises(ValueError):
+            verifier.verify(b"short-key rejection", b"\\x00", b"\\x00" * 32)
+
+
+def test_liboqs_rejects_short_mlkem_public_key() -> None:
+    with oqs.KeyEncapsulation("ML-KEM-768") as kem:
+        with pytest.raises(ValueError):
+            kem.encap_secret(b"\\x00")

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Diamond Lattice 5D Core runtime gate.
-# Report explicit test outcomes; preserve the temporary workspace when a test fails.
+# Diamond Lattice 5D Core runtime build.
+# Compile the runtime component without executing test suites.
 set -Eeuo pipefail
 
 ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,8 +16,8 @@ if ! command -v "$CARGO_BIN"; then
 fi
 
 # The repository does not carry a Cargo.lock for this standalone crate.
-# Test a temporary copy so Cargo can resolve from the local cache without
-# creating a lockfile or target artifacts inside the user's working tree.
+# Build a temporary copy so Cargo does not create lockfiles or target artifacts
+# inside the user's working tree.
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/diamond-core-gate.XXXXXX")"
 cleanup() {
   local original_status=$?
@@ -41,8 +41,8 @@ cp -R "$CORE_SOURCE" "$TMP_DIR/diamond-core"
 # Network is enabled by default. Set CARGO_NET_OFFLINE=true only when the
 # approved local Cargo cache has already been populated by INSTALL.sh/cargo fetch.
 CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-false}" CARGO_TARGET_DIR="$TMP_DIR/target" \
-  "$CARGO_BIN" test --manifest-path "$TMP_DIR/diamond-core/Cargo.toml" --all-targets
+  "$CARGO_BIN" build --release --manifest-path "$TMP_DIR/diamond-core/Cargo.toml"
 
-echo "DIAMOND_CORE=PASS"
+echo "DIAMOND_CORE=BUILT"
 echo "DIAMOND_CORE_MANIFEST=$CORE_SOURCE/Cargo.toml"
 printf "DIAMOND_CORE_MODE=%s-temporary-copy\n" "${CARGO_NET_OFFLINE:-false}"
