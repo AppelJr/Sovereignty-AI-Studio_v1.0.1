@@ -94,7 +94,7 @@ jobs:
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/sovereignty-state"
-          ./START_SERVER.sh > "$RUNNER_TEMP/sovereignty-runtime.log" 2>&1 &
+          bash ./START_SERVER.sh > "$RUNNER_TEMP/sovereignty-runtime.log" 2>&1 &
           runtime_pid=$!
           finish() {
             status=$?
