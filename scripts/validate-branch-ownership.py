@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.coordination import BranchRegistry, DevAssistRouter
+from backend.coordination import BranchRegistry, DevAssist420Router
 
 
 def current_branch(root: Path) -> str:

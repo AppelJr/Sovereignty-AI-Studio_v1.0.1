@@ -3,13 +3,13 @@
 
 ## Authority
 
-`Appel420/Sovereign-DevAssist420` is the clean execution participant. `Appel420/Sovereignty-AI-Studio` is the presentation/control surface. The Studio must never become an authority source merely because it can call DevAssist.
+`Appel420/Sovereign-DevAssist420` is the clean execution participant. `Appel420/Sovereignty-AI-Studio` is the presentation/control surface. The Studio must never become an authority source merely because it can call DevAssist420.
 
 The canonical sequence is:
 
 `OWNER AUTHENTICATION → SESSION → PROPOSAL → POLICY/RISK REVIEW → OWNER CONFIRMATION → FOLD GRANT/REGRANT → FOLD AUTHORIZE_AND_COMMIT → EXECUTION → VERIFICATION → EVIDENCE`
 
-DevAssist receives only already-authorized work. Its own repository explicitly defines the owner → policy → confirmation → Fold → operation boundary and rejects AI/MCP/provider authority delegation. 
+DevAssist420 receives only already-authorized work. Its own repository explicitly defines the owner → policy → confirmation → Fold → operation boundary and rejects AI/MCP/provider authority delegation. 
 
 ## Stateful / stateless boundary
 
@@ -58,7 +58,7 @@ The integration should emit auditable transitions for authentication, proposal, 
 
 ## Repository separation
 
-This integration does **not** import the legacy DevAssist420 Vercel/v0 React/TSX/Google-OAuth architecture. The clean DevAssist repository remains separate. Its documented integration target is Sovereignty-AI-Studio.
+This integration does **not** import the legacy DevAssist420 Vercel/v0 React/TSX/Google-OAuth architecture. The clean DevAssist420 repository remains separate. Its documented integration target is Sovereignty-AI-Studio.
 
 # Sovereign DevAssist420 / SGHv119 integration
 
@@ -66,7 +66,7 @@ This integration keeps DevAssist420 separate from the Studio repository while ma
 
 ## Boundary
 
-`DevAssist420SGHv119.html` → `sghv119-bootstrap.js` → `devassist420-bridge.js` → local DevAssist service → Human/Policy Gate → FoldAuthority → execution.
+`DevAssist420SGHv119.html` → `sghv119-bootstrap.js` → `devassist420-bridge.js` → local DevAssist420 service → Human/Policy Gate → FoldAuthority → execution.
 
 The browser adapter is deliberately **not** an authority source. It cannot grant capabilities, manufacture a Fold capability, or bypass owner authentication.
 
@@ -78,7 +78,7 @@ The browser adapter is deliberately **not** an authority source. It cannot grant
 4. Obtain explicit owner confirmation where required.
 5. Map the successful gate result to the exact Fold `subject/object/operation/epoch` tuple.
 6. Call Fold `grant` or `regrant`.
-7. Only after Fold success may DevAssist execute or instantiate a model.
+7. Only after Fold success may DevAssist420 execute or instantiate a model.
 8. Every consequential execution remains bound to the capability/session/epoch and uses Fold `authorize_and_commit`.
 9. Verification failure, authorization denial, malformed authorization output, or unavailable authority fails closed.
 

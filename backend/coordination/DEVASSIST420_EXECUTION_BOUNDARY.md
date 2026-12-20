@@ -1,7 +1,7 @@
 # v0.1 execution boundary note
 
-The repository already contains the narrow DevAssist execution boundary in
-`backend/coordination/devassist_adapter.py`.
+The repository already contains the narrow DevAssist420 execution boundary in
+`backend/coordination/devassist420_adapter.py`.
 
 It accepts only an approved `RouteDecision`, executes an injected local
 executor, and returns an `ExecutionReceipt`. It does not authorize, route,

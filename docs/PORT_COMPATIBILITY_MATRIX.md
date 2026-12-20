@@ -17,7 +17,7 @@ This matrix separates implemented behavior from the endpoint list in the target 
 | 9898 Dashboard | POST /internal/events | IMPLEMENTED WITH TOKEN | Requires SG_DASHBOARD_EVENT_TOKEN of at least 32 bytes |
 | 9899 Unified | GET /health | IMPLEMENTED | Node bridge health |
 | 9899 Unified | GET /api/devassist420/provider-policy | IMPLEMENTED | Read-only policy view |
-| 9899 Unified | GET /api/devassist/status | IMPLEMENTED | Trust/readiness status; may report blockers |
+| 9899 Unified | GET /api/devassist420/status | IMPLEMENTED | Trust/readiness status; may report blockers |
 | 9899 Unified | /api/v1/* | EXISTING PROXY | Fixed FastAPI upstream from existing Node bridge configuration |
 | 9899 Unified | WebSocket / and /ws/alerts | EXISTING | Node bridge channels |
 | 8080 / 8443 | Keycloak | CONFIGURED PORTS; DEVICE CHECK PENDING | HTTP / HTTPS identity provider |

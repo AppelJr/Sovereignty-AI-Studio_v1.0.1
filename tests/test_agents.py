@@ -74,7 +74,7 @@ class TestJudgeAgent:
         await self.judge.release_task("agent_x", "nonexistent_resource")
 
 
-# ── AIRouterAgent provider selection ─────────────────────────────────────────
+# ── AIRouterAgent governed dispatch ─────────────────────────────────────────
 
 from agents.ai_router_agent.router import (
     AIRouterAgent,
@@ -84,7 +84,21 @@ from agents.ai_router_agent.router import (
     PROVIDER_ANTHROPIC,
     PROVIDER_XAI,
 )
-import agents.ai_router_agent.router as router_module
+
+
+class FakeGovernedRouter:
+    available_providers = ["openai", "anthropic", "xai"]
+    governance_ready = True
+
+    def __init__(self, error=None):
+        self.calls = []
+        self.error = error
+
+    async def chat(self, **kwargs):
+        self.calls.append(kwargs)
+        if self.error:
+            raise self.error
+        return {"text": "governed-result", "release_receipt": {"release_status": "PASS"}}
 
 
 class TestAIRouterProviderSelection:
@@ -92,23 +106,19 @@ class TestAIRouterProviderSelection:
         monkeypatch.delenv("OPENAI_API_KEY", raising=False)
         monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
         monkeypatch.delenv("XAI_API_KEY", raising=False)
-        result = _select_provider("code")
-        assert result is None
+        assert _select_provider("code") is None
 
     def test_selects_openai_for_code(self, monkeypatch):
         monkeypatch.setenv("OPENAI_API_KEY", "test-key")
         monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
         monkeypatch.delenv("XAI_API_KEY", raising=False)
-        result = _select_provider("code")
-        assert result == PROVIDER_OPENAI
+        assert _select_provider("code") == PROVIDER_OPENAI
 
     def test_falls_back_when_preferred_missing(self, monkeypatch):
         monkeypatch.delenv("OPENAI_API_KEY", raising=False)
         monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
         monkeypatch.delenv("XAI_API_KEY", raising=False)
-        # "code" prefers openai, but falls back to anthropic
-        result = _select_provider("code")
-        assert result == PROVIDER_ANTHROPIC
+        assert _select_provider("code") == PROVIDER_ANTHROPIC
 
     def test_key_available_true(self, monkeypatch):
         monkeypatch.setenv("XAI_API_KEY", "abc")
@@ -122,75 +132,81 @@ class TestAIRouterProviderSelection:
 class TestAIRouterAgent:
     def setup_method(self):
         self.judge = JudgeAgent()
-        self.agent = AIRouterAgent(self.judge)
+        self.governed = FakeGovernedRouter()
+        self.agent = AIRouterAgent(self.judge, governed_router=self.governed)
 
     @pytest.mark.asyncio
-    async def test_route_uses_preferred_provider_and_releases_lock(self, monkeypatch):
-        captured = {}
-
-        async def fake_call(prompt, system):
-            captured["prompt"] = prompt
-            captured["system"] = system
-            return "anthropic-result"
-
+    async def test_route_uses_governed_router_and_releases_lock(self, monkeypatch):
         monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
         monkeypatch.delenv("OPENAI_API_KEY", raising=False)
         monkeypatch.delenv("XAI_API_KEY", raising=False)
-        monkeypatch.setitem(router_module._PROVIDER_CALLERS, PROVIDER_ANTHROPIC, fake_call)
-
-        ok, result = await self.agent.route(
-            {"task_type": "analysis", "prompt": "summarise", "system": "system"}
-        )
-
+        ok, result = await self.agent.route({
+            "task_type": "analysis",
+            "prompt": "summarise",
+            "system": "system",
+            "authorization_proof": "signed-gate-proof",
+            "task_id": "task-123",
+        })
         assert ok is True
-        assert result == "anthropic-result"
-        assert captured == {"prompt": "summarise", "system": "system"}
-
+        assert result["text"] == "governed-result"
+        assert self.governed.calls[0]["prompt"] == "summarise"
+        assert self.governed.calls[0]["authorization_proof"] == "signed-gate-proof"
+        assert self.governed.calls[0]["task_id"] == "task-123"
+        assert self.governed.calls[0]["preferred_provider"] == PROVIDER_ANTHROPIC
         approved, _ = await self.judge.approve_task(
             "other_agent", {"resource": PROVIDER_ANTHROPIC}
         )
         assert approved is True
 
     @pytest.mark.asyncio
-    async def test_route_rejects_when_judge_denies(self, monkeypatch):
-        called = False
-
-        async def fake_call(prompt, system):
-            nonlocal called
-            called = True
-            return "should-not-run"
-
-        monkeypatch.setenv("OPENAI_API_KEY", "test-key")
-        monkeypatch.setitem(router_module._PROVIDER_CALLERS, PROVIDER_OPENAI, fake_call)
-
-        async def deny(agent_id, task):
-            return False, "locked"
-
-        monkeypatch.setattr(self.judge, "approve_task", deny)
-
-        ok, result = await self.agent.route({"task_type": "code", "prompt": "hi"})
-
+    async def test_missing_gate_proof_never_calls_governed_router(self):
+        ok, result = await self.agent.route({
+            "task_type": "code", "prompt": "hi", "task_id": "task-123",
+        })
         assert ok is False
-        assert "Judge rejected task" in result
-        assert called is False
+        assert "Gate authorization_proof is required" in result
+        assert self.governed.calls == []
 
     @pytest.mark.asyncio
-    async def test_route_releases_lock_after_provider_failure(self, monkeypatch):
-        async def boom(prompt, system):
-            raise RuntimeError("boom")
-
+    async def test_route_rejects_when_judge_denies(self, monkeypatch):
         monkeypatch.setenv("OPENAI_API_KEY", "test-key")
-        monkeypatch.setitem(router_module._PROVIDER_CALLERS, PROVIDER_OPENAI, boom)
-
-        ok, result = await self.agent.route({"task_type": "code", "prompt": "hi"})
-
+        async def deny(agent_id, task):
+            return False, "locked"
+        monkeypatch.setattr(self.judge, "approve_task", deny)
+        ok, result = await self.agent.route({
+            "task_type": "code", "prompt": "hi",
+            "authorization_proof": "signed-gate-proof", "task_id": "task-123",
+        })
         assert ok is False
-        assert "Provider 'openai' error: boom" == result
+        assert "Judge rejected task" in result
+        assert self.governed.calls == []
 
+    @pytest.mark.asyncio
+    async def test_route_releases_lock_after_governed_failure(self, monkeypatch):
+        self.governed.error = RuntimeError("withheld")
+        monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+        ok, result = await self.agent.route({
+            "task_type": "code", "prompt": "hi",
+            "authorization_proof": "signed-gate-proof", "task_id": "task-123",
+        })
+        assert ok is False
+        assert result == "Governed provider dispatch withheld: RuntimeError"
         approved, _ = await self.judge.approve_task(
             "other_agent", {"resource": PROVIDER_OPENAI}
         )
         assert approved is True
+
+    @pytest.mark.asyncio
+    async def test_unbound_governance_never_dispatches(self, monkeypatch):
+        monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+        self.governed.governance_ready = False
+        ok, result = await self.agent.route({
+            "task_type": "code", "prompt": "hi",
+            "authorization_proof": "signed-gate-proof", "task_id": "task-123",
+        })
+        assert ok is False
+        assert "runtime are not bound" in result
+        assert self.governed.calls == []
 
 
 # ── PluginAgent ───────────────────────────────────────────────────────────────

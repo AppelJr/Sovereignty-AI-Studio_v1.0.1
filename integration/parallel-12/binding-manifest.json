@@ -111,7 +111,7 @@
     {
       "role": "local_execution_coordinator",
       "repository": "Sovereignty-0ne/DevAssist420",
-      "branch": "integration/genesis-gateone-sai-devassist-20261209",
+      "branch": "integration/genesis-gateone-sai-devassist420-20261209",
       "commit": "8a8d1180247132610fee50f3440b63f6e8624852",
       "pull_request": 18,
       "pull_request_state": "OPEN_DRAFT",

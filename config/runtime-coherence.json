@@ -11,8 +11,8 @@
     "transport": "frontend/runtime/transport.js",
     "hawking_channel": "frontend/runtime/hawking-channel.js",
     "hawking_integration": "frontend/runtime/sg-hawking-integration.js",
-    "devassist_handler": "node-bridge/devassist420-handler.js",
-    "devassist_preload": "node-bridge/devassist420-preload.js"
+    "devassist420_handler": "node-bridge/devassist420-handler.js",
+    "devassist420_preload": "node-bridge/devassist420-preload.js"
   },
   "ports": {
     "python_bridge": 9897,

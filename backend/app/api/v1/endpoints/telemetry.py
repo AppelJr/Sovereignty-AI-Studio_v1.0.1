@@ -1,7 +1,7 @@
 """
 Telemetry API endpoints — system health, AI metrics, agent status.
 """
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 
 from app.dependencies import get_current_active_user
@@ -10,6 +10,10 @@ from app.services.telemetry import telemetry
 from app.services.agent_registry import agent_registry
 from app.services.judge_supervisor import judge_supervisor
 from app.services.event_bus import event_bus
+from app.services.loss_prevention import (
+    LossPreventionLedgerError,
+    loss_prevention_ledger,
+)
 
 router = APIRouter()
 
@@ -35,6 +39,32 @@ async def get_metrics(
             "subscriber_count": event_bus.subscriber_count,
         },
     }
+
+
+@router.get("/loss-prevention")
+async def get_loss_prevention_metrics(
+    current_user: User = Depends(get_current_active_user),
+):
+    """Return verified invocation accounting; unknown usage remains unknown."""
+    try:
+        return loss_prevention_ledger.metrics()
+    except LossPreventionLedgerError as exc:
+        raise HTTPException(status_code=503, detail="Loss-prevention ledger integrity unavailable") from exc
+
+
+@router.get("/loss-prevention/events")
+async def get_loss_prevention_events(
+    limit: int = Query(50, ge=1, le=500),
+    current_user: User = Depends(get_current_active_user),
+):
+    """Return sanitized numeric invocation events and their chain hashes."""
+    try:
+        return {
+            "ledger": loss_prevention_ledger.verify_chain(),
+            "events": loss_prevention_ledger.recent_events(limit=limit),
+        }
+    except LossPreventionLedgerError as exc:
+        raise HTTPException(status_code=503, detail="Loss-prevention ledger integrity unavailable") from exc
 
 
 @router.get("/metrics/prometheus", response_class=PlainTextResponse)

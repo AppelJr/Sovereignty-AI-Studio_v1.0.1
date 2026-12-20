@@ -2,7 +2,7 @@
 // SovereigntyGuard
 //
 // Local-first device client for Sovereignty AI Studio / DevAssist420.
-// Control-plane traffic uses the loopback DevAssist bridge on port 9899.
+// Control-plane traffic uses the loopback DevAssist420 bridge on port 9899.
 
 import Foundation
 #if canImport(UIKit)
@@ -30,18 +30,18 @@ public final class SovereigntyAPIClient: @unchecked Sendable {
 
     // MARK: - DevAssist420 device bridge
 
-    /// Returns the same role/agreement state exposed by the local DevAssist bridge.
+    /// Returns the same role/agreement state exposed by the local DevAssist420 bridge.
     public func devAssistAgreement() async throws -> [String: Any] {
-        let data = try await get(path: "/api/devassist/agreement")
+        let data = try await get(path: "/api/devassist420/agreement")
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw APIError.invalidResponse
         }
         return json
     }
 
-    /// Send device/voice text through the single governed DevAssist entry point.
+    /// Send device/voice text through the single governed DevAssist420 entry point.
     /// The bridge performs canonical-state, identity, policy, routing, inference and SCAR checks.
-    public func sendToDevAssist(text: String,
+    public func sendToDevAssist420(text: String,
                                 action: String = "chat",
                                 requesterID: String? = nil,
                                 prefer: String = "local") async throws -> [String: Any] {

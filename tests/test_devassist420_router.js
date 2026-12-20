@@ -26,8 +26,8 @@ const { createExecutionPolicy } = require('../backend/policy/execution_policy');
 const {
   ROUTE,
   ROUTER_REASON,
-  createDevAssistRouter
-} = require('../backend/coordination/devassist_router');
+  createDevAssist420Router
+} = require('../backend/coordination/devassist420_router');
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'router-'));
 let failures = 0;
@@ -58,7 +58,7 @@ const participant = createParticipantIdentity({
 });
 registry.register(participant);
 
-const router = createDevAssistRouter({
+const router = createDevAssist420Router({
   identityRegistry: registry,
   policy: createExecutionPolicy(),
   orchestratorId: 'DevAssist420'
@@ -124,7 +124,7 @@ check('orchestrator describe is never root', () => {
 });
 
 check('resource constrained → RESOURCE_WAIT not unauthorized deny', () => {
-  const tight = createDevAssistRouter({
+  const tight = createDevAssist420Router({
     identityRegistry: registry,
     policy: createExecutionPolicy({ cpu_ok: false }),
     orchestratorId: 'DevAssist420'

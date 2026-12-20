@@ -10,7 +10,7 @@ const { verifyOwnerSession } = require('../backend/integration/session_proof');
 const { loadPolicy, decideProvider, writePolicy } = require('../backend/integration/provider_policy');
 
 const STATE_PATH = process.env.SOVEREIGN_STATE_PATH || path.resolve('state/canonical.json');
-const SCAR_PATH = process.env.SCAR_PATH || path.resolve('AUDIT/devassist-device.jsonl');
+const SCAR_PATH = process.env.SCAR_PATH || path.resolve('AUDIT/devassist420-device.jsonl');
 const PYTHON_WS_URL = process.env.SOVEREIGN_PYTHON_WS_URL || 'ws://127.0.0.1:9897';
 const AUTH_TTL_MS = 60 * 1000;
 const MAX_TEXT = 10000;
@@ -135,7 +135,7 @@ function authorize(body, proof) {
     return { state: 'DENY', reason: 'PROVIDER_ADAPTER_NOT_CONNECTED_TO_CANONICAL_EXECUTION_PATH', request, provider_policy: providerDecision, agreement: AGREEMENT };
   }
   const p = verifiedPipeline(session.identity_id);
-  const route = p.devassist.route(canonical, request);
+  const route = p.devassist420.route(canonical, request);
   const evidence = recordVerified(p, { participant: session.identity_id, action: request.action, result: route.route === 'deny' ? 'DENY' : 'ALLOW', details: { route: route.route, reason: route.reason, policy_reason: route.policy_reason, session_id: session.session_id } });
   if (!evidence || evidence.ok !== true) return { state: 'DENY', reason: 'SCAR_PERSISTENCE_FAILED', request, agreement: AGREEMENT };
   if (route.route !== 'local') return { state: route.route === 'resource_wait' ? 'REQUIRE_APPROVAL' : 'DENY', reason: route.reason, request, evidence, agreement: AGREEMENT };
@@ -417,7 +417,7 @@ async function status() {
 
 function route(req, res) {
   const url = new URL(req.url, 'http://127.0.0.1');
-  if (req.method === 'GET' && (url.pathname === '/api/devassist/status' || url.pathname === '/api/devassist420/status')) {
+  if (req.method === 'GET' && url.pathname === '/api/devassist420/status') {
     status().then(value => json(res, 200, value)).catch(error => json(res, 503, { status: 'error', service: 'DevAssist420', reason: error.message, agreement: AGREEMENT }));
     return true;
   }
@@ -425,12 +425,12 @@ function route(req, res) {
     try { return json(res, 200, { state: 'READ_ONLY_POLICY', policy: loadPolicy() }); }
     catch (error) { return json(res, 503, { state: 'DENY', reason: error.message }); }
   }
-  if (req.method === 'GET' && url.pathname === '/api/devassist/agreement') return json(res, 200, AGREEMENT);
+  if (req.method === 'GET' && url.pathname === '/api/devassist420/agreement') return json(res, 200, AGREEMENT);
   const allowedPaths = [
-    '/api/devassist420/authorize','/api/devassist/authorize',
-    '/api/devassist420/execute','/api/devassist/execute',
+    '/api/devassist420/authorize',
+    '/api/devassist420/execute',
     '/api/devassist420/tools/execute',
-    '/api/devassist/message','/api/devassist420/provider-policy'
+    '/api/devassist420/message','/api/devassist420/provider-policy'
   ];
   if (req.method !== 'POST' || !allowedPaths.includes(url.pathname)) return false;
   let raw = '';

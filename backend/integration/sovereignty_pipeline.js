@@ -19,7 +19,7 @@ const {
   createParticipantIdentity
 } = require('../identity/identity_adapter');
 const { createExecutionPolicy } = require('../policy/execution_policy');
-const { createDevAssistRouter } = require('../coordination/devassist_router');
+const { createDevAssist420Router } = require('../coordination/devassist420_router');
 const { createInferenceRouter } = require('../inference/router');
 const { createScarLogger } = require('../audit/scar_logger');
 const { createUlpaRecord } = require('../audit/ulpa');
@@ -73,7 +73,7 @@ function createSovereigntyPipeline(options) {
     registry.register(createParticipantIdentity(participant));
   }
 
-  const devassist = createDevAssistRouter({
+  const devassist420 = createDevAssist420Router({
     identityRegistry: registry,
     policy,
     orchestratorId: options.orchestratorId || 'DevAssist420'
@@ -147,7 +147,7 @@ function createSovereigntyPipeline(options) {
       };
     }
 
-    const route = devassist.route(canonical, request);
+    const route = devassist420.route(canonical, request);
     if (route.route === 'deny') {
       const audit = record({
         participant: request.requester_id,
@@ -189,7 +189,7 @@ function createSovereigntyPipeline(options) {
     };
   }
 
-  return Object.freeze({ execute, record, scar, registry, policy, devassist, inference });
+  return Object.freeze({ execute, record, scar, registry, policy, devassist420, inference });
 }
 
 module.exports = { createSovereigntyPipeline, modelAttribution };

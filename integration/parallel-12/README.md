@@ -25,7 +25,7 @@ registered by a reviewed integration layer. Missing adapters block the stage.
 ## Current adapter status
 
 The integration branch contains initial adapters for Genesis, GateOne, the Gate
-contract bridge, Risk Engine, model fan-out, ISO evidence validation, DevAssist
+contract bridge, Risk Engine, model fan-out, ISO evidence validation, DevAssist420
 authorization middleware, and cloud sealing. ML-DSA is at binding-contract
 stage; Git-Sovereign is blocked pending a source adapter API. NeuralScene has a
 read-only evidence overlay, not a connected runtime feed.

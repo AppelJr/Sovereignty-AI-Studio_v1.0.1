@@ -7,7 +7,7 @@ from backend.coordination import (
     BranchRegistry,
     ConflictManager,
     CouncilResult,
-    DevAssistRouter,
+    DevAssist420Router,
     TaskEnvelope,
 )
 
@@ -40,7 +40,7 @@ def test_conflict_manager_blocks_overlapping_scopes():
 
 
 def test_router_classifies_and_routes():
-    router = DevAssistRouter()
+    router = DevAssist420Router()
     envelope = router.classify(
         task_id="t1",
         requester="owner",
@@ -55,7 +55,7 @@ def test_router_classifies_and_routes():
 
 
 def test_router_denies_protected_branch():
-    router = DevAssistRouter()
+    router = DevAssist420Router()
     envelope = router.classify(
         task_id="t2",
         requester="owner",

@@ -2,8 +2,8 @@
 from .branch_registry import BRANCH_OWNERS, OWNER_AUTHORIZED_OPERATIONS, PROTECTED_BRANCHES, BranchOwner, BranchRegistry
 from .conflict_manager import ConflictManager, ConflictRecord, ScopeHold, scopes_overlap
 from .council_result import AgentRoute, CouncilResult
-from .devassist_adapter import DevAssistExecutionAdapter
-from .devassist_router import DevAssistRouter
+from .devassist420_adapter import DevAssist420ExecutionAdapter
+from .devassist420_router import DevAssist420Router
 from .evidence_adapter import EvidenceAdapter
 from .execution_contracts import ExecutionReceipt, HumanEscalationEvent, RouteDecision, make_scar_event
 from .genesis_adapter import GenesisRouterAdapter
@@ -27,7 +27,7 @@ __all__ = [
     "AttestationProvider", "AuthenticatedOwner", "AuthorizationResult",
     "BranchOwner", "BranchRegistry", "BRANCH_OWNERS", "CloudExecutionCapability",
     "ConflictManager", "ConflictRecord", "CouncilResult", "DecisionCode",
-    "DevAssistExecutionAdapter", "DevAssistRouter", "DigestAlgorithm",
+    "DevAssist420ExecutionAdapter", "DevAssist420Router", "DigestAlgorithm",
     "EvidenceAdapter", "EvidenceSource", "ExecutionMode", "ExecutionReceipt",
     "GenesisRouterAdapter", "HardwareSealResult", "HumanEscalationEvent",
     "KeyReference", "LeaseError", "LeaseIssuer", "LeaseToken",

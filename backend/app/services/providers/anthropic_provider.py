@@ -13,6 +13,10 @@ DEFAULT_MODEL = "claude-opus-4-5"
 REQUEST_TIMEOUT = 60.0
 
 
+def _count(value):
+    return value if type(value) is int and value >= 0 else None
+
+
 class AnthropicProvider:
     """Wraps Anthropic Messages API."""
 
@@ -31,7 +35,7 @@ class AnthropicProvider:
         max_tokens: int = 1024,
         temperature: float = 0.7,
     ) -> dict:
-        """Send a messages request. Returns normalized response dict."""
+        """Send a messages request. Missing provider usage stays unknown."""
         start = time.monotonic()
         headers = {
             "x-api-key": self.api_key,
@@ -56,14 +60,23 @@ class AnthropicProvider:
 
         latency_ms = (time.monotonic() - start) * 1000
         text = data["content"][0]["text"]
-        usage = data.get("usage", {})
+        usage = data.get("usage")
+        if not isinstance(usage, dict):
+            usage = {}
+        prompt_tokens = _count(usage.get("input_tokens"))
+        completion_tokens = _count(usage.get("output_tokens"))
+        total_tokens = (
+            prompt_tokens + completion_tokens
+            if prompt_tokens is not None and completion_tokens is not None
+            else None
+        )
         return {
             "provider": self.name,
             "model": model,
             "text": text,
-            "prompt_tokens": usage.get("input_tokens", 0),
-            "completion_tokens": usage.get("output_tokens", 0),
-            "total_tokens": usage.get("input_tokens", 0) + usage.get("output_tokens", 0),
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "total_tokens": total_tokens,
             "latency_ms": round(latency_ms, 2),
         }
 

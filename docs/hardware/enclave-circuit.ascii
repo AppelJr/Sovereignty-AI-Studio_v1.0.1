@@ -1,0 +1,173 @@
+SOVEREIGNTY - ENCLAVE CIRCUIT / HARDWARE TRUST BOUNDARY
+Version: 1.2
+Status: production design draft; hardware implementation evidence required
+
+APPLICATION DOMAIN                         PROTECTED HARDWARE TRUST BOUNDARY
+                                           . . . . . . . . . . . . . . . . . . . . .
++--------------------------+               :                                       :
+| APPLICATION PROCESSOR    |<--------------+--- Authenticated response ------------+---+
+| Application execution    |               :                                       :   |
++------------+-------------+               :  +-------------------------------+    :   |
+             |                             :  | AUTHENTICATED COMMAND         |    :   |
+             | Application data            :  | INTERFACE                     |    :   |
+             v                             :  | Mutual auth / authorization   |    :   |
++--------------------------+               :  | Replay protection             |    :   |
+| SYSTEM MEMORY            |               :  +---------------+---------------+    :   |
+| Application data         |               :                  |                    :   |
+| DMA descriptors          |               :                  | Authorization      :   |
+| Input/output buffers     |               :                  v                    :   |
++------------+-------------+               :  +-------------------------------+    :   |
+             |                             :  | SECURE ENCLAVE                |    :   |
+             | Untrusted descriptors       :  | Identity / key custody        |    :   |
+             | and transfer buffers        :  | Authorization / lifecycle    |    :   |
+             v                             :  +---------------+---------------+    :   |
++--------------------------+               :                  |                    :   |
+| DMA CONTROLLER           |               :                  | Protected key      :   |
+| Validate descriptors    |               :                  | handle only        :   |
+| Bounds / permissions    |               :                  v                    :   |
+| Transfer isolation      |               :  +-------------------------------+    :   |
++------------+-------------+               :  | AES / AEAD CRYPTO ENGINE      |    :   |
+             |                             :  | Encryption / authenticated    |    :   |
+             | DMA -> AES input data       :  | decryption / protected slots  |    :   |
+             +============================>:  |                               |    :   |
+             <============================+:  +---------------+---------------+    :   |
+             | AES -> DMA output data      :                  |                    :   |
+             |                             :                  | AEAD result / tags  :   |
+             |                             :                  v                    :   |
+             |                             :  +-------------------------------+    :   |
+             |                             :  | INTEGRITY VERIFICATION        |    :   |
+             |                             :  | AEAD authentication result    |    :   |
+             |                             :  | Metadata hash vs live head    |    :   |
+             |                             :  | Rollback protection           |    :   |
+             |                             :  +---------------+---------------+    :   |
+             |                             :                  |                    :   |
+             |                             :                  | Verified / reject  :   |
+             |                             :                  v                    :   |
+             |                             :          SECURE ENCLAVE               :   |
+             |                             :                                       :
+             |                             :  NAND METADATA SIDEBAND (DIRECT)      :
+             |                             :  +-------------------------------+    :
+             |                             :  | NAND metadata only ----------+----+---> INTEGRITY
+             |                             :  | Separately authorized        |    :       VERIFICATION
+             |                             :  +-------------------------------+    :
+             |                             :                                       :
+             |      +------------------------------------------------------+       :
+             +----->| DMA-MEDIATED STORAGE CORRIDOR                        |       :
+                    | SOLE BULK-DATA PATH: DMA <-> NAND                     |       :
+             <-----| Validated transfer receipts / no AES/NAND bypass      |       :
+             |      +-------------------------------+----------------------+       :
+             |                                      |                              :
+             |                                      v                              :
+             |                         +-------------------------------+          :
+             +------------------------>| NAND FLASH STORAGE            |          :
+               Ciphertext + metadata   | Encrypted persistent data     |          :
+                                       | Authenticated metadata        |          :
+                                       +-------------------------------+          :
+                                           :                                       :
+                                           . . . . . . . . . . . . . . . . . . . . .
+
+DATA-PATH INTERPRETATION
+1. Application data and DMA descriptors reside in untrusted system memory.
+2. DMA validates descriptor provenance, address bounds, permissions, ownership,
+   and transfer length before any transfer reaches the AES key-slot interface.
+3. DMA <-> AES is an explicit bidirectional data path. DMA supplies input data;
+   AES returns output data. Key material is never carried on this data path.
+4. DMA-mediated storage is the sole corridor for bulk ciphertext between AES and
+   NAND. Every NAND bulk-data read/write passes through the validated DMA path.
+5. NAND authenticated metadata has a separate direct sideband read to Integrity
+   Verification. This is metadata-only, not a bulk ciphertext bypass. It requires
+   independent hardware authorization, source binding, bounds checking, and an
+   auditable read receipt. If the hardware cannot enforce that sideband contract,
+   metadata must instead be read through DMA and the direct path must be removed.
+6. Integrity Verification checks the AEAD authentication result and compares the
+   stored metadata hash against the live chain head. A mismatch quarantines the
+   affected suffix; it never auto-repairs or silently rewrites the chain.
+7. Integrity acceptance gates plaintext release. No plaintext may reach an
+   application-visible buffer before authentication and rollback checks pass.
+8. Authenticated Command Interface returns the authenticated response directly
+   to the Application Processor; the response path does not route through the
+   Secure Enclave as a data relay. The Enclave supplies the authorization result.
+   Direct return path: AUTHENTICATED COMMAND INTERFACE ---------------------->
+                      APPLICATION PROCESSOR (no enclave relay).
+
+NODE CONTROL CONTRACT - EVERY NODE HAS THREE REQUIRED FIELDS
+
+Node: Application Processor
+  Enforced by: OS privilege boundary and authenticated command client.
+  Evidence: command identity, nonce, request digest, and response correlation.
+  If absent: command is denied; no privileged operation is issued.
+
+Node: System Memory
+  Enforced by: memory protection unit / IOMMU and DMA-side address validation.
+  Evidence: descriptor snapshot, address-range decision, ownership and bounds.
+  If absent: buffer is treated as untrusted; transfer is denied.
+
+Node: Authenticated Command Interface
+  Enforced by: hardware-backed mutual-authentication and anti-replay verifier.
+  Evidence: authenticated peer identity, nonce/replay-window decision, command ID.
+  If absent: hard deny; no retry and no command forwarding.
+
+Node: Secure Enclave
+  Enforced by: enclave firmware, hardware isolation, and key-slot access policy.
+  Evidence: authorization decision, key-handle ID, operation ID, policy version.
+  If absent: deny operation; raw key material is never exported.
+
+Node: DMA Controller
+  Enforced by: DMA hardware, IOMMU/firewall, and descriptor-validation logic.
+  Evidence: immutable descriptor digest, bounds/permission result, transfer ID.
+  If absent: hard deny before any transfer touches the AES key-slot; no exception.
+
+Node: AES / AEAD Cryptographic Engine
+  Enforced by: hardware key-slot gate and authenticated operation authorization.
+  Evidence: key-handle reference, algorithm/mode, nonce, operation result, tag.
+  If absent: fail closed; no plaintext release and no fallback to software keys.
+
+Node: Integrity Verification
+  Enforced by: protected verifier bound to authenticated metadata and live chain.
+  Evidence: stored metadata hash, live chain-head hash, AEAD tag result, decision.
+  If absent or mismatched: quarantine the affected suffix; never auto-repair.
+
+Node: DMA-Mediated Storage Corridor
+  Enforced by: interconnect/firewall policy permitting AES<->NAND bulk data only
+  through the validated DMA controller.
+  Evidence: paired DMA transfer receipts, descriptor digest, NAND transaction ID.
+  If absent or bypassed: critical incident; log evidence before destructive response.
+  No alternate bulk-data route between AES and NAND is permitted.
+
+Node: NAND Flash Storage
+  Enforced by: storage controller access policy plus authenticated encryption and
+  metadata verification; NAND itself is not trusted to enforce integrity.
+  Evidence: transaction ID, ciphertext digest, metadata hash, read/write receipt.
+  If absent or invalid: reject record, quarantine affected suffix, deny plaintext.
+
+Node: NAND Metadata Sideband
+  Enforced by: separately authorized, read-only metadata interface and source
+  binding to the expected NAND device/region.
+  Evidence: metadata-read receipt, device/region identity, bounds, metadata digest.
+  If absent: direct metadata path is disabled; use validated DMA read or deny.
+
+Node: Authenticated Response Path
+  Enforced by: command interface response authenticator and request/nonce binding.
+  Evidence: response MAC/signature, request ID, nonce, authorization result.
+  If absent: processor rejects response; operation remains unconfirmed.
+
+MANDATORY INVARIANTS
+- Secure Enclave exports key handles only; never raw key material.
+- DMA validates descriptors before any transfer touches the AES key-slot.
+- There is no exception path around DMA validation.
+- Authenticated Command Interface hard-denies mutual-authentication or replay
+  failures, with no retry.
+- Integrity rollback protection compares stored metadata hash with the live
+  chain head. Mismatch quarantines the suffix and never auto-repairs.
+- DMA-mediated storage is the sole bulk-data corridor between AES and NAND.
+- Any AES<->NAND bulk write bypass is a critical incident. Preserve and append
+  evidence before initiating the authorized destructive response.
+- Direct NAND metadata reads are a distinct sideband path with independent
+  authorization and evidence; they do not carry ciphertext or plaintext.
+- No plaintext is released before AEAD authentication and rollback verification.
+
+SPECIFICATION LIMIT
+This document defines required behavior and trust relationships. It does not
+claim that a particular SoC implements these controls. Each enforcement point,
+receipt source, and failure action must be mapped to the selected hardware and
+independently verified before a production conformance claim.
