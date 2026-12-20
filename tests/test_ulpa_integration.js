@@ -77,6 +77,29 @@ async function main() {
   assert.equal(denied.reason, 'ULPA_AUDIT_APPEND_FAILED');
   assert.equal(denied.quarantine, true);
 
+  const missingEvent = createInferenceRouter({
+    xai: { call: async () => ({ ok: true, provider_invoked: true }) },
+    ulpaClient: { record: async () => ({ state: 'RECORDED_UNVERIFIED' }) }
+  });
+  const missing = await missingEvent.executeAudited(route);
+  assert.equal(missing.reason, 'ULPA_INVOCATION_EVENT_REQUIRED');
+  assert.equal(missing.quarantine, true);
+
+  const noClient = createInferenceRouter({
+    xai: { call: async () => ({ ok: true, provider_invoked: true, audit_event: sourceEvent }) }
+  });
+  const noClientResult = await noClient.executeAudited(route);
+  assert.equal(noClientResult.reason, 'ULPA_CLIENT_REQUIRED');
+  assert.equal(noClientResult.quarantine, true);
+
+  const falseSuccess = createInferenceRouter({
+    xai: { call: async () => ({ ok: true, provider_invoked: false }) },
+    ulpaClient: { record: async () => ({ state: 'RECORDED_UNVERIFIED' }) }
+  });
+  const falseSuccessResult = await falseSuccess.executeAudited(route);
+  assert.equal(falseSuccessResult.reason, 'PROVIDER_SUCCESS_WITHOUT_INVOCATION_EVIDENCE');
+  assert.equal(falseSuccessResult.quarantine, true);
+
   const stub = createInferenceRouter({
     xai: { call: () => ({ ok: false, provider_invoked: false, reason: 'CALL_NOT_IMPLEMENTED' }) },
     ulpaClient: { record: async () => { throw new Error('must not be called'); } }
