@@ -50,7 +50,6 @@ jobs:
       NODE_BRIDGE_HOST: 127.0.0.1
       SG_BRIDGE_HTTP_URL: http://127.0.0.1:9897
       NO_PROXY: 127.0.0.1,localhost,::1
-      no_proxy: 127.0.0.1,localhost,::1
 
     steps:
       - name: Check out the triggering branch
