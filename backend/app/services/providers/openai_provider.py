@@ -12,6 +12,10 @@ DEFAULT_MODEL = "gpt-4o"
 REQUEST_TIMEOUT = 60.0
 
 
+def _count(value):
+    return value if type(value) is int and value >= 0 else None
+
+
 class OpenAIProvider:
     """Wraps OpenAI Chat Completions API."""
 
@@ -30,7 +34,7 @@ class OpenAIProvider:
         max_tokens: int = 1024,
         temperature: float = 0.7,
     ) -> dict:
-        """Send a chat completion request. Returns normalized response dict."""
+        """Send a chat completion request. Missing provider usage stays unknown."""
         start = time.monotonic()
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -56,14 +60,21 @@ class OpenAIProvider:
 
         latency_ms = (time.monotonic() - start) * 1000
         choice = data["choices"][0]["message"]["content"]
-        usage = data.get("usage", {})
+        usage = data.get("usage")
+        if not isinstance(usage, dict):
+            usage = {}
+        prompt_tokens = _count(usage.get("prompt_tokens"))
+        completion_tokens = _count(usage.get("completion_tokens"))
+        total_tokens = _count(usage.get("total_tokens"))
+        if total_tokens is None and prompt_tokens is not None and completion_tokens is not None:
+            total_tokens = prompt_tokens + completion_tokens
         return {
             "provider": self.name,
             "model": model,
             "text": choice,
-            "prompt_tokens": usage.get("prompt_tokens", 0),
-            "completion_tokens": usage.get("completion_tokens", 0),
-            "total_tokens": usage.get("total_tokens", 0),
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "total_tokens": total_tokens,
             "latency_ms": round(latency_ms, 2),
         }
 

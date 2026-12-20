@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from .devassist_router import DevAssistRouter
+from .devassist420_router import DevAssist420Router
 
 
 def legacy_route_metadata(
@@ -23,7 +23,7 @@ def legacy_route_metadata(
     mode: str = "offline",
 ) -> dict[str, Any]:
     """Return coordination metadata while preserving legacy provider APIs."""
-    router = DevAssistRouter()
+    router = DevAssist420Router()
     envelope = router.classify(
         task_id=task_id,
         requester=requester,

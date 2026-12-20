@@ -57,7 +57,7 @@ class CommunicationAdapter:
             who=requester,
             what=f"Execute authorized route '{receipt.route}'",
             when=receipt.timestamp,
-            where="local DevAssist execution boundary",
+            where="local DevAssist420 execution boundary",
             why=route.reason_code,
             how=f"mode={receipt.mode}; policy={route.policy_hash}",
             status=receipt.status,

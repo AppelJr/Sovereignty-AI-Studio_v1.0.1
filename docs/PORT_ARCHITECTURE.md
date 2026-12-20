@@ -93,7 +93,7 @@ Check each service independently:
 
     curl --fail http://127.0.0.1:9898/health
     curl --fail http://127.0.0.1:9899/health
-    curl --fail http://127.0.0.1:9899/api/devassist/status
+    curl --fail http://127.0.0.1:9899/api/devassist420/status
 
 Dashboard URL:
 

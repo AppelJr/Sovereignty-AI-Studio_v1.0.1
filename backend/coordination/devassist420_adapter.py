@@ -1,4 +1,4 @@
-"""DevAssist local execution boundary.
+"""DevAssist420 local execution boundary.
 
 The adapter accepts an already-authorized route and an injected local executor.
 It does not authorize, expand scope, contact providers, or create policy.
@@ -15,14 +15,14 @@ from .task_envelope import TaskEnvelope
 LocalExecutor = Callable[[TaskEnvelope, RouteDecision], Mapping[str, Any]]
 
 
-class DevAssistExecutionAdapter:
+class DevAssist420ExecutionAdapter:
     """Execute only through an explicitly injected local operation."""
 
     def __init__(self, executor: LocalExecutor, *, allowed_routes: set[str] | None = None) -> None:
         if not callable(executor):
             raise TypeError("executor must be callable")
         self._executor = executor
-        self._allowed_routes = {"devassist"} if allowed_routes is None else set(allowed_routes)
+        self._allowed_routes = {"devassist420"} if allowed_routes is None else set(allowed_routes)
         if not self._allowed_routes or any(not isinstance(route, str) or not route for route in self._allowed_routes):
             raise ValueError("allowed_routes must contain at least one non-empty route")
 
@@ -38,7 +38,7 @@ class DevAssistExecutionAdapter:
         if route.mode != task.mode:
             raise ValueError("task and route modes do not match")
         if route.route not in self._allowed_routes:
-            raise PermissionError(f"route is not enabled for DevAssist: {route.route}")
+            raise PermissionError(f"route is not enabled for DevAssist420: {route.route}")
 
         result = self._executor(task, route)
         if not isinstance(result, Mapping):

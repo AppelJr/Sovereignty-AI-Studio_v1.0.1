@@ -11,7 +11,7 @@
  * Provider failure must not deny local platform capability.
  */
 
-const { ROUTE } = require('../coordination/devassist_router');
+const { ROUTE } = require('../coordination/devassist420_router');
 const { executeLocal } = require('./local_runtime');
 const { createXaiAdapter } = require('./xai_adapter');
 

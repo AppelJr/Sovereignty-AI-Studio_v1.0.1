@@ -12,6 +12,10 @@ DEFAULT_MODEL = "grok-3"
 REQUEST_TIMEOUT = 60.0
 
 
+def _count(value):
+    return value if type(value) is int and value >= 0 else None
+
+
 class XAIProvider:
     """Wraps xAI (Grok) Chat Completions API."""
 
@@ -56,14 +60,21 @@ class XAIProvider:
 
         latency_ms = (time.monotonic() - start) * 1000
         choice = data["choices"][0]["message"]["content"]
-        usage = data.get("usage", {})
+        usage = data.get("usage")
+        if not isinstance(usage, dict):
+            usage = {}
+        prompt_tokens = _count(usage.get("prompt_tokens"))
+        completion_tokens = _count(usage.get("completion_tokens"))
+        total_tokens = _count(usage.get("total_tokens"))
+        if total_tokens is None and prompt_tokens is not None and completion_tokens is not None:
+            total_tokens = prompt_tokens + completion_tokens
         return {
             "provider": self.name,
             "model": model,
             "text": choice,
-            "prompt_tokens": usage.get("prompt_tokens", 0),
-            "completion_tokens": usage.get("completion_tokens", 0),
-            "total_tokens": usage.get("total_tokens", 0),
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "total_tokens": total_tokens,
             "latency_ms": round(latency_ms, 2),
         }
 

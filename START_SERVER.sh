@@ -142,7 +142,7 @@ for state_dir in "$SOVEREIGN_STATE_ROOT/state" "$SOVEREIGN_STATE_ROOT/audit"; do
   chmod 700 "$state_dir"
 done
 export SOVEREIGN_STATE_PATH="${SOVEREIGN_STATE_PATH:-$SOVEREIGN_STATE_ROOT/state/canonical.json}"
-export SCAR_PATH="${SCAR_PATH:-$SOVEREIGN_STATE_ROOT/audit/devassist-device.jsonl}"
+export SCAR_PATH="${SCAR_PATH:-$SOVEREIGN_STATE_ROOT/audit/devassist420-device.jsonl}"
 export SOVEREIGNTY_CONTINUITY_LEDGER="${SOVEREIGNTY_CONTINUITY_LEDGER:-$SOVEREIGN_STATE_ROOT/Sovereignty AI/continuity/checkpoints.jsonl}"
 export CORS_ORIGIN="${CORS_ORIGIN:-http://127.0.0.1:$DASHBOARD_PORT}"
 pids=()
@@ -227,7 +227,7 @@ for attempt in range(30):
     try:
         python_health = read_json(f"http://127.0.0.1:{python_port}/api/health")
         dashboard_status = read_ok(f"http://127.0.0.1:{dashboard_port}/")
-        devassist = read_json(f"http://127.0.0.1:{unified_port}/api/devassist/status")
+        devassist420 = read_json(f"http://127.0.0.1:{unified_port}/api/devassist420/status")
         break
     except (OSError, RuntimeError, ValueError, urllib.error.URLError) as exc:
         last_error = exc
@@ -237,14 +237,14 @@ for attempt in range(30):
 else:
     raise SystemExit(f"BLOCKED: local service health contract did not pass: {type(last_error).__name__}")
 
-inference = devassist.get("inference") or {}
-readiness = devassist.get("readiness") or {}
+inference = devassist420.get("inference") or {}
+readiness = devassist420.get("readiness") or {}
 print("CONTROL_PLANE=ONLINE")
 print(f"PYTHON_BRIDGE={python_health.get('status', 'UNKNOWN').upper()}")
 print(f"DASHBOARD_HTTP={dashboard_status}")
-print(f"DEVASSIST_STATUS={str(devassist.get('status', 'UNKNOWN')).upper()}")
+print(f"DEVASSIST420_STATUS={str(devassist420.get('status', 'UNKNOWN')).upper()}")
 print(f"INFERENCE={str(inference.get('state', 'UNKNOWN')).upper()}")
-print(f"DEVASSIST_READY={bool(readiness.get('ready'))}")
+print(f"DEVASSIST420_READY={bool(readiness.get('ready'))}")
 blockers = list(readiness.get("blockers") or [])
 if "SIGNATURE_VERIFIER_NOT_CONFIGURED" not in blockers:
     blockers.append("SIGNATURE_VERIFIER_NOT_CONFIGURED")
@@ -296,7 +296,7 @@ echo "  Python:    ws://127.0.0.1:$PY_PORT"
 echo "  Dashboard: http://127.0.0.1:$DASHBOARD_PORT/"
 echo "  Unified:   http://127.0.0.1:$UNIFIED_PORT"
 echo "  UI WS:     ws://127.0.0.1:$DASHBOARD_PORT/ws/ui"
-echo "  DevAssist: http://127.0.0.1:$UNIFIED_PORT/api/devassist/status"
+echo "  DevAssist420: http://127.0.0.1:$UNIFIED_PORT/api/devassist420/status"
 echo "  mode:      $SG_DEVICE_MODE / $SG_NETWORK_MODE"
 echo "  diamond_core: PASS (contract gate executed)"
 echo "  inference:  status reported by the live local bridge; DEGRADED is not PASS"

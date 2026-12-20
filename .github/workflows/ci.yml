@@ -2,7 +2,7 @@ name: Shell and Node CI
 
 on:
   push:
-    branches: [Collaboration, main, Claude, "GPT/Codex", ara-hardened, "copilot/main", duckAI, devassist420, codex/fix-rust-node-security-gates]
+    branches: [Collaboration, main, Claude, "GPT/Codex", ara-hardened, "copilot/main", duckAI, devassist420, codex/authority-runtime-security-remediation]
   pull_request:
     branches: [Collaboration, main, Claude, "GPT/Codex", ara-hardened, "copilot/main", duckAI, devassist420]
   workflow_dispatch:
@@ -76,9 +76,10 @@ jobs:
           python3 --version
           python3 -m compileall -q backend bridge scripts tests
 
-      - name: Run approval-agent executable tests
+      - name: Run approval-agent tests (no install required)
         shell: bash
         run: |
           set -Eeuo pipefail
           node --version
+          node -e "const major = Number(process.versions.node.split('.')[0]); if (major < 20) process.exit(1)"
           npm test --prefix runner-setup/approval-agent

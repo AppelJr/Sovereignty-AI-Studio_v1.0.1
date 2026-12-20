@@ -25,7 +25,7 @@ def main() -> int:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     canonical = manifest["canonical_runtime"]
     required = {"dashboard", "dashboard_server", "launcher", "python_bridge",
-                "unified_server", "local_ci", "transport", "devassist_handler"}
+                "unified_server", "local_ci", "transport", "devassist420_handler"}
     if not required.issubset(canonical):
         fail("canonical runtime manifest is missing required entrypoints")
     for name, relative_path in canonical.items():
@@ -59,7 +59,7 @@ def main() -> int:
         '"$ROOT_DIR/python3_bridge.py"', '"$ROOT_DIR/server_9898.js"',
         '"$ROOT_DIR/Unified_Server.js"', "127.0.0.1",
         "SOVEREIGN_STATE_ROOT", "Admin/On Device Memory Storage",
-        "/api/devassist/status", "CONTROL_PLANE=ONLINE", "INFERENCE=",
+        "/api/devassist420/status", "CONTROL_PLANE=ONLINE", "INFERENCE=",
         "CHECKPOINT_STATUS=", "CHECKPOINT_RESUME_ALLOWED=",
     )
     for token in required_tokens:

@@ -37,8 +37,8 @@ class GenesisRouterAdapter:
 
     def __post_init__(self) -> None:
         routes = self.routes_by_mode or {
-            "offline": "devassist",
-            "hybrid": "devassist",
+            "offline": "devassist420",
+            "hybrid": "devassist420",
             "online": "sovereignty-runtime",
         }
         object.__setattr__(self, "routes_by_mode", dict(routes))

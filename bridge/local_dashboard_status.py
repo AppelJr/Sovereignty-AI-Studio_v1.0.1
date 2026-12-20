@@ -8,14 +8,14 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
-DEVASSIST_STATUS_URL = "http://127.0.0.1:9899/api/devassist/status"
+DEVASSIST420_STATUS_URL = "http://127.0.0.1:9899/api/devassist420/status"
 
 
 def _exists(relative: str) -> bool:
     return (ROOT / relative).is_file()
 
 
-def _loopback_status(url: str = DEVASSIST_STATUS_URL) -> dict[str, Any]:
+def _loopback_status(url: str = DEVASSIST420_STATUS_URL) -> dict[str, Any]:
     if not url.startswith(("http://127.0.0.1:", "http://localhost:", "http://[::1]:")):
         return {"state": "UNAVAILABLE", "reason": "non-loopback endpoint rejected", "url": url}
     try:
@@ -44,7 +44,7 @@ def local_status() -> dict[str, Any]:
     except Exception as exc:  # pragma: no cover
         external = {"mode": "offline", "network_access": False, "inventory_error": str(exc)}
 
-    devassist = _loopback_status()
+    devassist420 = _loopback_status()
     return {
         "mode": "offline",
         "network_access": False,
@@ -60,9 +60,9 @@ def local_status() -> dict[str, Any]:
         },
         "phpwin": {"state": "RUNNING", "source": "dashboard-process"},
         "node_bridge": {
-            "state": "RUNNING" if devassist.get("state") == "RUNNING" else "UNAVAILABLE",
-            "url": DEVASSIST_STATUS_URL,
+            "state": "RUNNING" if devassist420.get("state") == "RUNNING" else "UNAVAILABLE",
+            "url": DEVASSIST420_STATUS_URL,
         },
-        "devassist": devassist,
+        "devassist420": devassist420,
         "external_integrations": external,
     }

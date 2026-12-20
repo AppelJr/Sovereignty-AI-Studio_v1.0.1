@@ -1,4 +1,4 @@
-name: SCAR Evidence Integrity Reporting
+name: SCAR Evidence Availability Reporting
 
 on:
   push:
@@ -8,22 +8,16 @@ on:
   workflow_dispatch:
     inputs:
       reason:
-        description: 'Reason for this SCAR attestation run'
+        description: 'Reason for this evidence-availability run'
         required: false
-        default: 'manual-attest'
-      force_key_rotation:
-        description: 'EXPLICIT COMPROMISE ONLY: set true to request key rotation (owner must still approve)'
-        required: false
-        default: false
-        type: boolean
+        default: 'manual-review'
 
 permissions:
   contents: read
-  actions: write
 
 jobs:
   scar-contract:
-    name: SCAR — Evidence availability and integrity reporting (not owner attestation)
+    name: SCAR — evidence availability (not cryptographic attestation)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -34,101 +28,92 @@ jobs:
         run: |
           set -Eeuo pipefail
           git init .
-          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 -w0)"
-          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${{ github.sha }}"
+          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
-          # git config --unset-all exits 5 when the key is absent; only unset if present
-          # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
           echo "CHECKED_OUT=$(git rev-parse --short HEAD)"
 
-      - name: SCAR source gate + hash-chain integrity
-        id: gate
+      - name: Validate SCAR attestation source syntax
+        id: source
         shell: bash
         run: |
           set -Eeuo pipefail
-          echo "SCAR_SOURCE_GATE=START"
           if [ -f scripts/scar_pqc_attest.py ]; then
             python3 -m py_compile scripts/scar_pqc_attest.py
             echo "status=PASS" >> "$GITHUB_OUTPUT"
-            echo "SCAR_SOURCE_GATE=PASS (syntax only; not a cryptographic attestation)"
+            echo "SCAR_SOURCE_SYNTAX=PASS"
           else
             echo "status=NOT_RUN" >> "$GITHUB_OUTPUT"
-            echo "SCAR_SOURCE_GATE=NOT_RUN (scripts/scar_pqc_attest.py is absent)"
+            echo "SCAR_SOURCE_SYNTAX=NOT_RUN (attestation source absent)"
           fi
 
-      - name: SCAR hash-chain integrity check
-        id: chain
+      - name: Validate SCAR record JSON availability
+        id: records
         shell: bash
         run: |
           set -Eeuo pipefail
           python3 - <<'PY'
-          import hashlib, json, os, pathlib, sys
+          import json
+          import os
+          import pathlib
+          import sys
 
-          scar_dir = pathlib.Path("scar")
-          if not scar_dir.exists():
-              for alt in ("SCAR", "evidence/scar", "logs/scar"):
-                  if pathlib.Path(alt).exists():
-                      scar_dir = pathlib.Path(alt)
-                      break
-
-          if not scar_dir.exists():
-              print("SCAR_CHAIN=NOT_RUN (no SCAR records directory found)")
-              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("status=NOT_RUN" + chr(10))
+          candidates = (pathlib.Path("scar"), pathlib.Path("SCAR"),
+                        pathlib.Path("evidence/scar"), pathlib.Path("logs/scar"))
+          scar_dir = next((path for path in candidates if path.is_dir()), None)
+          if scar_dir is None:
+              print("SCAR_RECORDS=NOT_RUN (no records directory)")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                  out.write("status=NOT_RUN\n")
               sys.exit(0)
 
           records = sorted(scar_dir.rglob("*.json"))
           if not records:
-              print("SCAR_CHAIN=NOT_RUN (no SCAR JSON records found)")
-              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("status=NOT_RUN" + chr(10))
+              print("SCAR_RECORDS=NOT_RUN (no JSON records)")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                  out.write("status=NOT_RUN\n")
               sys.exit(0)
 
-          prev_hash = None
-          checked = 0
-          for rec in records:
+          for record in records:
               try:
-                  data = json.loads(rec.read_text(encoding="utf-8"))
-              except json.JSONDecodeError as e:
-                  print(f"SCAR_CHAIN=FAIL_RECOVERABLE (malformed JSON: {rec}): {e}")
-                  print("next=Repair the identified record from its authoritative source; preserve the original and rerun verification.")
+                  value = json.loads(record.read_text(encoding="utf-8"))
+              except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                  print(f"SCAR_RECORDS=FAIL ({record}: {exc})", file=sys.stderr)
+                  sys.exit(1)
+              if not isinstance(value, dict):
+                  print(f"SCAR_RECORDS=FAIL ({record}: top-level JSON value is not an object)", file=sys.stderr)
                   sys.exit(1)
 
-              if prev_hash is not None and data.get("hash_prev") is not None:
-                  if data["hash_prev"] != prev_hash:
-                      print(f"SCAR_CHAIN=FAIL_RECOVERABLE (broken link at {rec})")
-                      print("next=Recover the missing predecessor from the append-only source; do not rewrite or delete prior evidence.")
-                      sys.exit(1)
-
-              canonical = json.dumps(data, sort_keys=True, separators=(",", ":")).encode("utf-8")
-              prev_hash = hashlib.sha256(canonical).hexdigest()
-              checked += 1
-
-          print(f"SCAR_CHAIN=PASS ({checked} records parsed and available hash_prev links matched)")
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("status=PASS" + chr(10))
+          print(f"SCAR_RECORDS=STRUCTURE_ONLY ({len(records)} JSON objects parsed)")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("status=STRUCTURE_ONLY\n")
           PY
 
-      - name: SCAR evidence status (no signature claim)
+      - name: Report exact evidence scope
         if: always()
         shell: bash
         env:
-          SOURCE_STATUS: ${{ steps.gate.outputs.status || 'NOT_RUN' }}
-          CHAIN_STATUS: ${{ steps.chain.outputs.status || 'NOT_RUN' }}
+          SOURCE_STATUS: ${{ steps.source.outputs.status || 'NOT_RUN' }}
+          RECORD_STATUS: ${{ steps.records.outputs.status || 'NOT_RUN' }}
         run: |
           set -Eeuo pipefail
           {
-            echo "## SCAR evidence status"
-            echo ""
-            echo "- Source syntax gate: ${SOURCE_STATUS}"
-            echo "- Record-chain check: ${CHAIN_STATUS}"
-            echo "- Owner/signature attestation: UNPROVEN"
-            echo ""
-            echo "This workflow does not verify owner signatures, signer-key provenance, durable ledger storage, or an independent verifier. It therefore never labels this run an owner attestation."
+            echo "## SCAR evidence availability"
+            echo
+            echo "- Attestation source syntax: ${SOURCE_STATUS}"
+            echo "- Record JSON availability: ${RECORD_STATUS}"
+            echo "- Cryptographic chain verification: NOT_RUN"
+            echo "- Owner signature verification: NOT_RUN"
+            echo "- Signer-key provenance: UNPROVEN"
+            echo "- Durable storage / independent verifier: UNPROVEN"
+            echo
+            echo "This workflow checks Python syntax and JSON availability only. It does not recompute event hashes, validate predecessor links, verify signatures, establish signer identity, or attest owner authority."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "SCAR_ATTESTATION=UNPROVEN"
-          echo "SCAR_SOURCE_GATE=${SOURCE_STATUS}"
-          echo "SCAR_CHAIN=${CHAIN_STATUS}"
-          echo "next=Provide the authoritative append-only SCAR records and independent signature-verification material before claiming owner attestation."
-          echo "::warning::SCAR owner/signature attestation is UNPROVEN; this job reports evidence availability and hash-link checks only."
+          echo "SCAR_SOURCE_SYNTAX=${SOURCE_STATUS}"
+          echo "SCAR_RECORDS=${RECORD_STATUS}"
+          echo "SCAR_CHAIN=NOT_RUN"
+          echo "SCAR_SIGNATURE=NOT_RUN"
+          echo "next=Use the independent SCAR verifier with an authenticated trust bundle and externally provisioned signer material before making a cryptographic attestation claim."
+          echo "::warning::No SCAR cryptographic or owner attestation is performed by this workflow."

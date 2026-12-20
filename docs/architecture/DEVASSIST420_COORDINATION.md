@@ -6,7 +6,7 @@ replace the owner.
 
 ```text
 request
-  -> DevAssistRouter.classify()
+  -> DevAssist420Router.classify()
   -> BranchRegistry ownership check
   -> ConflictManager scope check
   -> CouncilResult

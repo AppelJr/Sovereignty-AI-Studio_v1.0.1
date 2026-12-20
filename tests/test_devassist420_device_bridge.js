@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const test = require('node:test');
-const { createServer, normalizeRequest, AGREEMENT } = require('../backend/node/devassist-device-bridge');
+const { createServer, normalizeRequest, AGREEMENT } = require('../backend/node/devassist420-device-bridge');
 
 function request(server, method, path, body) {
   return new Promise((resolve, reject) => {
@@ -44,7 +44,7 @@ test('normalizes a device message without granting authority', () => {
 test('health exposes the shared agreement', async () => {
   const server = createServer().listen(0, '127.0.0.1');
   try {
-    const result = await request(server, 'GET', '/api/devassist/status');
+    const result = await request(server, 'GET', '/api/devassist420/status');
     assert.equal(result.status, 200);
     assert.equal(result.body.status, 'ok');
     assert.equal(result.body.network_accessed, false);
@@ -57,7 +57,7 @@ test('health exposes the shared agreement', async () => {
 test('message fails closed when canonical state is unavailable', async () => {
   const server = createServer().listen(0, '127.0.0.1');
   try {
-    const result = await request(server, 'POST', '/api/devassist/message', { text: 'hello' });
+    const result = await request(server, 'POST', '/api/devassist420/message', { text: 'hello' });
     assert.equal(result.status, 403);
     assert.equal(result.body.status, 'DENY');
     assert.equal(result.body.network_accessed, false);

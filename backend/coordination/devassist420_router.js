@@ -52,7 +52,7 @@ const EXTERNAL_ACTIONS = Object.freeze([
  * @param {object} [deps.policy] — createExecutionPolicy() instance
  * @param {string} [deps.orchestratorId] — DevAssist420 identity id (participant, never root)
  */
-function createDevAssistRouter(deps) {
+function createDevAssist420Router(deps) {
   if (!deps || !deps.identityRegistry) {
     throw new Error('identityRegistry required');
   }
@@ -189,5 +189,5 @@ module.exports = {
   ROUTE,
   ROUTER_REASON,
   EXTERNAL_ACTIONS,
-  createDevAssistRouter
+  createDevAssist420Router
 };

@@ -10,7 +10,7 @@ from .lease import LeaseError, LeaseIssuer
 from .task_envelope import TaskEnvelope
 
 
-class DevAssistRouter:
+class DevAssist420Router:
     """Classify once, route once, issue lease, preserve parallel work safely."""
 
     _SCOPE_BRANCHES = (
@@ -105,7 +105,7 @@ class DevAssistRouter:
             aliases = {"ara": "ara-hardened", "grok": "ara-hardened", "sovereignty": "sovereignty-ai"}
             return aliases.get(requested, requested)
         scope_set = set(scope)
-        for keywords, branch in DevAssistRouter._SCOPE_BRANCHES:
+        for keywords, branch in DevAssist420Router._SCOPE_BRANCHES:
             if scope_set.intersection(keywords):
                 return branch
         return "devassist420"

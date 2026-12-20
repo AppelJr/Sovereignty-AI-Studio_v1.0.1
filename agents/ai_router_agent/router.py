@@ -1,19 +1,9 @@
-"""AI Router Agent — routes tasks to the appropriate AI provider.
+"""AI Router Agent — governed dispatch adapter.
 
-Supported providers (in order of priority):
-1. OpenAI (GPT)
-2. Anthropic (Claude)
-3. xAI (Grok)
-
-The router requests Judge approval before executing any task and releases
-the resource lock afterwards, whether the task succeeds or fails.
-
-Environment variables
----------------------
-OPENAI_API_KEY    — OpenAI API key
-ANTHROPIC_API_KEY — Anthropic API key
-XAI_API_KEY       — xAI / Grok API key
+All provider execution is delegated to the canonical AIRouter. This agent owns
+only task admission/resource locking; it never calls provider HTTP endpoints.
 """
+from __future__ import annotations
 
 import logging
 import os
@@ -21,12 +11,10 @@ from typing import Any, Dict, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
-# Provider constants
 PROVIDER_OPENAI = "openai"
 PROVIDER_ANTHROPIC = "anthropic"
 PROVIDER_XAI = "xai"
 
-# Task-type → preferred provider mapping
 _TASK_PROVIDER_MAP: Dict[str, str] = {
     "code": PROVIDER_OPENAI,
     "analysis": PROVIDER_ANTHROPIC,
@@ -34,7 +22,6 @@ _TASK_PROVIDER_MAP: Dict[str, str] = {
     "creative": PROVIDER_ANTHROPIC,
     "reasoning": PROVIDER_XAI,
 }
-
 _DEFAULT_PROVIDER_ORDER = [PROVIDER_OPENAI, PROVIDER_ANTHROPIC, PROVIDER_XAI]
 
 
@@ -49,12 +36,11 @@ def _key_available(provider: str) -> bool:
 
 
 def _select_provider(task_type: str) -> Optional[str]:
-    """Return the first available provider for *task_type*."""
+    """Choose a preferred configured provider; execution remains Gate-bound."""
     preferred = _TASK_PROVIDER_MAP.get(task_type)
     candidates = (
         [preferred] + [p for p in _DEFAULT_PROVIDER_ORDER if p != preferred]
-        if preferred
-        else _DEFAULT_PROVIDER_ORDER
+        if preferred else _DEFAULT_PROVIDER_ORDER
     )
     for provider in candidates:
         if _key_available(provider):
@@ -62,126 +48,71 @@ def _select_provider(task_type: str) -> Optional[str]:
     return None
 
 
-async def _call_openai(prompt: str, system: str) -> str:
-    """Call OpenAI Chat Completions API."""
-    import httpx  # type: ignore
-
-    api_key = os.environ["OPENAI_API_KEY"]
-    payload = {
-        "model": "gpt-4o",
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": prompt},
-        ],
-        "max_tokens": 1024,
-    }
-    async with httpx.AsyncClient(timeout=30) as client:
-        resp = await client.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={"Authorization": f"Bearer {api_key}"},
-            json=payload,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-    return data["choices"][0]["message"]["content"]
-
-
-async def _call_anthropic(prompt: str, system: str) -> str:
-    """Call Anthropic Messages API."""
-    import httpx  # type: ignore
-
-    api_key = os.environ["ANTHROPIC_API_KEY"]
-    payload = {
-        "model": "claude-opus-4-5",
-        "max_tokens": 1024,
-        "system": system,
-        "messages": [{"role": "user", "content": prompt}],
-    }
-    async with httpx.AsyncClient(timeout=30) as client:
-        resp = await client.post(
-            "https://api.anthropic.com/v1/messages",
-            headers={
-                "x-api-key": api_key,
-                "anthropic-version": "2023-06-01",
-            },
-            json=payload,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-    return data["content"][0]["text"]
-
-
-async def _call_xai(prompt: str, system: str) -> str:
-    """Call xAI (Grok) Chat Completions API."""
-    import httpx  # type: ignore
-
-    api_key = os.environ["XAI_API_KEY"]
-    payload = {
-        "model": "grok-3",
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": prompt},
-        ],
-        "max_tokens": 1024,
-    }
-    async with httpx.AsyncClient(timeout=30) as client:
-        resp = await client.post(
-            "https://api.x.ai/v1/chat/completions",
-            headers={"Authorization": f"Bearer {api_key}"},
-            json=payload,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-    return data["choices"][0]["message"]["content"]
-
-
-_PROVIDER_CALLERS = {
-    PROVIDER_OPENAI: _call_openai,
-    PROVIDER_ANTHROPIC: _call_anthropic,
-    PROVIDER_XAI: _call_xai,
-}
-
-
 class AIRouterAgent:
-    """Routes AI inference tasks to the best available provider."""
+    """Resource-lock adapter over the canonical Gate + SCAR governed router."""
 
     AGENT_ID = "ai_router"
 
-    def __init__(self, judge: Any) -> None:
+    def __init__(self, judge: Any, governed_router: Any = None) -> None:
         self._judge = judge
+        if governed_router is None:
+            from app.services.ai_router import ai_router
+            governed_router = ai_router
+        if not callable(getattr(governed_router, "chat", None)):
+            raise TypeError("canonical governed AIRouter.chat is required")
+        self._router = governed_router
 
-    async def route(self, task: Dict[str, Any]) -> Tuple[bool, str]:
-        """Route *task* to an appropriate AI provider under Judge supervision.
+    @property
+    def ready(self) -> bool:
+        return bool(
+            self._router.available_providers
+            and getattr(self._router, "governance_ready", False)
+        )
 
-        The *task* dict should contain:
-        - ``prompt`` (str) — the user prompt
-        - ``system`` (str, optional) — the system message
-        - ``task_type`` (str, optional) — hint for provider selection
+    async def route(self, task: Dict[str, Any]) -> Tuple[bool, Any]:
+        """Execute only with a task-bound Gate proof through the canonical router."""
+        if not isinstance(task, dict):
+            return False, "Invalid task envelope"
+        prompt = task.get("prompt")
+        task_id = task.get("task_id")
+        authorization_proof = task.get("authorization_proof")
+        if not isinstance(prompt, str) or not prompt.strip():
+            return False, "A non-empty prompt is required"
+        if not isinstance(task_id, str) or not task_id.strip():
+            return False, "Gate task_id is required; provider dispatch not attempted"
+        if not isinstance(authorization_proof, str) or not authorization_proof.strip():
+            return False, "Gate authorization_proof is required; provider dispatch not attempted"
 
-        Returns:
-            ``(success: bool, result_or_error: str)``
-        """
-        task_type = task.get("task_type", "")
-        provider = _select_provider(task_type)
-        if provider is None:
-            err = "No AI provider credentials available"
-            logger.error(err)
-            return False, err
+        provider = task.get("preferred_provider") or _select_provider(str(task.get("task_type", "")))
+        if not isinstance(provider, str) or provider not in self._router.available_providers:
+            return False, "No configured provider lane is available"
+        if not getattr(self._router, "governance_ready", False):
+            return False, "Owner Gate, Council, Judge, and SCAR runtime are not bound"
 
-        judge_task = {**task, "resource": provider}
+        judge_task = {
+            "task_id": task_id,
+            "resource": provider,
+            "action": "provider.generate",
+        }
         approved, reason = await self._judge.approve_task(self.AGENT_ID, judge_task)
         if not approved:
             return False, f"Judge rejected task: {reason}"
 
-        prompt = task.get("prompt", "")
-        system = task.get("system", "You are a helpful sovereign AI assistant.")
-        caller = _PROVIDER_CALLERS[provider]
         try:
-            result = await caller(prompt, system)
-            logger.info("AI Router: %s responded successfully", provider)
+            result = await self._router.chat(
+                prompt=prompt,
+                system=task.get("system", "You are a helpful sovereign AI assistant."),
+                preferred_provider=provider,
+                model=task.get("model"),
+                max_tokens=task.get("max_tokens", 1024),
+                temperature=task.get("temperature", 0.7),
+                context=task.get("context", "general"),
+                authorization_proof=authorization_proof,
+                task_id=task_id,
+            )
             return True, result
         except Exception as exc:
-            logger.error("AI Router: %s failed: %s", provider, exc, exc_info=True)
-            return False, f"Provider '{provider}' error: {exc}"
+            logger.warning("Governed AI dispatch withheld: %s", type(exc).__name__)
+            return False, f"Governed provider dispatch withheld: {type(exc).__name__}"
         finally:
             await self._judge.release_task(self.AGENT_ID, provider)
