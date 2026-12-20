@@ -88,26 +88,15 @@ function createInferenceRouter(deps) {
     }
 
     if (routeResult.route === ROUTE.EXTERNAL) {
-      if (ulpaClient) {
-        return {
-          ok: false,
-          reason: 'ULPA_ASYNC_AUDIT_REQUIRED',
-          threat: false,
-          result: null,
-          route: ROUTE.EXTERNAL,
-          provider_involved: false
-        };
-      }
-      const ext = xai.call(job);
-      // External failure is external only — does not imply local platform denial
       return {
-        ok: ext.ok,
-        reason: ext.ok ? INFERENCE_REASON.EXTERNAL_OK : INFERENCE_REASON.EXTERNAL_FAIL,
-        threat: ext.threat === true,
-        result: ext,
+        ok: false,
+        reason: ulpaClient ? 'ULPA_ASYNC_AUDIT_REQUIRED' : 'ULPA_CLIENT_REQUIRED',
+        threat: !ulpaClient,
+        result: null,
         route: ROUTE.EXTERNAL,
-        provider_involved: true,
-        local_still_available: true
+        provider_involved: false,
+        local_still_available: true,
+        quarantine: !ulpaClient
       };
     }
 
