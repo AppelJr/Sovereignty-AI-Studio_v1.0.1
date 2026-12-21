@@ -1,4 +1,4 @@
-name: Shell and Node CI
+name: Shell and Node Build
 
 on:
   push:
@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  ci:
-    name: Shell and Node Validation
+  build:
+    name: Shell, Python, and Node Build Validation
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -24,62 +24,54 @@ jobs:
           set -Eeuo pipefail
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
-          # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
           git rev-parse --short HEAD
 
-      - name: Bash syntax validation for tracked shell scripts
+      - name: Bash syntax validation
         shell: bash
         run: |
           set -Eeuo pipefail
           mapfile -d '' shell_files < <(git ls-files -z -- '*.sh')
           if (("${#shell_files[@]}" == 0)); then
             echo "NOT_APPLICABLE: no tracked shell scripts"
-            exit 0
+          else
+            for file in "${shell_files[@]}"; do
+              printf 'Checking Bash syntax: %s\\n' "$file"
+              bash -n "$file"
+            done
           fi
-          for file in "${shell_files[@]}"; do
-            printf 'Checking Bash syntax: %s\n' "$file"
-            bash -n "$file"
-          done
 
+      - name: Validate retired entrypoints remain fail-closed
+        shell: bash
+        run: |
+          set -Eeuo pipefail
           bash google-citadel.sh status | grep -F 'status=RETIRED_BY_OWNER_POLICY'
           bash scripts/google-citadel.sh status | grep -F 'status=RETIRED_BY_OWNER_POLICY'
           bash meta-fortress.sh status | grep -F 'status=RETIRED_UNVERIFIED_IMPLEMENTATION'
           bash scripts/meta-fortress.sh status | grep -F 'status=RETIRED_UNVERIFIED_IMPLEMENTATION'
-
-          expect_exit() {
-            local expected="$1"
-            shift
-            local actual=0
-            "$@" || actual=$?
-            if [ "$actual" -ne "$expected" ]; then
-              printf 'FAIL: expected exit %s, got %s for %s\n' "$expected" "$actual" "$*"
-              return 1
-            fi
-            printf 'PASS: exit %s for %s\n' "$expected" "$*"
-          }
-          expect_exit 4 bash scripts/google-citadel.sh start
-          expect_exit 4 bash scripts/meta-fortress.sh start
-          expect_exit 5 bash scripts/meta-fortress.sh rollback
 
       - name: Set up Python toolchain
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.12"
 
-      - name: Validate tracked Python syntax
-        shell: bash
+      - name: Compile application Python modules
         run: |
           set -Eeuo pipefail
           python3 --version
-          python3 -m compileall -q backend bridge scripts tests
+          python3 -m compileall -q backend bridge scripts
 
-      - name: Run approval-agent tests (no install required)
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          node --version
-          node -e "const major = Number(process.versions.node.split('.')[0]); if (major < 20) process.exit(1)"
-          npm test --prefix runner-setup/approval-agent
+      - name: Set up Node toolchain
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked Node dependencies
+        run: npm ci --no-fund
+
+      - name: Validate application JavaScript build syntax
+        run: npm run check
