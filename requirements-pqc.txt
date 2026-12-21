@@ -1,6 +1,6 @@
-# Optional local GateOne receipt and device-attestation PQC runtime.
-blake3==1.0.11
-fastapi==0.162.5
-pydantic==2.13.4
+blake3==1.0.12
 liboqs-python==0.17.0
-jsonschema==4.26.0
+cryptography==51.0.1
+argon2-cffi==25.1.0
+PyJWT==2.15.1
+shamir==17.12.0
