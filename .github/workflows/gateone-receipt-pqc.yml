@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: gateone-receipt-pqc-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   gateone-receipt-scar-build:
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Install native build tools
         run: |
           sudo apt-get update
@@ -45,7 +45,7 @@ jobs:
             -DBUILD_SHARED_LIBS=ON \
             -DOQS_ALGS_ENABLED=STD \
             -DOQS_BUILD_ONLY_LIB=ON
-          cmake --build "$RUNNER_TEMP/liboqs-build" --parallel 2
+          cmake --build "$RUNNER_TEMP/liboqs-build" --parallel 12
           cmake --install "$RUNNER_TEMP/liboqs-build"
           echo "OQS_INSTALL_PATH=$OQS_INSTALL_PATH" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=$OQS_INSTALL_PATH/lib:$OQS_INSTALL_PATH/lib64:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
@@ -57,4 +57,4 @@ jobs:
         run: |
           python -m compileall -q backend/mcp scripts sovereign/scar
       - name: Confirm PQC runtime module loads
-        run: python -c "import oqs; print('ML-DSA runtime module: BUILD_OK')"
+        run: python -c "import oqs; print('ML-DSA runtime module; BUILD_OK')"
