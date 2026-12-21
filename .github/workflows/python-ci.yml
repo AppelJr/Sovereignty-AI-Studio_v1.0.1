@@ -93,7 +93,7 @@ jobs:
           python -m compileall -q backend bridge scripts sovereign
 
       - name: Confirm PQC runtime module loads
-        run: python -c "import oqs; print('PQC runtime module: BUILD_OK')"
+        run: python -c "import oqs; print('PQC runtime module; BUILD_OK')"
 
       - name: Install locked Node dependencies
         run: npm ci --no-fund
