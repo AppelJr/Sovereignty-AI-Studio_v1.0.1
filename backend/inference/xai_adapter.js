@@ -38,6 +38,7 @@ function createXaiAdapter(config) {
     if (!job || typeof job.action !== 'string') {
       return {
         ok: false,
+        provider_invoked: false,
         reason: PROVIDER_REASON.INVALID_INPUT,
         threat: true,
         output: null
@@ -46,6 +47,7 @@ function createXaiAdapter(config) {
     if (!isConfigured()) {
       return {
         ok: false,
+        provider_invoked: false,
         reason: PROVIDER_REASON.NOT_CONFIGURED,
         threat: false,
         output: null,
@@ -56,6 +58,7 @@ function createXaiAdapter(config) {
     // Zero-tolerance: no fake success payload.
     return {
       ok: false,
+      provider_invoked: false,
       reason: PROVIDER_REASON.CALL_NOT_IMPLEMENTED,
       threat: false,
       output: null,

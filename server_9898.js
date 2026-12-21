@@ -145,6 +145,79 @@ function createDashboardServer(options = {}) {
     return true;
   }
 
+  function proxyUlpa(req, res, url) {
+    const routes = {
+      '/api/ulpa/status': '/v1/status',
+      '/api/ulpa/ledger': '/v1/ledger',
+      '/api/ulpa/comparison': '/v1/comparison',
+      '/api/ulpa/events': '/v1/events'
+    };
+    if (!url.pathname.startsWith('/api/ulpa/')) return false;
+    if (req.method !== 'GET') {
+      json(res, 405, { state: 'DENY', reason: 'ULPA_DASHBOARD_READ_ONLY' });
+      return true;
+    }
+    const upstreamHost = process.env.ULPA_API_HOST || '127.0.0.1';
+    const upstreamPort = Number.parseInt(process.env.ULPA_API_PORT || '9896', 10);
+    const token = process.env.ULPA_API_TOKEN || '';
+    if (!['127.0.0.1', '::1', 'localhost'].includes(upstreamHost) ||
+        !Number.isInteger(upstreamPort) || upstreamPort < 1 || upstreamPort > 65535 ||
+        Buffer.byteLength(token) < 32) {
+      json(res, 503, { state: 'NOT_CONNECTED', reason: 'ULPA_UPSTREAM_NOT_CONFIGURED' });
+      return true;
+    }
+    const target = routes[url.pathname];
+    if (!target) {
+      json(res, 404, { state: 'NOT_FOUND' });
+      return true;
+    }
+    let query = '';
+    if (url.pathname === '/api/ulpa/events') {
+      const keys = Array.from(url.searchParams.keys());
+      const limit = url.searchParams.get('limit') || '30';
+      if (keys.some(key => key !== 'limit') || !/^[0-9]{1,3}$/.test(limit) ||
+          Number(limit) < 1 || Number(limit) > 200) {
+        json(res, 400, { state: 'DENY', reason: 'INVALID_ULPA_QUERY' });
+        return true;
+      }
+      query = '?limit=' + encodeURIComponent(limit);
+    } else if (url.search) {
+      json(res, 400, { state: 'DENY', reason: 'ULPA_QUERY_NOT_ALLOWED' });
+      return true;
+    }
+    const upstream = http.request({
+      hostname: upstreamHost,
+      port: upstreamPort,
+      method: 'GET',
+      path: target + query,
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      timeout: 5000
+    }, upstreamRes => {
+      let body = '';
+      upstreamRes.setEncoding('utf8');
+      upstreamRes.on('data', chunk => {
+        body += chunk;
+        if (Buffer.byteLength(body, 'utf8') > 1024 * 1024) upstreamRes.destroy();
+      });
+      upstreamRes.on('end', () => {
+        if (res.headersSent) return;
+        res.writeHead(upstreamRes.statusCode || 502, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff'
+        });
+        res.end(body);
+      });
+    });
+    upstream.on('timeout', () => upstream.destroy(new Error('ULPA_TIMEOUT')));
+    upstream.on('error', () => {
+      if (!res.headersSent) json(res, 503, { state: 'NOT_CONNECTED', reason: 'ULPA_UPSTREAM_UNAVAILABLE' });
+      else res.destroy();
+    });
+    upstream.end();
+    return true;
+  }
+
   const server = http.createServer((req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -183,6 +256,7 @@ function createDashboardServer(options = {}) {
       }).catch(error => json(res, 400, { state: 'DENY', reason: error.message }));
       return;
     }
+    if (proxyUlpa(req, res, url)) return;
     if (proxyApi(req, res)) return;
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       json(res, 404, { state: 'NOT_FOUND' });

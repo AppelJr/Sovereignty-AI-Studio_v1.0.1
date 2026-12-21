@@ -31,6 +31,7 @@ const INFERENCE_REASON = Object.freeze({
  */
 function createInferenceRouter(deps) {
   const xai = (deps && deps.xai) || createXaiAdapter({ enabled: false });
+  const ulpaClient = deps && deps.ulpaClient;
 
   /**
    * @param {object} routeResult — from DevAssist420.route()
@@ -87,16 +88,15 @@ function createInferenceRouter(deps) {
     }
 
     if (routeResult.route === ROUTE.EXTERNAL) {
-      const ext = xai.call(job);
-      // External failure is external only — does not imply local platform denial
       return {
-        ok: ext.ok,
-        reason: ext.ok ? INFERENCE_REASON.EXTERNAL_OK : INFERENCE_REASON.EXTERNAL_FAIL,
-        threat: ext.threat === true,
-        result: ext,
+        ok: false,
+        reason: ulpaClient ? 'ULPA_ASYNC_AUDIT_REQUIRED' : 'ULPA_CLIENT_REQUIRED',
+        threat: !ulpaClient,
+        result: null,
         route: ROUTE.EXTERNAL,
-        provider_involved: true,
-        local_still_available: true
+        provider_involved: false,
+        local_still_available: true,
+        quarantine: !ulpaClient
       };
     }
 
@@ -108,7 +108,111 @@ function createInferenceRouter(deps) {
     };
   }
 
-  return Object.freeze({ execute, INFERENCE_REASON });
+  async function executeAudited(routeResult, payload) {
+    if (!routeResult || routeResult.route !== ROUTE.EXTERNAL ||
+        routeResult.allowed !== true || routeResult.authorized !== true) {
+      return execute(routeResult, payload);
+    }
+    if (!ulpaClient || typeof ulpaClient.record !== 'function') {
+      return {
+        ok: false,
+        reason: 'ULPA_CLIENT_REQUIRED',
+        threat: true,
+        result: null,
+        route: ROUTE.EXTERNAL,
+        provider_involved: false,
+        quarantine: true
+      };
+    }
+    const job = {
+      action: routeResult.action || 'infer',
+      actor: routeResult.actor || 'unknown',
+      prompt: payload && payload.prompt
+    };
+    let ext;
+    try {
+      ext = await xai.call(job);
+    } catch {
+      return {
+        ok: false,
+        reason: 'PROVIDER_OUTCOME_UNKNOWN',
+        threat: true,
+        result: null,
+        route: ROUTE.EXTERNAL,
+        provider_involved: true,
+        quarantine: true
+      };
+    }
+    if (!ext || typeof ext !== 'object') {
+      return {
+        ok: false,
+        reason: 'PROVIDER_RESULT_INVALID',
+        threat: true,
+        result: null,
+        route: ROUTE.EXTERNAL,
+        provider_involved: false,
+        quarantine: true
+      };
+    }
+    if (ext.provider_invoked !== true) {
+      if (ext.ok === true) {
+        return {
+          ok: false,
+          reason: 'PROVIDER_SUCCESS_WITHOUT_INVOCATION_EVIDENCE',
+          threat: true,
+          result: null,
+          route: ROUTE.EXTERNAL,
+          provider_involved: false,
+          quarantine: true
+        };
+      }
+      return {
+        ok: false,
+        reason: ext.reason || INFERENCE_REASON.EXTERNAL_FAIL,
+        threat: ext.threat === true,
+        result: ext,
+        route: ROUTE.EXTERNAL,
+        provider_involved: false,
+        local_still_available: true
+      };
+    }
+    if (!ext.audit_event || typeof ext.audit_event !== 'object') {
+      return {
+        ok: false,
+        reason: 'ULPA_INVOCATION_EVENT_REQUIRED',
+        threat: true,
+        result: null,
+        route: ROUTE.EXTERNAL,
+        provider_involved: true,
+        quarantine: true
+      };
+    }
+    try {
+      const receipt = await ulpaClient.record(ext.audit_event);
+      return {
+        ok: ext.ok === true,
+        reason: ext.ok === true ? INFERENCE_REASON.EXTERNAL_OK : INFERENCE_REASON.EXTERNAL_FAIL,
+        threat: ext.threat === true,
+        result: ext,
+        route: ROUTE.EXTERNAL,
+        provider_involved: true,
+        local_still_available: true,
+        ulpa_receipt: receipt
+      };
+    } catch {
+      return {
+        ok: false,
+        reason: 'ULPA_AUDIT_APPEND_FAILED',
+        threat: true,
+        result: null,
+        route: ROUTE.EXTERNAL,
+        provider_involved: true,
+        quarantine: true
+      };
+    }
+  }
+
+  return Object.freeze({ execute, executeAudited, INFERENCE_REASON });
 }
 
 module.exports = {
