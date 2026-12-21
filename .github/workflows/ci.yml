@@ -24,7 +24,10 @@ jobs:
           set -Eeuo pipefail
           git init --quiet .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\\n')"
+          test -n "${GH_TOKEN}"
+          test -n "${GITHUB_REPOSITORY}"
+          test -n "${GITHUB_SHA}"
+          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\r\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
           git rev-parse --short HEAD
