@@ -5974,22 +5974,44 @@ if(rsEl)rsEl.addEventListener('input',function(){buildRoles(this.value);});
 /* ─────────────────────────────────────────────────────────────────
    PANEL LOADER
    ───────────────────────────────────────────────────────────────── */
-function loadPanel(id,isBack){ window._currentPanel=id;
+function loadPanel(id,isBack){
+  /* Panel identifiers originate in DOM attributes; accept only registered keys. */
+  id = (typeof id === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(id) && id !== '_gen' && Object.prototype.hasOwnProperty.call(PANELS,id)) ? id : 'dashboard';
+  window._currentPanel=id;
   if(id==='aipersonal'||id==='avatar'){
     setTimeout(function(){ if(window.oparInjectReal){ window._oparRealInjected=false; oparInjectReal(); } },300);
   }
   if(!isBack){_hist.push(id);if(_hist.length>30)_hist.shift();}
   var bb=gi('tbBack');if(bb)bb.style.display=_hist.length>1?'inline-flex':'none';
   document.querySelectorAll('.nav-item').forEach(function(el){el.classList.toggle('on',el.getAttribute('data-p')===id);});
-  var item=document.querySelector('.nav-item[data-p="'+id+'"]');
+  var item=Array.prototype.find.call(document.querySelectorAll('.nav-item'),function(el){
+    return el.getAttribute('data-p')===id;
+  });
   var tt=gi('tbTitle');if(tt&&item){var lb=item.querySelector('.nav-lb');if(lb)tt.textContent=lb.textContent;}
   var pa=gi('pa');if(!pa)return;
-  var fn=PANELS[id]||PANELS._gen;
+  var fn=PANELS[id];
   try{
-    pa.innerHTML=fn(id);
+    var panelMarkup=fn();
+    if(typeof panelMarkup!=='string')throw new TypeError('Panel renderer must return a string');
+    /* Renderers are application-owned templates; untrusted values inside them must use textContent/escaping. */
+    pa.innerHTML=panelMarkup;
   }catch(e){
-    console.warn('[loadPanel] '+id+' threw:',e.message);
-    pa.innerHTML='<div style="padding:20px;font-family:SF Mono;font-size:11px;color:#ff6b6b">⚠️ Panel error: '+id+'<br>'+e.message+'<br><button onclick="loadPanel(\'dashboard\')" style="margin-top:8px;padding:4px 12px;background:#1a1a2e;border:1px solid #444;color:#fff;border-radius:6px;cursor:pointer">← Dashboard</button></div>';
+    console.warn('[loadPanel] '+id+' threw:',e&&e.message?e.message:String(e));
+    var errorPanel=document.createElement('div');
+    errorPanel.style.cssText='padding:20px;font-family:SF Mono;font-size:11px;color:#ff6b6b';
+    var errorTitle=document.createElement('div');
+    errorTitle.textContent='⚠️ Panel error: '+id;
+    var errorDetail=document.createElement('div');
+    errorDetail.textContent=e&&e.message?String(e.message):String(e);
+    var dashboardButton=document.createElement('button');
+    dashboardButton.type='button';
+    dashboardButton.textContent='← Dashboard';
+    dashboardButton.style.cssText='margin-top:8px;padding:4px 12px;background:#1a1a2e;border:1px solid #444;color:#fff;border-radius:6px;cursor:pointer';
+    dashboardButton.addEventListener('click',function(){loadPanel('dashboard');});
+    errorPanel.appendChild(errorTitle);
+    errorPanel.appendChild(errorDetail);
+    errorPanel.appendChild(dashboardButton);
+    pa.replaceChildren(errorPanel);
   }
   afterPanel(id);
 }
@@ -13783,9 +13805,9 @@ if(typeof addAudit==='function') addAudit('ROBOT_MED_DENIED',{reason:'wrong pass
 }
 };
 
-PANELS._gen=function(id){
-return hdr('⬛ '+id,'Panel loading...')+
-'<div class="loading"><div class="spin"></div>Loading '+id+'...</div>';
+PANELS._gen=function(){
+return hdr('⬛ Panel unavailable','No registered panel is available.')+
+'<div class="loading"><div class="spin"></div>Panel unavailable.</div>';
 };
 
 /* ─────────────────────────────────────────────────────────────────
