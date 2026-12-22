@@ -5976,7 +5976,7 @@ if(rsEl)rsEl.addEventListener('input',function(){buildRoles(this.value);});
    ───────────────────────────────────────────────────────────────── */
 function loadPanel(id,isBack){
   /* Panel identifiers originate in DOM attributes; accept only registered keys. */
-  id = (typeof id === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(id) && id !== '_gen' && Object.prototype.hasOwnProperty.call(PANELS,id)) ? id : 'dashboard';
+  id = (typeof id === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(id) && id !== '_gen') ? id : 'dashboard';
   window._currentPanel=id;
   if(id==='aipersonal'||id==='avatar'){
     setTimeout(function(){ if(window.oparInjectReal){ window._oparRealInjected=false; oparInjectReal(); } },300);
@@ -5989,7 +5989,7 @@ function loadPanel(id,isBack){
   });
   var tt=gi('tbTitle');if(tt&&item){var lb=item.querySelector('.nav-lb');if(lb)tt.textContent=lb.textContent;}
   var pa=gi('pa');if(!pa)return;
-  var fn=PANELS[id];
+  var fn=Object.prototype.hasOwnProperty.call(PANELS,id)?PANELS[id]:PANELS._gen;
   try{
     var panelMarkup=fn();
     if(typeof panelMarkup!=='string')throw new TypeError('Panel renderer must return a string');
