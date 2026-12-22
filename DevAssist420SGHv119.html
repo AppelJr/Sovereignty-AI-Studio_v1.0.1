@@ -5975,7 +5975,7 @@ if(rsEl)rsEl.addEventListener('input',function(){buildRoles(this.value);});
    PANEL LOADER
    ───────────────────────────────────────────────────────────────── */
 function loadPanel(id,isBack){
-  /* Panel identifiers originate in DOM attributes; accept only registered keys. */
+  /* Panel identifiers originate in DOM attributes; accept bounded identifiers only. */
   id = (typeof id === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(id) && id !== '_gen') ? id : 'dashboard';
   window._currentPanel=id;
   if(id==='aipersonal'||id==='avatar'){
