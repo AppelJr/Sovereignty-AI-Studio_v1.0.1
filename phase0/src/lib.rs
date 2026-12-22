@@ -3,6 +3,15 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+fn encode_hex(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        write!(&mut output, "{byte:02x}").expect("writing to String cannot fail");
+    }
+    output
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AccessDecision { Allow, Deny }
 
@@ -57,7 +66,7 @@ fn canonical_event_bytes(e: &AuditEvent) -> Vec<u8> {
     )).expect("audit event serialization must be infallible")
 }
 fn event_hash(e: &AuditEvent) -> String {
-    let mut h = Sha256::new(); h.update(canonical_event_bytes(e)); format!("{:x}", h.finalize())
+    let mut h = Sha256::new(); h.update(canonical_event_bytes(e)); encode_hex(&h.finalize())
 }
 
 #[derive(Default)]
@@ -154,13 +163,15 @@ mod tests {
 
 
 
-use chrono::{
-    DateTime, FixedOffset, Local, SecondsFormat, Utc,
-};
-use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
-use thiserror::Error;
-use uuid::Uuid;
+
+
+pub mod tulip {
+    use super::encode_hex;
+    use chrono::{DateTime, FixedOffset, Local, SecondsFormat, Utc};
+    use serde::{Deserialize, Serialize};
+    use sha2::{Digest, Sha256};
+    use thiserror::Error;
+    use uuid::Uuid;
 
 #[derive(Debug, Error)]
 pub enum TulipError {
@@ -309,33 +320,36 @@ pub struct GateCard {
     pub smoke_tests: Vec<SmokeTest>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GateCardSpec {
+    pub gate_name: String,
+    pub stage: Lane,
+    pub proposed_action: String,
+    pub target: Option<String>,
+    pub trace: DecisionTrace,
+    pub risks: Vec<String>,
+    pub rewards: Vec<String>,
+    pub pros: Vec<String>,
+    pub cons: Vec<String>,
+    pub smoke_tests: Vec<SmokeTest>,
+}
+
 impl GateCard {
-    pub fn new(
-        gate_name: impl Into<String>,
-        stage: Lane,
-        proposed_action: impl Into<String>,
-        target: Option<String>,
-        trace: DecisionTrace,
-        risks: Vec<String>,
-        rewards: Vec<String>,
-        pros: Vec<String>,
-        cons: Vec<String>,
-        smoke_tests: Vec<SmokeTest>,
-    ) -> Result<Self, TulipError> {
+    pub fn new(spec: GateCardSpec) -> Result<Self, TulipError> {
         let card = Self {
             tulip_id: Uuid::new_v4(),
-            gate_name: gate_name.into(),
-            stage,
+            gate_name: spec.gate_name,
+            stage: spec.stage,
             timestamp: TimestampPair::now(),
             presented_at: Utc::now(),
-            proposed_action: proposed_action.into(),
-            target,
-            trace,
-            risks,
-            rewards,
-            pros,
-            cons,
-            smoke_tests,
+            proposed_action: spec.proposed_action,
+            target: spec.target,
+            trace: spec.trace,
+            risks: spec.risks,
+            rewards: spec.rewards,
+            pros: spec.pros,
+            cons: spec.cons,
+            smoke_tests: spec.smoke_tests,
         };
         card.validate()?;
         Ok(card)
@@ -429,7 +443,7 @@ impl Receipt {
             hasher.update(bytes);
         }
 
-        format!("{:x}", hasher.finalize())
+        encode_hex(&hasher.finalize())
     }
 }
 
@@ -757,30 +771,32 @@ mod tests {
     #[test]
     fn unclosed_fence_runs_to_end_of_input() {
         let blocks = extract_fenced_blocks("```text\nstill fenced");
-        assert\_eq!(blocks.len(), 1);
+        assert_eq!(blocks.len(), 1);
         assert!(!blocks[0].closed);
-        assert\_eq!(blocks[0].body, "still fenced");
+        assert_eq!(blocks[0].body, "still fenced");
     }
 
     #[test]
-    fn receipt\_hash\_chain\_verifies() {
+    fn receipt_hash_chain_verifies() {
         let mut log = ReceiptLog::default();
 
         let receipt = Receipt {
-            tulip\_id: Uuid::new\_v4(),
+            tulip_id: Uuid::new_v4(),
             choice: Choice::Accept,
             ts: Utc::now(),
-            device\_id: "opaque-local-id".into(),
+            device_id: "opaque-local-id".into(),
             gate: "Smoke:Smoke".into(),
             sequence: 0,
-            previous\_hash: "GENESIS".into(),
-            receipt\_hash: String::new(),
+            previous_hash: "GENESIS".into(),
+            receipt_hash: String::new(),
         };
 
         let mut receipt = receipt;
-        receipt.receipt\_hash = receipt.calculate\_hash();
+        receipt.receipt_hash = receipt.calculate_hash();
         log.receipts.push(receipt);
 
-        assert!(log.verify().is\_ok());
+        assert!(log.verify().is_ok());
     }
+}
+
 }

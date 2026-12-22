@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from blake3 import blake3
+import oqs
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -67,3 +68,12 @@ def test_pwa_service_worker_never_caches_authenticated_api_calls() -> None:
     worker = (ROOT / "apps" / "dashboards" / "sw.js").read_text()
     assert 'url.pathname.includes("/api/")' in worker
     assert "request.method !== \"GET\"" in worker
+
+
+def test_mldsa87_sign_verify_round_trip_with_ephemeral_test_key() -> None:
+    # This key exists only in memory for this test and is never persisted.
+    message = b"ML-DSA-87 CI conformance smoke test"
+    with oqs.Signature("ML-DSA-87") as signer:
+        public_key = signer.generate_keypair()
+        signature = signer.sign(message)
+        assert signer.verify(message, signature, public_key) is True

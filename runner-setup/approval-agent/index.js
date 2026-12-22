@@ -1,228 +1,140 @@
 #!/usr/bin/env node
+'use strict';
 
 /**
- * Local Approval Agent
- * 
- * Simple rule-based approval system for GitHub PRs
- * Runs locally - no external APIs, no token waste
- * 
- * Usage:
- *   GITHUB_TOKEN=ghp_xxx npm start
- * 
- * Approval Rules:
- *   - Author is Appel420 → auto-approve
- *   - Label "safe-to-merge" → auto-approve
- *   - Workflow file changes only → auto-approve (if author is owner)
- *   - All others → require manual review
+ * Read-only PR triage agent.
+ *
+ * This process may summarize pull requests. It cannot approve, merge, dismiss,
+ * request changes, alter labels, or otherwise exercise repository authority.
+ * Every consequential decision remains with the human owner/reviewer.
  */
 
-const https = require('https');
-const { parse } = require('url');
+const https = require('node:https');
 
-const REPO = process.env.GITHUB_REPO || 'Sovereignty-One/Sovereignty-AI-Studio_v1.0.1';
-const TOKEN = process.env.GITHUB_TOKEN;
-const OWNER = REPO.split('/')[0];
-const REPO_NAME = REPO.split('/')[1];
+const REPO = process.env.GITHUB_REPO || 'AppelJr/Sovereignty-AI-Studio_v1.0.1';
+const TOKEN = process.env.GITHUB_TOKEN || '';
+const [OWNER, REPO_NAME] = REPO.split('/');
 
-const AUTO_APPROVE_AUTHORS = ['Appel420'];
-const AUTO_APPROVE_LABELS = ['safe-to-merge', 'auto-approve'];
-const AUTO_APPROVE_PATTERNS = [
-  '.github/workflows/',
-  'runner-setup/',
-];
-
-if (!TOKEN) {
-  console.error('ERROR: GITHUB_TOKEN environment variable not set');
-  process.exit(1);
+if (!OWNER || !REPO_NAME || REPO.split('/').length !== 2) {
+  throw new Error('GITHUB_REPO must be owner/name');
 }
 
 /**
- * Make GitHub API request
+ * Produce a non-authorizing review disposition. Labels and author identity
+ * are context only; neither can grant approval authority.
  */
-function ghRequest(method, path, body = null) {
+function evaluatePR(pr) {
+  if (!pr || !Number.isInteger(pr.number) || !pr.user || typeof pr.user.login !== 'string') {
+    return Object.freeze({
+      disposition: 'INVALID_INPUT',
+      requiresHumanReview: true,
+      autoApproval: false,
+      reasons: ['Pull request metadata is incomplete']
+    });
+  }
+
+  const reasons = ['Human review is mandatory'];
+  if (Array.isArray(pr.labels) && pr.labels.some(label =>
+    label && ['safe-to-merge', 'auto-approve'].includes(label.name)
+  )) {
+    reasons.push('Approval-like labels are informational only');
+  }
+  if (pr.user.login === 'Appel420') {
+    reasons.push('Historical author identity is not an authorization grant');
+  }
+
+  return Object.freeze({
+    disposition: 'REQUIRES_HUMAN_REVIEW',
+    requiresHumanReview: true,
+    autoApproval: false,
+    pullRequest: pr.number,
+    author: pr.user.login,
+    reasons
+  });
+}
+
+/** GET-only GitHub API client. Any attempted write is rejected locally. */
+function ghGet(path) {
+  if (typeof path !== 'string' || !path.startsWith('/repos/') ||
+      path.includes('..') || path.includes('\n') || path.includes('\r')) {
+    return Promise.reject(new Error('Invalid GitHub API path'));
+  }
+
   return new Promise((resolve, reject) => {
-    const options = {
+    const headers = {
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'Sovereignty-PR-Triage/1.0'
+    };
+    if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
+
+    const req = https.request({
       hostname: 'api.github.com',
       path,
-      method,
-      headers: {
-        'Authorization': `token ${TOKEN}`,
-        'Accept': 'application/vnd.github.v3+json',
-        'User-Agent': 'Sovereignty-Approval-Agent/1.0',
-      },
-    };
-
-    const req = https.request(options, (res) => {
+      method: 'GET',
+      headers,
+      timeout: 15000
+    }, res => {
       let data = '';
-      res.on('data', chunk => data += chunk);
+      res.setEncoding('utf8');
+      res.on('data', chunk => { data += chunk; });
       res.on('end', () => {
-        try {
-          resolve({ status: res.statusCode, data: JSON.parse(data) });
-        } catch {
-          resolve({ status: res.statusCode, data });
+        let parsed;
+        try { parsed = data ? JSON.parse(data) : null; }
+        catch { return reject(new Error(`GitHub returned non-JSON HTTP ${res.statusCode}`)); }
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          return reject(new Error(`GitHub GET failed: HTTP ${res.statusCode}`));
         }
+        resolve(parsed);
       });
     });
-
+    req.on('timeout', () => req.destroy(new Error('GitHub request timed out')));
     req.on('error', reject);
-    if (body) req.write(JSON.stringify(body));
     req.end();
   });
 }
 
-/**
- * Check if PR should be auto-approved
- */
-async function shouldApprove(pr) {
-  const { number, user, labels, head } = pr;
-  
-  console.log(`\n📋 Reviewing PR #${number}: ${pr.title}`);
-  console.log(`   Author: ${user.login}`);
-  
-  // Rule 1: Author in auto-approve list
-  if (AUTO_APPROVE_AUTHORS.includes(user.login)) {
-    console.log(`   ✅ Author '${user.login}' is in auto-approve list`);
-    return true;
-  }
-  
-  // Rule 2: Has auto-approve label
-  const hasLabel = labels.some(l => AUTO_APPROVE_LABELS.includes(l.name));
-  if (hasLabel) {
-    console.log(`   ✅ Has auto-approve label`);
-    return true;
-  }
-  
-  // Rule 3: Only workflow/config changes
-  try {
-    const { data: files } = await ghRequest('GET', `/repos/${REPO}/pulls/${number}/files`);
-    const allWorkflowChanges = files.every(f => 
-      AUTO_APPROVE_PATTERNS.some(p => f.filename.includes(p))
-    );
-    
-    if (allWorkflowChanges) {
-      console.log(`   ✅ Only workflow/config changes`);
-      return true;
-    }
-  } catch (err) {
-    console.warn(`   ⚠️  Could not fetch files: ${err.message}`);
-  }
-  
-  console.log(`   ⏳ Requires manual review`);
-  return false;
-}
-
-/**
- * Post approval comment
- */
-async function approvePR(prNumber) {
-  const body = `
-✅ **Auto-Approved** by Sovereignty Approval Agent
-
-This PR met auto-approval criteria:
-- Author or label matched safe list
-- Workflow/config changes only
-
-**Job Status**: All checks must pass before merge.
-
-*This approval was granted by local approval rules - not by a human reviewer.*
-  `.trim();
-
-  const { status } = await ghRequest('POST', 
-    `/repos/${REPO}/pulls/${prNumber}/reviews`,
-    {
-      body,
-      event: 'APPROVE',
-    }
-  );
-  
-  if (status === 201) {
-    console.log(`   ✅ PR #${prNumber} approved`);
-    return true;
-  } else {
-    console.error(`   ❌ Failed to approve (status ${status})`);
-    return false;
-  }
-}
-
-/**
- * Check all open PRs
- */
 async function checkAllPRs() {
-  console.log(`\n🤖 Sovereignty Approval Agent Starting`);
-  console.log(`   Repository: ${REPO}`);
-  console.log(`   Time: ${new Date().toISOString()}`);
-  
-  try {
-    const { data: prs } = await ghRequest('GET', 
-      `/repos/${REPO}/pulls?state=open&sort=updated&direction=desc`
-    );
-    
-    if (!prs.length) {
-      console.log(`\n   No open PRs found`);
-      return;
-    }
-    
-    console.log(`\n   Found ${prs.length} open PR(s)`);
-    
-    for (const pr of prs) {
-      // Skip if already has approvals
-      const { data: reviews } = await ghRequest('GET', 
-        `/repos/${REPO}/pulls/${pr.number}/reviews`
-      );
-      
-      const alreadyApproved = reviews.some(r => r.state === 'APPROVED');
-      if (alreadyApproved) {
-        console.log(`\n📋 PR #${pr.number}: Already approved, skipping`);
-        continue;
-      }
-      
-      if (await shouldApprove(pr)) {
-        await approvePR(pr.number);
-      }
-    }
-    
-    console.log(`\n✨ Approval check complete\n`);
-  } catch (error) {
-    console.error(`\n❌ Error checking PRs:`, error);
-    process.exit(1);
+  const prs = await ghGet(`/repos/${OWNER}/${REPO_NAME}/pulls?state=open&sort=updated&direction=desc&per_page=100`);
+  if (!Array.isArray(prs)) throw new Error('GitHub pull-request response was not an array');
+
+  const results = prs.map(evaluatePR);
+  for (const result of results) {
+    process.stdout.write(`${JSON.stringify(result)}\n`);
   }
+  return results;
 }
 
-/**
- * Webhook handler (optional: for real-time approvals)
- */
+/** Compatibility guard: callers cannot use this agent to approve a PR. */
+function approvePR() {
+  throw new Error('AUTHORITY_DENIED: this agent is read-only; a human reviewer must approve');
+}
+
 async function handleWebhook(event, action, pr) {
-  console.log(`\n🔔 Webhook Event: ${event}.${action}`);
-  
-  if (event === 'pull_request' && (action === 'opened' || action === 'synchronize')) {
-    if (await shouldApprove(pr)) {
-      await approvePR(pr.number);
-    }
+  if (event !== 'pull_request' || !['opened', 'synchronize', 'reopened'].includes(action)) {
+    return null;
   }
+  return evaluatePR(pr);
 }
 
-/**
- * Main loop
- */
 async function main() {
-  // Check PRs every 5 minutes
-  const INTERVAL = 5 * 60 * 1000;
-  
-  console.log(`🚀 Starting approval agent (interval: ${INTERVAL / 1000}s)`);
-  
-  // Initial check
+  const intervalMs = Number(process.env.POLL_INTERVAL_MS || 300000);
+  if (!Number.isSafeInteger(intervalMs) || intervalMs < 60000) {
+    throw new Error('POLL_INTERVAL_MS must be an integer of at least 60000');
+  }
   await checkAllPRs();
-  
-  // Recurring checks
-  setInterval(checkAllPRs, INTERVAL);
+  setInterval(() => {
+    checkAllPRs().catch(error => {
+      process.stderr.write(`TRIAGE_ERROR: ${error.message}\n`);
+    });
+  }, intervalMs);
 }
 
-// Run if called directly
 if (require.main === module) {
-  main().catch(err => {
-    console.error('Fatal error:', err);
-    process.exit(1);
+  main().catch(error => {
+    process.stderr.write(`FATAL: ${error.message}\n`);
+    process.exitCode = 1;
   });
 }
 
-module.exports = { shouldApprove, approvePR, handleWebhook };
+module.exports = { evaluatePR, shouldApprove: () => false, approvePR, handleWebhook, ghGet, checkAllPRs };
