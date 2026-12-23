@@ -2,15 +2,14 @@
 [![Repository Watchdog](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/repository-watchdog.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/repository-watchdog.yml)
 [![Pylint](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/pylint.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/pylint.yml)
 [![Python CI](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/python-ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/python-ci.yml) [![Quart App CI](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/Quart.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/Quart.yml)
-[![ara-hardened-unit-ci-local](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/ara-hardened-ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/ara-hardened-ci.yml) [![Diamond Lattice 5D Core v0.1](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/Diamond_5D_Memory_Core.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/Diamond_5D_Memory_Core.yml) [![SCAR.yml — Sovereign Compliance Audit Record](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/scar.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/scar.yml) [![OAuth Generator](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/sovereign-oauth-generator.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/sovereign-oauth-generator.yml) [![Node.js CI](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/node.js.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/node.js.yml) [![SCAR.yml — Sovereign Compliance Audit Record](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/scar.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/scar.yml) [![sovereign-guard](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/sovereign-guard.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/sovereign-guard.yml) [![Dependency Health](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/dep-health.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/dep-health.yml) [![Node Bridge CI](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/node-bridge.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/node-bridge.yml)
-[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=pytest&package-manager=pip&previous-version=9.1.1&new-version=9.2.0)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores) [![Sovereign Static Security Gate (native runner)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/CodeQL.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/CodeQL.yml) [![Ara](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/Ara.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/Ara.yml) [![Docker](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/docker-publish.yml)
-# Sovereignty AI Studio 
+[![ara-hardened-unit-ci-local](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/ara-hardened-ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/ara-hardened-ci.yml) [![Diamond Lattice 5D Core v0.1](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/Diamond_5D_Memory_Core.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/Diamond_5D_Memory_Core.yml) [![SCAR.yml — Sovereign Compliance Audit Record](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/scar.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/scar.yml) [![OAuth Generator](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/sovereign-oauth-generator.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/sovereign-oauth-generator.yml) [![Node.js CI](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/node.js.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/node.js.yml) [![SCAR.yml — Sovereign Compliance Audit Record](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/scar.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/scar.yml) [![sovereign-guard](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/sovereign-guard.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/sovereign-guard.yml) [![Dependency Health](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=pytest&package-manager=pip&previous-version=9.1.1&new-version=9.2.0)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-dependabot-security-updates) [![Sovereign Static Security Gate (native runner)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/CodeQL.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/CodeQL.yml) [![Ara](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/Ara.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/Ara.yml) [![Docker](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1/actions/workflows/docker-publish.yml)
+# Sovereignty AI Studio
 # @claude @codex @copilot @Ara @grok @duckai @xAI @ChatGPT @DevAssist420
 ## 👉👉👉
 ## This is the dedicated base branch. All changes by Claude Grok/Ara xAI/Grok DuckAI GPT/Codex Copilot must be made in their dedicated branch. Do not push directly to base branch. Create a Pull Request for review.
 ## 👈👈👈
-# @claude @codex @copilot @grok @duckai @xAI   
-(the @ doubles are on purpose) to understand lanes 
+# @claude @codex @copilot @grok @duckai @xAI
+(the @ doubles are on purpose) to understand lanes
 ## Sovereignty AI Studio is a self-hosted, offline-first AI control surface and supporting service stack. The primary user interface is the KODER dashboard in [`DevAssist420SGHv119.html`](DevAssist420SGHv119.html); Python and Node services provide local routing, agent orchestration, and optional self-hosted integrations.
 
 ## Runtime governance
@@ -128,7 +127,6 @@ Provider selection is configurable and remains the deployment owner’s choice. 
 - Preserve the dedicated branch rule and use pull requests for review.
 - Review [SECURITY.md](SECURITY.md), [offline runtime policy](docs/OFFLINE_RUNTIME.md), and [runtime coherence](docs/architecture/RUNTIME_COHERENCE.md) before deployment.
 
-
 ## Genesis v3 / GateOne authorization integration
 
 See [Genesis → GateOne → Studio MCP integration](docs/GENESIS_GATEONE_MCP_INTEGRATION.md).
@@ -137,7 +135,54 @@ The local MCP server contains a GateOne v1 receipt verifier, task/capability bin
 
 The separate TPM device-attestation verifier is now public-key-only and uses the v2 BLAKE3-512 + ML-DSA-87 token profile. It does not generate or persist private keys. Its JSONL audit file is not the durable SCAR ledger.
 
-
 ## CI Evidence
 
 See [CI Evidence](docs/CI_EVIDENCE.md) for the exact main-branch failures, false-positive workflow behavior, and remediation-PR run states. A green workflow is not treated as a pass for capabilities it does not execute.
+
+
+## Provider-Machine Accountability Contract — 2026-12-22
+
+AI-assistant-initiated project operations MUST identify the acting machine principal as:
+
+```text
+principal_type: provider-machine
+principal_id: provider-machine:openai/chatgpt
+display_label: Provider Machine
+human_owner: Derek (owner authority; not the machine signer)
+github_actor: AppelJr
+```
+
+The provider-machine label makes the assistant's operational responsibility explicit. It is not a human identity, owner authority, GitHub account, or claim that the assistant holds the owner's private key.
+
+Identity, authorization, and provenance are separate dimensions and MUST NOT be collapsed:
+1. **Identity:** which principal executed the operation.
+2. **Authorization:** which owner decision and policy granted the exact capability, scope, branch, and time window.
+3. **Provenance:** which provider/model, runtime, tool, repository, branch, commit, and evidence produced the result.
+
+DevAssist420 coordinates; it does not grant authority. Human Owner remains final authority.
+
+Every state-changing provider-machine action MUST emit a durable append-only receipt containing principal ID, provider and exact model ID (or `UNAVAILABLE`), action/tool, target resource, repository/branch/base and resulting commit, owner authorization reference, policy/capability/scope, provenance reference, UTC timestamp, result, and signature metadata only when computed and independently verified. Receipts MUST NOT contain prompts, completions, secrets, private keys, or private-vault content. ULPA records invocation accounting separately with opaque references.
+
+### Provider-machine key lifecycle
+
+The provider-machine principal has a reserved role identity, but its signing key is currently **NOT_PROVISIONED**.
+
+- Generate a separate keypair inside the authorized runtime/HSM/enclave.
+- Never reuse the Human Owner's Ed25519 key.
+- Never commit a private key or place it in documentation.
+- Register the public key, fingerprint, algorithm, key ID, validity period, revocation state, and verifier policy.
+- Until independent verification succeeds, machine receipts MUST remain unsigned/unsealed.
+
+### Owner-supplied seal evidence
+
+The owner supplied a December 22, 2026 device transcript reporting SHA3-512 hashing and successful OpenSSH Ed25519 verification for the artifact (`file` namespace), SCAR receipt (`scar` namespace), and final seal manifest (`scar` namespace). The reported final manifest digest is:
+
+```text
+2bea057829a468bd92f502bcd94bc44896c4d211ffea8caa86d27a67672c749cb0306353c278da80a501715ad5b6f4ec7e6d88a352db081ebfe1b4bcf0ce8471
+```
+
+The owner signer is reported as `Derek`, fingerprint `SHA256:SJnfIL40HIANkOq52twnHOpAkPMvfVTppFPN8hfDRq0`. This evidence authenticates only the named owner artifacts. It does not provision or authenticate the separate provider-machine key and does not establish runtime-wide SCAR signing.
+
+### Implementation status
+
+This contract is documented. Runtime-wide action interception, durable provider-machine receipts, provider-machine key generation/registration, signed receipt verification, and independent SCAR anchoring remain **NOT_IMPLEMENTED / NOT_PROVISIONED** until demonstrated by code and tests. Dashboard projections are derived views and MUST NOT create authorization or claim verification by themselves.
