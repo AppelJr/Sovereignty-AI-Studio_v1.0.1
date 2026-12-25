@@ -1,6 +1,7 @@
 'use strict';
 
 const path = require('node:path');
+const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const WebSocket = require('ws');
@@ -14,14 +15,13 @@ const SCAR_PATH = process.env.SCAR_PATH || path.resolve('AUDIT/devassist420-devi
 const PYTHON_WS_URL = process.env.SOVEREIGN_PYTHON_WS_URL || 'ws://127.0.0.1:9897';
 const AUTH_TTL_MS = 60 * 1000;
 const MAX_TEXT = 10000;
-const DISPATCHER_PATH = path.resolve(__dirname, '../backend/integration/offline_tool_dispatcher.py');
-const PYTHON_EXECUTABLE = process.env.SOVEREIGN_PYTHON_EXECUTABLE || '/usr/bin/python3';
-const TOOL_EXECUTION_TIMEOUT_MS = 8000;
-const TOOL_RESPONSE_MAX_BYTES = 256 * 1024;
 const authorizations = new Map();
 
 const AGREEMENT = Object.freeze({
-  protocol: 'devassist420-live-v1',
+  protocol: 'devassist420-live-v2',
+  authorization_issuer: 'GateOne',
+  authorization_profile: 'Genesis-v3/BLAKE3-512/ML-DSA-87',
+  local_tool_execution: 'BLOCKED_UNTIL_PRODUCTION_ADAPTER_BOUND',
   authority: 'human-owner',
   orchestrator: 'DevAssist420',
   orchestrator_is_root: false,
@@ -37,6 +37,178 @@ function json(res, status, value) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(value));
+}
+
+
+function stableJson(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map((item) => item === undefined ? 'null' : stableJson(item)).join(',') + ']';
+  const keys = Object.keys(value).filter((key) => value[key] !== undefined).sort();
+  return '{' + keys.map((key) => JSON.stringify(key) + ':' + stableJson(value[key])).join(',') + '}';
+}
+
+function sameJson(left, right) {
+  return stableJson(left) === stableJson(right);
+}
+
+function verifyGateOneReceipt(receipt, binding) {
+  const rootValue = process.env.GATEONE_REPO_ROOT;
+  const python = process.env.GATEONE_PYTHON || process.env.SOVEREIGN_PYTHON_EXECUTABLE || '/usr/bin/python3';
+  const scriptValue = process.env.GATEONE_RECEIPT_VERIFIER_PATH;
+  const timeoutMs = Math.min(Math.max(Number(process.env.GATEONE_VERIFY_TIMEOUT_MS) || 5000, 1000), 30000);
+  if (!rootValue) return Promise.reject(new Error('GATEONE_VERIFIER_NOT_CONFIGURED'));
+  for (const key of ['GATEONE_MLDSA87_PUBLIC_KEY_B64', 'GATEONE_TRUST_DB_PATH', 'OQS_INSTALL_PATH']) {
+    if (!process.env[key]) return Promise.reject(new Error('GATEONE_VERIFIER_NOT_CONFIGURED'));
+  }
+
+  let root;
+  let script;
+  try {
+    root = fs.realpathSync(path.resolve(rootValue));
+    const candidate = scriptValue
+      ? (path.isAbsolute(scriptValue) ? scriptValue : path.resolve(root, scriptValue))
+      : path.join(root, 'scripts', 'verify_authorization_receipt.py');
+    const stat = fs.lstatSync(candidate);
+    if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('verifier is not a regular file');
+    script = fs.realpathSync(candidate);
+    const relative = path.relative(root, script);
+    if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('verifier path escaped GateOne root');
+  } catch {
+    return Promise.reject(new Error('GATEONE_VERIFIER_NOT_CONFIGURED'));
+  }
+
+  const inputObject = {
+    receipt,
+    task_envelope: binding.task_envelope,
+    task_payload: binding.task_payload,
+    expected_task_id: binding.expected_task_id,
+    expected_task_digest: binding.expected_task_digest,
+    expected_capability_id: binding.expected_capability_id,
+    expected_audience: binding.expected_audience
+  };
+  let input;
+  try { input = Buffer.from(JSON.stringify(inputObject), 'utf8'); }
+  catch { return Promise.reject(new Error('GATEONE_INPUT_INVALID')); }
+  if (input.length > 131072) return Promise.reject(new Error('GATEONE_INPUT_TOO_LARGE'));
+
+  const env = { ...process.env };
+  delete env.PYTHONPATH;
+  env.PYTHONPATH = [path.join(root, 'src'), root].join(path.delimiter);
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let stdout = Buffer.alloc(0);
+    let stderrBytes = 0;
+    const child = spawn(python, [script], {
+      cwd: root, env, shell: false, windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+    const finish = (error, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (error) reject(error);
+      else resolve(value);
+    };
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL');
+      finish(new Error('GATEONE_VERIFIER_TIMEOUT'));
+    }, timeoutMs);
+    if (typeof timer.unref === 'function') timer.unref();
+    child.stdout.on('data', (chunk) => {
+      stdout = Buffer.concat([stdout, chunk]);
+      if (stdout.length > 16384) {
+        child.kill('SIGKILL');
+        finish(new Error('GATEONE_VERIFIER_OUTPUT_INVALID'));
+      }
+    });
+    child.stderr.on('data', (chunk) => {
+      stderrBytes += chunk.length;
+      if (stderrBytes > 16384) {
+        child.kill('SIGKILL');
+        finish(new Error('GATEONE_VERIFIER_OUTPUT_INVALID'));
+      }
+    });
+    child.on('error', () => finish(new Error('GATEONE_VERIFIER_UNAVAILABLE')));
+    child.on('close', (code) => {
+      if (settled) return;
+      let result;
+      try { result = JSON.parse(stdout.toString('utf8')); }
+      catch { finish(new Error('GATEONE_VERIFIER_OUTPUT_INVALID')); return; }
+      if (code !== 0 || result?.ok !== true || !result.claims || typeof result.claims !== 'object') {
+        finish(new Error(typeof result?.reason_code === 'string' ? result.reason_code : 'GATEONE_RECEIPT_INVALID'));
+        return;
+      }
+      finish(null, result.claims);
+    });
+    child.stdin.on('error', () => {});
+    child.stdin.end(input);
+  });
+}
+
+async function verifyGateOneTask(body, session, expected, verifier = verifyGateOneReceipt) {
+  const taskId = body && body.task_id;
+  const taskDigest = body && body.task_digest;
+  const envelope = body && body.task_envelope;
+  const payload = body && body.task_payload;
+  const receipt = body && body.gateone_receipt;
+  if (!receipt || !envelope || !payload) throw new Error('GATEONE_AUTHORIZATION_REQUIRED');
+  if (typeof taskId !== 'string' || !taskId ||
+      typeof taskDigest !== 'string' || !/^[0-9a-f]{128}$/.test(taskDigest)) {
+    throw new Error('GENESIS_TASK_DIGEST_INVALID');
+  }
+  if (envelope.schema_version !== 'sovereignty.genesis.task-envelope.v3' ||
+      envelope.hash_algorithm !== 'BLAKE3-512' ||
+      envelope.signature_algorithm !== 'ML-DSA-87' ||
+      envelope.envelope_id !== taskId || envelope.digest !== taskDigest ||
+      envelope.actor !== session.identity_id ||
+      envelope.intent !== expected.operation || envelope.target !== expected.target ||
+      !envelope.constraints || !Array.isArray(envelope.constraints.scope) ||
+      envelope.constraints.scope.length !== 1 || envelope.constraints.scope[0] !== expected.scope) {
+    throw new Error('GENESIS_TASK_ENVELOPE_BINDING_INVALID');
+  }
+  const payloadKeys = ['capability_id', 'input', 'operation', 'scope', 'target'];
+  if (Object.keys(payload).sort().join('|') !== payloadKeys.join('|') ||
+      payload.operation !== expected.operation || payload.target !== expected.target ||
+      payload.capability_id !== expected.capabilityId || payload.scope !== expected.scope ||
+      !sameJson(payload.input, expected.input)) {
+    throw new Error('GENESIS_TASK_PAYLOAD_BINDING_INVALID');
+  }
+  const claims = await verifier(receipt, {
+    task_envelope: envelope,
+    task_payload: payload,
+    expected_task_id: taskId,
+    expected_task_digest: taskDigest,
+    expected_capability_id: expected.capabilityId,
+    expected_audience: 'devassist420'
+  });
+  const expiry = claims && typeof claims.expires_at_utc === 'string'
+    ? Date.parse(claims.expires_at_utc) : NaN;
+  const expectedScopes = [expected.scope];
+  if (!claims || claims.signature_verified !== true ||
+      claims.hash_algorithm !== 'BLAKE3-512' ||
+      claims.signature_algorithm !== 'ML-DSA-87' ||
+      claims.issuer !== 'gateone' || claims.decision !== 'ALLOW' ||
+      claims.task_id !== taskId || claims.task_digest !== taskDigest ||
+      claims.capability !== expected.capabilityId ||
+      claims.identity_id !== session.identity_id ||
+      !Array.isArray(claims.scopes) ||
+      !sameJson(claims.scopes, expectedScopes) ||
+      typeof claims.authorization_id !== 'string' || !claims.authorization_id ||
+      !Number.isFinite(expiry) || expiry <= Date.now()) {
+    throw new Error('GATEONE_RECEIPT_BINDING_INVALID');
+  }
+  return Object.freeze({
+    authorization_id: claims.authorization_id,
+    task_id: taskId,
+    task_digest: taskDigest,
+    capability_id: expected.capabilityId,
+    identity_id: session.identity_id,
+    scopes: Object.freeze(expectedScopes),
+    expires_at_ms: expiry,
+    hash_algorithm: claims.hash_algorithm,
+    signature_algorithm: claims.signature_algorithm,
+    audience: 'devassist420'
+  });
 }
 
 function normalize(body, ownerId, sessionId) {
@@ -121,197 +293,175 @@ function probePythonWebSocket(timeoutMs = 2000) {
   });
 }
 
-function authorize(body, proof) {
+async function authorize(body, proof, verifier = verifyGateOneReceipt) {
   const canonical = loadCanonicalState(STATE_PATH);
   const session = authenticate(proof, canonical, 'ai.inference');
   const request = normalize(body, session.identity_id, session.session_id);
+  if (request.required_permission !== 'ai.inference') {
+    return { state: 'DENY', reason: 'INFERENCE_CAPABILITY_MISMATCH', request, agreement: AGREEMENT };
+  }
   const providerDecision = decideProvider(request.provider);
   if (providerDecision.decision !== 'ALLOW') {
-      const p = verifiedPipeline(session.identity_id);
-      const evidence = recordVerified(p, { participant: session.identity_id, action: request.action, result: 'DENY', details: { reason: providerDecision.reason, provider: request.provider, policy_version: providerDecision.policy_version || null } });
-      return { state: 'DENY', reason: providerDecision.reason, request, evidence, agreement: AGREEMENT };
+    const p = verifiedPipeline(session.identity_id);
+    const evidence = recordVerified(p, {
+      participant: session.identity_id, action: request.action, result: 'DENY',
+      details: { reason: providerDecision.reason, provider: request.provider, policy_version: providerDecision.policy_version || null }
+    });
+    return { state: 'DENY', reason: providerDecision.reason, request, evidence, agreement: AGREEMENT };
   }
   if (request.prefer === 'external' || request.provider !== 'local') {
     return { state: 'DENY', reason: 'PROVIDER_ADAPTER_NOT_CONNECTED_TO_CANONICAL_EXECUTION_PATH', request, provider_policy: providerDecision, agreement: AGREEMENT };
   }
+
+  const gateone = await verifyGateOneTask(body, session, {
+    operation: 'ai.inference',
+    target: 'devassist420://inference',
+    capabilityId: 'ai.inference',
+    scope: 'ai.inference',
+    input: {
+      request_id: request.request_id,
+      action: request.action,
+      prefer: request.prefer,
+      provider: request.provider,
+      required_permission: request.required_permission,
+      text: request.text
+    }
+  }, verifier);
+
   const p = verifiedPipeline(session.identity_id);
   const route = p.devassist420.route(canonical, request);
-  const evidence = recordVerified(p, { participant: session.identity_id, action: request.action, result: route.route === 'deny' ? 'DENY' : 'ALLOW', details: { route: route.route, reason: route.reason, policy_reason: route.policy_reason, session_id: session.session_id } });
+  const evidence = recordVerified(p, {
+    participant: session.identity_id, action: request.action,
+    result: route.route === 'deny' ? 'DENY' : 'ALLOW',
+    details: {
+      route: route.route, reason: route.reason, policy_reason: route.policy_reason,
+      session_id: session.session_id, gateone_authorization_id: gateone.authorization_id,
+      gateone_task_id: gateone.task_id, gateone_task_digest: gateone.task_digest,
+      gateone_hash_algorithm: gateone.hash_algorithm,
+      gateone_signature_algorithm: gateone.signature_algorithm,
+      gateone_audience: gateone.audience
+    }
+  });
   if (!evidence || evidence.ok !== true) return { state: 'DENY', reason: 'SCAR_PERSISTENCE_FAILED', request, agreement: AGREEMENT };
   if (route.route !== 'local') return { state: route.route === 'resource_wait' ? 'REQUIRE_APPROVAL' : 'DENY', reason: route.reason, request, evidence, agreement: AGREEMENT };
+
   const authorization = {
-    state: 'AUTHORIZED', capability_id: crypto.randomUUID(), epoch: Date.now(),
-    session_id: session.session_id, identity_id: session.identity_id,
-    request_id: request.request_id, expires_at: Math.min(Date.now() + AUTH_TTL_MS, session.expires_at * 1000),
-    route: 'local', evidence, agreement: AGREEMENT
+    state: 'AUTHORIZED',
+    capability_id: crypto.randomUUID(),
+    epoch: Date.now(),
+    session_id: session.session_id,
+    identity_id: session.identity_id,
+    request_id: request.request_id,
+    expires_at: Math.min(Date.now() + AUTH_TTL_MS, session.expires_at * 1000, gateone.expires_at_ms),
+    gateone_authorization_id: gateone.authorization_id,
+    gateone_task_id: gateone.task_id,
+    gateone_task_digest: gateone.task_digest,
+    gateone_capability_id: gateone.capability_id,
+    gateone_expires_at: gateone.expires_at_ms,
+    route: 'local',
+    evidence,
+    agreement: AGREEMENT
   };
   authorizations.set(authorization.capability_id, authorization);
   return authorization;
 }
 
-async function executeLocalTool(body, proof) {
+async function executeLocalTool(body, proof, verifier = verifyGateOneReceipt) {
   const canonical = loadCanonicalState(STATE_PATH);
   let session;
   try {
     session = authenticate(proof, canonical, 'local.tool.execute');
   } catch (error) {
-    // Record failed authentication/capability checks against the canonical owner
-    // without treating the caller as authenticated or dispatching the request.
+    const auditIdentity = canonical.allowed && canonical.state && canonical.state.owner_id
+      ? canonical.state.owner_id : 'system';
     try {
-      const auditIdentity = canonical.allowed && canonical.state && canonical.state.owner_id
-        ? canonical.state.owner_id : 'system';
-      {
-        const deniedPipeline = verifiedPipeline(auditIdentity);
-        const deniedEvidence = recordVerified(deniedPipeline, {
-          participant: 'unauthenticated-request',
-          action: 'local_tool_execute',
-          result: 'DENY',
-          details: {
-            reason: error.message, capability: 'local.tool.execute', authorization: 'DENY',
-            identity_id: canonical.state && canonical.state.owner_id || null, session_id: null,
-            canonical_state_valid: canonical.allowed === true,
-            request_id: typeof body.request_id === 'string' ? body.request_id : null,
-            memory_loaded: false, network_accessed: false, files_changed: [],
-            route_trace: ['owner-session-verifier', 'policy-capability-gate'],
-            dispatcher_started: false
-          }
-        });
-        if (!deniedEvidence || deniedEvidence.ok !== true) {
-          return { state: 'DENY', reason: 'SCAR_PERSISTENCE_FAILED' };
+      const p = verifiedPipeline(auditIdentity);
+      const evidence = recordVerified(p, {
+        participant: 'unauthenticated-request',
+        action: 'local_tool_execute',
+        result: 'DENY',
+        details: {
+          reason: error.message, capability: 'local.tool.execute', authorization: 'DENY',
+          canonical_state_valid: canonical.allowed === true, memory_loaded: false,
+          network_accessed: false, files_changed: [], dispatcher_started: false
         }
-        return { state: 'DENY', reason: error.message, evidence: deniedEvidence };
-      }
+      });
+      return { state: 'DENY', reason: error.message, evidence, execution_performed: false };
     } catch (auditError) {
-      return { state: 'DENY', reason: 'SCAR_DENIAL_RECORD_FAILED', detail: auditError.message };
+      return { state: 'DENY', reason: 'SCAR_DENIAL_RECORD_FAILED', detail: auditError.message, execution_performed: false };
     }
-    return { state: 'DENY', reason: error.message };
   }
-  const p = verifiedPipeline(session.identity_id);
-  const requestId = typeof body.request_id === 'string' && body.request_id.length <= 128
-    ? body.request_id : crypto.randomUUID();
-  const executionId = crypto.randomUUID();
-  const request = { tool: body.tool, args: body.args, request_id: requestId };
 
-  const recordOutcome = (result, extra = {}) => {
-    const stdout = result.stdout_b64 ? Buffer.from(result.stdout_b64, 'base64') : Buffer.alloc(0);
-    const stderr = result.stderr_b64 ? Buffer.from(result.stderr_b64, 'base64') : Buffer.alloc(0);
-    const stdoutDigest = crypto.createHash('sha3-512').update(stdout).digest('hex');
-    const stderrDigest = crypto.createHash('sha3-512').update(stderr).digest('hex');
-    const isSha3Digest = (value) => typeof value === 'string' &&
-      value.length === 128 &&
-      [...value].every((char) =>
-        (char >= '0' && char <= '9') || (char >= 'a' && char <= 'f')
-      );
-    if (result.status === 'success' &&
-        (!isSha3Digest(result.stdout_sha3_512) ||
-         !isSha3Digest(result.stderr_sha3_512) ||
-         result.stdout_byte_length !== stdout.length ||
-         result.stderr_byte_length !== stderr.length)) {
-      throw new Error('DISPATCHER_OUTPUT_PROVENANCE_MISSING');
+  const tool = typeof body.tool === 'string' ? body.tool.trim() : '';
+  if (!/^[a-zA-Z0-9_.-]{1,80}$/.test(tool)) {
+    return { state: 'DENY', reason: 'TOOL_ID_INVALID', execution_performed: false };
+  }
+  const args = body.args && typeof body.args === 'object' && !Array.isArray(body.args) ? body.args : {};
+  const requestId = typeof body.request_id === 'string' && body.request_id.length <= 128
+    ? body.request_id : '';
+  if (!requestId) return { state: 'DENY', reason: 'REQUEST_ID_REQUIRED', execution_performed: false };
+
+  let gateone;
+  try {
+    gateone = await verifyGateOneTask(body, session, {
+      operation: 'local.tool.execute',
+      target: 'devassist420://local-tool/' + tool,
+      capabilityId: 'local.tool.execute',
+      scope: 'local.tool.execute',
+      input: { tool, args, request_id: requestId }
+    }, verifier);
+  } catch (error) {
+    try {
+      const p = verifiedPipeline(session.identity_id);
+      const evidence = recordVerified(p, {
+        participant: session.identity_id,
+        action: 'local_tool_execute',
+        result: 'DENY',
+        details: {
+          reason: error.message, capability: 'local.tool.execute',
+          request_id: requestId, tool, dispatcher_started: false,
+          execution_performed: false, gateone_verification: 'DENY',
+          memory_loaded: false, network_accessed: false, files_changed: []
+        }
+      });
+      return { state: 'DENY', reason: error.message, evidence, execution_performed: false };
+    } catch (auditError) {
+      return { state: 'DENY', reason: 'SCAR_PERSISTENCE_FAILED', detail: auditError.message, execution_performed: false };
     }
-    if ((result.stdout_sha3_512 && result.stdout_sha3_512 !== stdoutDigest) ||
-        (result.stderr_sha3_512 && result.stderr_sha3_512 !== stderrDigest)) {
-      throw new Error('DISPATCHER_OUTPUT_DIGEST_MISMATCH');
-    }
-    const decision = result.status === 'success' ? 'ALLOW' :
-      result.status === 'denied' ? 'DENY' : 'FAIL';
+  }
+
+  // The checked-in dispatcher is a test-only /bin/echo fixture, not a
+  // production tool adapter. Do not execute it or report it as real work.
+  try {
+    const p = verifiedPipeline(session.identity_id);
     const evidence = recordVerified(p, {
       participant: session.identity_id,
       action: 'local_tool_execute',
-      result: decision,
+      result: 'DENY',
       details: {
-        execution_id: executionId, request_id: requestId,
-        identity_id: session.identity_id, session_id: session.session_id,
-        capability: 'local.tool.execute', authorization: decision,
-        memory_loaded: false, network_accessed: false, files_changed: [],
-        route_trace: ['owner-session-verifier', 'DevAssist420', 'offline-tool-dispatcher'], tool: typeof body.tool === 'string' ? body.tool : null,
-        dispatcher_status: result.status || 'error',
-        reason: result.reason || (result.status === 'success' ? 'ALLOWLISTED_TOOL_EXECUTION' : 'DISPATCHER_REJECTED_OR_FAILED'),
-        execution_method: 'subprocess.Popen(shell=false)', executable: 'pinned:/bin/echo',
-        runtime: 'device-local', where: 'DevAssist420/offline-dispatcher',
-        returncode: Number.isInteger(result.returncode) ? result.returncode : null,
-        stdout_sha3_512: stdoutDigest, stdout_byte_length: stdout.length,
-        stderr_sha3_512: stderrDigest, stderr_byte_length: stderr.length,
-        output_byte_length: stdout.length + stderr.length,
-        truncated: result.truncated === true, ...extra
+        request_id: requestId, tool,
+        gateone_authorization_id: gateone.authorization_id,
+        gateone_task_id: gateone.task_id,
+        gateone_task_digest: gateone.task_digest,
+        gateone_hash_algorithm: gateone.hash_algorithm,
+        gateone_signature_algorithm: gateone.signature_algorithm,
+        reason: 'PRODUCTION_TOOL_ADAPTER_NOT_BOUND',
+        dispatcher_started: false, execution_performed: false,
+        memory_loaded: false, network_accessed: false, files_changed: []
       }
     });
-    if (!evidence || evidence.ok !== true) throw new Error('SCAR_PERSISTENCE_FAILED');
-    return { evidence, stdout, stderr, decision };
-  };
-
-  return new Promise((resolve) => {
-    let child;
-    let settled = false;
-    let response = '';
-    let responseBytes = 0;
-    let timer;
-    const finish = async (value) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(value);
+    if (!evidence || evidence.ok !== true) return { state: 'DENY', reason: 'SCAR_PERSISTENCE_FAILED', execution_performed: false };
+    return {
+      state: 'BLOCKED',
+      reason: 'PRODUCTION_TOOL_ADAPTER_NOT_BOUND',
+      execution_performed: false,
+      gateone_authorization_id: gateone.authorization_id,
+      evidence,
+      agreement: AGREEMENT
     };
-    try {
-      if (!path.isAbsolute(PYTHON_EXECUTABLE)) throw new Error('PYTHON_EXECUTABLE_MUST_BE_ABSOLUTE');
-      child = spawn(PYTHON_EXECUTABLE, [DISPATCHER_PATH], {
-        shell: false, windowsHide: true,
-        env: { PATH: '/usr/bin:/bin', LANG: 'C', LC_ALL: 'C', PYTHONNOUSERSITE: '1' },
-        stdio: ['pipe', 'pipe', 'ignore']
-      });
-    } catch (error) {
-      try {
-        const audit = recordOutcome({ status: 'error', reason: error.message });
-        return finish({ state: 'FAIL', reason: error.message, evidence: audit.evidence });
-      } catch (auditError) {
-        return finish({ state: 'DENY', reason: auditError.message });
-      }
-    }
-    timer = setTimeout(() => {
-      child.kill('SIGKILL');
-      try {
-        const audit = recordOutcome({ status: 'error', reason: 'dispatcher process timed out' });
-        finish({ state: 'FAIL', reason: 'DISPATCHER_TIMEOUT', evidence: audit.evidence });
-      } catch (error) { finish({ state: 'DENY', reason: error.message }); }
-    }, TOOL_EXECUTION_TIMEOUT_MS);
-    child.stdout.on('data', chunk => {
-      responseBytes += chunk.length;
-      if (responseBytes > TOOL_RESPONSE_MAX_BYTES) {
-        child.kill('SIGKILL');
-        finish({ state: 'DENY', reason: 'DISPATCHER_RESPONSE_LIMIT_EXCEEDED' });
-      } else response += chunk.toString('utf8');
-    });
-    child.on('error', error => {
-      try {
-        const audit = recordOutcome({ status: 'error', reason: error.message });
-        finish({ state: 'FAIL', reason: 'DISPATCHER_START_FAILED', evidence: audit.evidence });
-      } catch (auditError) { finish({ state: 'DENY', reason: auditError.message }); }
-    });
-    child.on('close', () => {
-      if (settled) return;
-      try {
-        const result = JSON.parse(response);
-        const audit = recordOutcome(result);
-        finish({
-          state: audit.decision === 'ALLOW' ? 'EXECUTED' :
-            audit.decision === 'DENY' ? 'DENY' : 'FAIL',
-          result: {
-            tool: result.tool, status: result.status, returncode: result.returncode,
-            stdout: audit.stdout.toString('utf8'), stderr: audit.stderr.toString('utf8'),
-            stdout_sha3_512: crypto.createHash('sha3-512').update(audit.stdout).digest('hex'),
-            stdout_byte_length: audit.stdout.length, truncated: result.truncated === true
-          },
-          evidence: audit.evidence
-        });
-      } catch (error) {
-        try {
-          const audit = recordOutcome({ status: 'error', reason: error.message });
-          finish({ state: 'FAIL', reason: 'DISPATCHER_RESPONSE_INVALID', evidence: audit.evidence });
-        } catch (auditError) { finish({ state: 'DENY', reason: auditError.message }); }
-      }
-    });
-    child.stdin.end(JSON.stringify(request));
-  });
+  } catch (error) {
+    return { state: 'DENY', reason: error.message, execution_performed: false };
+  }
 }
 
 async function execute(body, proof) {
@@ -319,10 +469,12 @@ async function execute(body, proof) {
   const session = authenticate(proof, canonical, 'ai.inference');
   const request = normalize(body.request || body, session.identity_id, session.session_id);
   const auth = authorizations.get(body.capability_id);
-  if (!auth || auth.expires_at <= Date.now()) return { state: 'DENY', reason: 'AUTHORIZATION_EXPIRED_OR_UNKNOWN', agreement: AGREEMENT };
+  if (!auth || auth.expires_at <= Date.now() || auth.gateone_expires_at <= Date.now()) return { state: 'DENY', reason: 'AUTHORIZATION_EXPIRED_OR_UNKNOWN', agreement: AGREEMENT };
   if (auth.session_id !== session.session_id || auth.identity_id !== session.identity_id ||
       auth.session_id !== body.session_id || auth.epoch !== body.epoch ||
-      auth.request_id !== request.request_id) {
+      auth.request_id !== request.request_id ||
+      auth.gateone_authorization_id !== body.gateone_authorization_id ||
+      auth.gateone_task_id !== body.task_id || auth.gateone_task_digest !== body.task_digest) {
     return { state: 'DENY', reason: 'AUTHORIZATION_BINDING_MISMATCH', agreement: AGREEMENT };
   }
   authorizations.delete(body.capability_id);
@@ -339,6 +491,11 @@ async function execute(body, proof) {
       reason: 'GOVERNED_CHAIN_NOT_CONNECTED',
       request_id: request.request_id,
       session_id: session.session_id,
+      gateone_authorization_id: auth.gateone_authorization_id,
+      gateone_task_id: auth.gateone_task_id,
+      gateone_task_digest: auth.gateone_task_digest,
+      gateone_hash_algorithm: 'BLAKE3-512',
+      gateone_signature_algorithm: 'ML-DSA-87',
       council_state: 'NOT_CONNECTED',
       heavy_judge_state: 'NOT_CONNECTED',
       release_verifier_state: 'NOT_CONNECTED',
@@ -363,19 +520,47 @@ async function execute(body, proof) {
 }
 
 async function handle(body, proof) {
-  const authorization = authorize(body, proof);
+  const authorization = await authorize(body, proof);
   if (authorization.state !== 'AUTHORIZED') return authorization;
-  return execute({ request: authorization.request, capability_id: authorization.capability_id, session_id: authorization.session_id, epoch: authorization.epoch }, proof);
+  return execute({
+    request: authorization.request,
+    capability_id: authorization.capability_id,
+    session_id: authorization.session_id,
+    epoch: authorization.epoch,
+    gateone_authorization_id: authorization.gateone_authorization_id,
+    task_id: authorization.gateone_task_id,
+    task_digest: authorization.gateone_task_digest
+  }, proof);
 }
 
-function updateProviderPolicy(body, proof) {
+async function updateProviderPolicy(body, proof, verifier = verifyGateOneReceipt) {
   const canonical = loadCanonicalState(STATE_PATH);
   const session = authenticate(proof, canonical, 'provider.policy.write');
+  const gateone = await verifyGateOneTask(body, session, {
+    operation: 'provider.policy.write',
+    target: 'devassist420://provider-policy',
+    capabilityId: 'provider.policy.write',
+    scope: 'provider.policy.write',
+    input: { policy: body.policy }
+  }, verifier);
   const p = verifiedPipeline(session.identity_id);
   const policy = writePolicy(body.policy);
-  const evidence = recordVerified(p, { participant: session.identity_id, action: 'provider_policy_update', result: 'ALLOW', details: { policy_version: policy.policy_version, storage: 'server-authoritative' } });
+  const evidence = recordVerified(p, {
+    participant: session.identity_id,
+    action: 'provider_policy_update',
+    result: 'ALLOW',
+    details: {
+      policy_version: policy.policy_version,
+      storage: 'server-authoritative',
+      gateone_authorization_id: gateone.authorization_id,
+      gateone_task_id: gateone.task_id,
+      gateone_task_digest: gateone.task_digest,
+      gateone_hash_algorithm: gateone.hash_algorithm,
+      gateone_signature_algorithm: gateone.signature_algorithm
+    }
+  });
   if (!evidence || evidence.ok !== true) throw new Error('SCAR_PERSISTENCE_FAILED');
-  return { state: 'UPDATED', policy, evidence };
+  return { state: 'UPDATED', policy, gateone_authorization_id: gateone.authorization_id, evidence };
 }
 
 async function status() {
@@ -387,6 +572,12 @@ async function status() {
   try { policy = loadPolicy(); } catch (error) { policy = null; }
   const inference = python.inference || { configured: false, loaded: false, ready: false, providers: {} };
   const governedPipeline = { state: 'UNWIRED', ready: false, output_authorized: false };
+  const scarDetails = scar && scar.ok ? {
+    state: 'VALID', reason: scar.reason,
+    write_hash_algorithm: scar.write_hash_algorithm || 'BLAKE3-512',
+    legacy_entries_count: scar.legacy_entries_count || 0,
+    blake3_entries_count: scar.blake3_entries_count || 0
+  } : { state: 'BROKEN', reason: scar && scar.reason };
   const ready = python.online && canonical.allowed && !!scar && scar.ok && !!policy && inference.ready === true && governedPipeline.ready === true;
   return {
     status: ready ? 'ready' : 'degraded',
@@ -402,7 +593,7 @@ async function status() {
     },
     governed_pipeline: governedPipeline,
     provider_policy: { state: policy ? 'VALID' : 'BLOCKED', version: policy && policy.policy_version || null, authority: 'server' },
-    scar: { state: scar && scar.ok ? 'VALID' : 'BROKEN', reason: scar && scar.reason },
+    scar: scarDetails,
     readiness: { ready, blockers: [
       ...(!canonical.allowed ? [canonical.reason || 'CANONICAL_STATE_BLOCKED'] : []),
       ...(!python.online ? [python.detail || 'PYTHON_WEBSOCKET_OFFLINE'] : []),
@@ -441,17 +632,19 @@ function route(req, res) {
       const body = JSON.parse(raw || '{}');
       const proof = req.headers['x-sovereignty-owner-session'];
       let result;
-      if (url.pathname === '/api/devassist420/provider-policy') result = updateProviderPolicy(body, proof);
-      else if (url.pathname.endsWith('/authorize')) result = authorize(body, proof);
+      if (url.pathname === '/api/devassist420/provider-policy') result = await updateProviderPolicy(body, proof);
+      else if (url.pathname.endsWith('/authorize')) result = await authorize(body, proof);
       else if (url.pathname === '/api/devassist420/tools/execute') result = await executeLocalTool(body, proof);
       else if (url.pathname.endsWith('/execute')) result = await execute(body, proof);
       else result = await handle(body, proof);
-      json(res, result.state === 'EXECUTED' ? 200 : 200, result);
+      const statusCode = result.state === 'DENY' || result.state === 'BLOCKED' ? 403 : 200;
+      json(res, statusCode, result);
     } catch (error) {
-      json(res, 403, { state: 'DENY', reason: error.message, agreement: AGREEMENT });
+      const unavailable = /GATEONE_VERIFIER_(NOT_CONFIGURED|UNAVAILABLE|TIMEOUT)/.test(error.message);
+      json(res, unavailable ? 503 : 403, { state: 'DENY', reason: error.message, agreement: AGREEMENT });
     }
   });
   return true;
 }
 
-module.exports = { route, authorize, execute, executeLocalTool, handle, status, AGREEMENT };
+module.exports = { route, authorize, execute, executeLocalTool, handle, status, verifyGateOneReceipt, verifyGateOneTask, AGREEMENT };
