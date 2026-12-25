@@ -1,3 +1,4 @@
+<!-- ARCHIVED VENDORED SNAPSHOT: historical frontend references are not active runtime. -->
 # Sovereignty AI Studio
 
 [![CI](https://github.com/Appel420/Sovereignty-AI-Studio/workflows/CI/badge.svg)](https://github.com/Appel420/Sovereignty-AI-Studio/actions)
@@ -55,7 +56,7 @@ Sovereignty-AI-Studio/
 │   │   └── services/              # Business logic (alerts, TTS, users)
 │   ├── requirements.txt
 │   └── Dockerfile
-├── frontend/                      # React TypeScript Frontend
+├── frontend/                      # Legacy frontend snapshot; not active runtime
 │   └── src/
 │       ├── Frontend_src_Auth.jsx   # Post-quantum auth login component
 │       ├── xai_in_cert_Chain.html  # xAI certificate chain viewer
@@ -156,7 +157,7 @@ Sovereignty-AI-Studio/
 - **resources/**: Assets, configurations, and data files
 - **crypto/**: Cryptography modules
 - **backend/**: FastAPI backend with WebSocket support, REST API, Piper TTS integration (port 9898)
-- **frontend/**: React TypeScript frontend with real-time alert notifications and post-quantum auth UI
+- **frontend/**: legacy frontend snapshot; not active runtime. The active UI is native HTML/CSS/JavaScript.
 - **ios/**: iOS Swift Package (SovereigntyGuard) with debugger detection and audit logging
 - **node-bridge/**: Node.js Express+WS bridge proxying to backend (port 9899)
 - **Piper TTS**: Piper text-to-speech integration for audio alerts (see [docs/PIPER_INTEGRATION.md](docs/PIPER_INTEGRATION.md))
