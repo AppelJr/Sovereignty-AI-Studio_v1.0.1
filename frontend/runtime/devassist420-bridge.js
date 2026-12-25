@@ -1,142 +1,188 @@
-/*
- * Sovereign DevAssist420 ↔ SGHv119 boundary.
- *
- * Presentation code must call this adapter instead of calling an agent/model
- * endpoint directly. This module is deliberately authority-blind: it can
- * request a capability, but it cannot grant one. The local DevAssist420 service
- * is expected to perform authentication, policy/risk disclosure, owner
- * confirmation, FoldAuthority grant/regrant, and authorize-and-commit before
- * executing consequential work.
- */
-(function (root) {
-  'use strict';
+(function () {
+  "use strict";
 
-  const ALLOWED_STATES = new Set([
-    'DECLARED', 'CONFIGURED', 'AVAILABLE', 'VERIFIED', 'ACTIVE',
-    'UNAVAILABLE', 'DENY', 'REQUIRE_APPROVAL', 'AUTHORIZED'
-  ]);
+  const ROOT = "/api/devassist420";
+  const PROTOCOL = "devassist420-live-v2";
+  const ALLOWED_STATES = new Set(["AUTHORIZED", "DENY", "REQUIRE_APPROVAL", "YANK", "BLOCKED", "UNAVAILABLE"]);
 
-  function requireNonEmpty(value, field) {
-    if (typeof value !== 'string' || value.trim() === '') {
-      throw new Error(field + ' is required');
-    }
-    return value.trim();
-  }
-
-  function normalizeResource(input) {
-    const resource = input || {};
-    return Object.freeze({
-      kind: requireNonEmpty(resource.kind, 'resource.kind'),
-      id: requireNonEmpty(resource.id, 'resource.id'),
-      provider: resource.provider ? String(resource.provider).trim() : 'local',
-      operation: requireNonEmpty(resource.operation, 'resource.operation'),
-    });
+  function resolveBase(value) {
+    const candidate = value || window.SOVEREIGN_DEVASSIST420_BASE || "";
+    return String(candidate).replace(/\/+$/, "");
   }
 
   function normalizeRequest(input) {
-    const request = input || {};
-    const resource = normalizeResource(request.resource);
-    const risks = Array.isArray(request.risk_notes) ? request.risk_notes.map(String) : [];
-    const rewards = Array.isArray(request.reward_notes) ? request.reward_notes.map(String) : [];
-    return Object.freeze({
-      request_id: request.request_id || (root.crypto && root.crypto.randomUUID
-        ? root.crypto.randomUUID() : 'devassist420-' + Date.now()),
-      text: typeof request.text === 'string' && request.text.trim() ? request.text.trim() :
-        (typeof request.request_text === 'string' && request.request_text.trim() ? request.request_text.trim() : requireNonEmpty(request.purpose, 'purpose')),
-      action: resource.operation,
-      provider: resource.provider,
-      prefer: request.prefer === 'external' ? 'external' : 'local',
-      resource,
-      purpose: requireNonEmpty(request.purpose, 'purpose'),
-      risk_notes: Object.freeze(risks),
-      reward_notes: Object.freeze(rewards),
-      session_id: request.session_id ? String(request.session_id) : null,
-    });
+    const value = input && typeof input === "object" ? input : {};
+    const requestId = typeof value.request_id === "string" ? value.request_id.trim() : "";
+    return {
+      request_id: requestId,
+      action: String(value.action || "chat"),
+      prefer: value.prefer === "external" ? "external" : "local",
+      provider: String(value.provider || "local"),
+      required_permission: String(value.required_permission || "ai.inference"),
+      text: String(value.text || "")
+    };
   }
 
-  async function requestCapability(input, options) {
-    const request = normalizeRequest(input);
-    const opts = options || {};
-    const proof = opts.ownerSession || root.SGHV119_OWNER_SESSION;
-    if (typeof proof !== 'string' || !proof) {
-      return { state: 'REQUIRE_APPROVAL', reason: 'OWNER_AUTHENTICATION_REQUIRED', request };
-    }
+  function stableJson(value) {
+    if (value === null || typeof value !== "object") return JSON.stringify(value);
+    if (Array.isArray(value)) return "[" + value.map((item) => item === undefined ? "null" : stableJson(item)).join(",") + "]";
+    const keys = Object.keys(value).filter((key) => value[key] !== undefined).sort();
+    return "{" + keys.map((key) => JSON.stringify(key) + ":" + stableJson(value[key])).join(",") + "}";
+  }
 
-    const endpoint = opts.endpoint || '/api/devassist420/authorize';
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Sovereignty-Protocol': 'devassist420-v1', 'X-Sovereignty-Owner-Session': proof },
-      body: JSON.stringify(request),
-      credentials: 'same-origin',
+  function sameJson(left, right) {
+    return stableJson(left) === stableJson(right);
+  }
+
+  function gateOneFields(context, expected) {
+    if (!context || typeof context !== "object" || !context.receipt ||
+        !context.task_envelope || !context.task_payload ||
+        typeof context.task_id !== "string" ||
+        typeof context.task_digest !== "string" ||
+        !/^[0-9a-f]{128}$/.test(context.task_digest)) {
+      throw new Error("GATEONE_AUTHORIZATION_REQUIRED");
+    }
+    const envelope = context.task_envelope;
+    const payload = context.task_payload;
+    if (envelope.schema_version !== "sovereignty.genesis.task-envelope.v3" ||
+        envelope.hash_algorithm !== "BLAKE3-512" ||
+        envelope.signature_algorithm !== "ML-DSA-87" ||
+        envelope.envelope_id !== context.task_id ||
+        envelope.digest !== context.task_digest ||
+        envelope.intent !== expected.operation ||
+        envelope.target !== expected.target ||
+        !Array.isArray(envelope.constraints && envelope.constraints.scope) ||
+        envelope.constraints.scope.length !== 1 ||
+        envelope.constraints.scope[0] !== expected.scope ||
+        payload.operation !== expected.operation ||
+        payload.target !== expected.target ||
+        payload.capability_id !== expected.capabilityId ||
+        payload.scope !== expected.scope ||
+        !sameJson(payload.input, expected.input)) {
+      throw new Error("GATEONE_TASK_BINDING_INVALID");
+    }
+    return {
+      task_id: context.task_id,
+      task_digest: context.task_digest,
+      task_envelope: envelope,
+      task_payload: payload,
+      gateone_receipt: context.receipt
+    };
+  }
+
+  async function post(url, body, options) {
+    const ownerSession = options && options.ownerSession;
+    if (!ownerSession || typeof ownerSession !== "string") {
+      throw new Error("OWNER_SESSION_REQUIRED");
+    }
+    const base = resolveBase(options && options.baseUrl);
+    const response = await fetch(base + url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Sovereignty-Owner-Session": ownerSession,
+        "X-Sovereignty-Protocol": PROTOCOL
+      },
+      body: JSON.stringify(body)
     });
-
-    if (!response.ok) {
-      return { state: 'DENY', reason: 'AUTHORIZATION_SERVICE_UNAVAILABLE', request };
-    }
-
     const result = await response.json();
-    if (!result || !ALLOWED_STATES.has(result.state)) {
-      return { state: 'DENY', reason: 'INVALID_AUTHORIZATION_RESULT', request };
+    if (!response.ok) {
+      const error = new Error(result.reason || "DEVASSIST420_REQUEST_DENIED");
+      error.status = response.status;
+      error.result = result;
+      throw error;
+    }
+    if (!result || !ALLOWED_STATES.has(result.state) && result.state !== "UPDATED") {
+      throw new Error("DEVASSIST420_RESPONSE_INVALID");
     }
     return result;
   }
 
-  async function executeAuthorized(authorization, input, options) {
-    if (!authorization || authorization.state !== 'AUTHORIZED') {
-      throw new Error('Execution requires an AUTHORIZED result');
-    }
-    if (!authorization.capability_id || !authorization.epoch || !authorization.session_id) {
-      throw new Error('Authorized result is missing bound capability/session/epoch');
-    }
+  function createBridge(defaults) {
+    const config = defaults || {};
+    return Object.freeze({
+      normalizeRequest,
 
-    const opts = options || {};
-    const proof = opts.ownerSession || root.SGHV119_OWNER_SESSION;
-    if (typeof proof !== 'string' || !proof) throw new Error('OWNER_SESSION_REQUIRED');
-    const endpoint = opts.endpoint || '/api/devassist420/execute';
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Sovereignty-Protocol': 'devassist420-v1', 'X-Sovereignty-Owner-Session': proof },
-      credentials: 'same-origin',
-      body: JSON.stringify({
-        request: normalizeRequest(input),
-        capability_id: authorization.capability_id,
-        session_id: authorization.session_id,
-        epoch: authorization.epoch,
-      }),
+      async requestCapability(input, options) {
+        const request = normalizeRequest(input);
+        if (!request.request_id) {
+          return { state: "REQUIRE_APPROVAL", reason: "REQUEST_ID_REQUIRED_FOR_GATEONE_BINDING" };
+        }
+        const gateone = gateOneFields(options && options.gateoneAuthorization, {
+          operation: "ai.inference",
+          target: "devassist420://inference",
+          capabilityId: "ai.inference",
+          scope: "ai.inference",
+          input: request
+        });
+        return post(ROOT + "/authorize", Object.assign({}, request, gateone), Object.assign({}, config, options));
+      },
+
+      async executeAuthorized(authorization, input, options) {
+        if (!authorization || authorization.state !== "AUTHORIZED" ||
+            typeof authorization.capability_id !== "string" ||
+            typeof authorization.gateone_authorization_id !== "string" ||
+            typeof authorization.gateone_task_id !== "string" ||
+            typeof authorization.gateone_task_digest !== "string") {
+          throw new Error("VALID_AUTHORIZATION_REQUIRED");
+        }
+        const request = normalizeRequest(input);
+        return post(ROOT + "/execute", {
+          request,
+          capability_id: authorization.capability_id,
+          session_id: authorization.session_id,
+          epoch: authorization.epoch,
+          gateone_authorization_id: authorization.gateone_authorization_id,
+          task_id: authorization.gateone_task_id,
+          task_digest: authorization.gateone_task_digest
+        }, Object.assign({}, config, options));
+      },
+
+      async executeLocalTool(tool, args, requestId, options) {
+        const request_id = typeof requestId === "string" ? requestId.trim() : "";
+        if (!request_id) throw new Error("REQUEST_ID_REQUIRED_FOR_GATEONE_BINDING");
+        const toolName = String(tool || "");
+        const safeArgs = args && typeof args === "object" && !Array.isArray(args) ? args : {};
+        const gateone = gateOneFields(options && options.gateoneAuthorization, {
+          operation: "local.tool.execute",
+          target: "devassist420://local-tool/" + toolName,
+          capabilityId: "local.tool.execute",
+          scope: "local.tool.execute",
+          input: { tool: toolName, args: safeArgs, request_id }
+        });
+        return post(ROOT + "/tools/execute", {
+          tool: toolName, args: safeArgs, request_id, ...gateone
+        }, Object.assign({}, config, options));
+      },
+
+      async getProviderPolicy(options) {
+        const ownerSession = (options && options.ownerSession) || config.ownerSession;
+        const base = resolveBase((options && options.baseUrl) || config.baseUrl);
+        const response = await fetch(base + ROOT + "/provider-policy", {
+          headers: {
+            "X-Sovereignty-Owner-Session": ownerSession || "",
+            "X-Sovereignty-Protocol": PROTOCOL
+          }
+        });
+        const result = await response.json();
+        if (!response.ok || !result || result.state !== "VALID") {
+          throw new Error("PROVIDER_POLICY_UNAVAILABLE");
+        }
+        return result.policy;
+      },
+
+      async updateProviderPolicy(policy, options) {
+        const gateone = gateOneFields(options && options.gateoneAuthorization, {
+          operation: "provider.policy.write",
+          target: "devassist420://provider-policy",
+          capabilityId: "provider.policy.write",
+          scope: "provider.policy.write",
+          input: { policy }
+        });
+        return post(ROOT + "/provider-policy", { policy, ...gateone }, Object.assign({}, config, options));
+      }
     });
-
-    if (!response.ok) throw new Error('DevAssist420 execution boundary rejected request');
-    return response.json();
   }
 
-  async function getProviderPolicy(options) {
-    const opts = options || {};
-    const response = await fetch(opts.endpoint || '/api/devassist420/provider-policy', {
-      method: 'GET', credentials: 'same-origin', cache: 'no-store',
-      headers: { 'Accept': 'application/json' },
-    });
-    if (!response.ok) throw new Error('PROVIDER_POLICY_UNAVAILABLE');
-    return response.json();
-  }
-
-  async function updateProviderPolicy(policy, options) {
-    const opts = options || {};
-    const proof = opts.ownerSession || root.SGHV119_OWNER_SESSION;
-    if (typeof proof !== 'string' || !proof) throw new Error('OWNER_SESSION_REQUIRED');
-    const response = await fetch(opts.endpoint || '/api/devassist420/provider-policy', {
-      method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-Sovereignty-Owner-Session': proof },
-      body: JSON.stringify({ policy }),
-    });
-    if (!response.ok) throw new Error('PROVIDER_POLICY_UPDATE_DENIED');
-    return response.json();
-  }
-
-  root.SovereignDevAssist420 = Object.freeze({
-    requestCapability,
-    executeAuthorized,
-    normalizeRequest,
-    getProviderPolicy,
-    updateProviderPolicy,
-  });
-})(window);
+  window.SovereignDevAssist420 = createBridge(window.SOVEREIGN_DEVASSIST420_CONFIG);
+})();
