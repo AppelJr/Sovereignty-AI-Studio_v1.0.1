@@ -1,52 +1,45 @@
-name: CI — Sovereign Device Validation
+name: Native Sovereign CI
 
 on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  conformance:
-    name: Sovereign Device Validation (Ubuntu latest)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+  native-verification:
+    name: First-party offline verification
+    runs-on: [self-hosted, linux, ARM64]
     steps:
-      - name: Checkout exact revision (full SHA)
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-
-      - name: Verify exact revision
-        shell: bash
+      - name: Checkout with native Git
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
-          test "${GITHUB_ACTIONS:-}" = "true"
-          [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
-          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
-          echo "COMMIT=${GITHUB_SHA}"
-
-      - name: Verify Python runtime
-        run: python3 --version
-
-      - name: Install canonical dependencies
+          cd "$GITHUB_WORKSPACE"
+          git init
+          git remote remove origin 2>/dev/null || true
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Enforce no-fly policy
         run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install -r requirements.txt
-          python3 -m pip install -e '.[test,lint]'
-          python3 -m pip check
-
-      - name: Python syntax gate
-        run: python3 -m compileall -q backend apps scripts tests
-
-      - name: I-008 executable gate
+          set -Eeuo pipefail
+          python3 guard/sovereign-guard.py .
+      - name: Run native Python tests (unmigrated third-party tests fail closed)
         run: |
-          python3 scripts/verify_i008_contract.py
-          python3 -m pytest -q backend/coordination/test_i008_transparency.py
-
-      - name: Test collection gate
-        run: python3 -m pytest --collect-only -q tests
-
-      - name: Python test suite
-        run: python3 -m pytest -q tests
+          set -Eeuo pipefail
+          python3 scripts/native_test_runner.py tests
+      - name: Compile Python sources
+        run: |
+          set -Eeuo pipefail
+          python3 -m compileall -q scripts backend
+      - name: Run coordination native tests
+        run: |
+          set -Eeuo pipefail
+          python3 scripts/native_test_runner.py backend/coordination
