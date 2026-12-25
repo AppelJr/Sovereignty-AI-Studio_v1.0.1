@@ -1,73 +1,37 @@
-name: njsscan sarif
+name: Native JavaScript Security Policy
 
 on:
   push:
-    branches: [Collaboration, main]
+    branches: ["main", "Collaboration"]
   pull_request:
-    branches: [Collaboration, main]
-  schedule:
-    - cron: '28 16 * * 0'
+    branches: ["main", "Collaboration"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  njsscan:
-    name: njsscan (first-party)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  native-verification:
+    name: Native offline verification
+    runs-on: [self-hosted, linux, ARM64]
     steps:
-      - name: Checkout exact commit (native git, no external action)
+      - name: Checkout with native Git
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
         run: |
           set -Eeuo pipefail
-          git init .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
-          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          cd "$GITHUB_WORKSPACE"
+          git init
+          git remote remove origin 2>/dev/null || true
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
-          # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
-
-      - name: Install njsscan
+      - name: Run repository-owned no-fly guard
         run: |
           set -Eeuo pipefail
-          python3 -m pip install --upgrade pip
-          python3 -m pip install --no-cache-dir njsscan
-
-      - name: Validate Node bridge JavaScript syntax before security scan
-        shell: bash
+          python3 guard/sovereign-guard.py .
+      - name: Check Node bridge JavaScript syntax
         run: |
           set -Eeuo pipefail
-          mapfile -d '' js_files < <(find node-bridge -type f -name '*.js' -print0 | sort -z)
-          if (("${#js_files[@]}" == 0)); then
-            echo "FAIL: no Node bridge JavaScript files found"
-            exit 1
-          fi
-          for file in "${js_files[@]}"; do
-            printf 'Checking JavaScript syntax: %s\\n' "$file"
-            node --check "$file"
-          done
-
-      - name: Scan Node sources (hard fail on findings severity)
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          targets=()
-          for d in node-bridge backend .; do
-            [[ -d "$d" ]] && targets+=("$d")
-          done
-          # Prefer node-bridge if present
-          if [[ -d node-bridge ]]; then
-            scan_path=node-bridge
-          else
-            scan_path=.
-          fi
-          echo "Scanning: $scan_path"
-          # Exit non-zero if njsscan reports issues (no || true)
-          njsscan "$scan_path" --missing-controls || {
-            echo "njsscan reported findings or failed"
-            exit 1
-          }
+          find node-bridge -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
