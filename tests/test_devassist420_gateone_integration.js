@@ -52,7 +52,7 @@ function makeBody() {
       target: expected.target,
       capability_id: expected.capabilityId,
       scope: expected.scope,
-      input: expected.input
+      input: JSON.parse(JSON.stringify(expected.input))
     }
   };
 }
