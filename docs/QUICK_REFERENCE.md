@@ -1,3 +1,5 @@
+# Status: Current native HTML/CSS/JavaScript control surface. React dev server and React runtime are not active.
+
 # 🚨 Live Alerts Quick Reference
 
 ## Command Cheat Sheet
@@ -167,7 +169,7 @@ PIPER_MODEL_PATH=/path/to/model.onnx
 PIPER_DIR=/path/to/piper-tts
 
 # Frontend  
-The active control surface is static HTML/CSS/JS. No React dev server or REACT_APP_* variables are used.
+The active control surface is static HTML/CSS/JS. No React development server or REACT_APP_* variables are used.
 ```
 
 ### Troubleshooting
