@@ -77,6 +77,16 @@
     "third_party_actions": [
       "uses: actions/",
       "uses: docker/"
+    ],
+    "python_test_frameworks": [
+      "pytest",
+      "pytest-asyncio",
+      "flake8",
+      "pylint",
+      "ruff",
+      "mypy",
+      "njsscan",
+      "pip-audit"
     ]
   },
   "agents": {
