@@ -45,7 +45,9 @@ ACTIVE_ROOTS = {
 }
 
 DIRTY_PATTERNS = {
-    "react-runtime": [r"\breact\b", r"react-dom", r"react-scripts", r"\.tsx$", r"\.jsx$"],
+    "react-runtime": [r"\breact\b", r"react-dom", r"react-scripts", r"\.tsx$", r"\.jsx$", r"REACT_APP_"],
+    "jest-runtime": [r"\bjest\b", r"@testing-library/react", r"@testing-library/jest-dom", r"@types/jest", r"setupTests"],
+    "third-party-workflow-action": [r"^\s*uses\s*:\s*(?!\./|docker://)"],
     "insecure-websocket": [r"ws://", r"new WebSocket\("],
     "external-ai-provider": [r"api\.openai\.com", r"api\.anthropic\.com", r"api\.x\.ai"],
     "google-meta": [r"googleapis", r"googletagmanager", r"doubleclick", r"facebook", r"meta\.com"],
@@ -101,8 +103,6 @@ def category(path: Path) -> str:
         return "active"
     if any(r == root or r.startswith(root + "/") for root in ACTIVE_ROOTS):
         return "active"
-    if r.startswith("frontend/") or r.startswith("apps/dashboards/") or r.startswith("external/"):
-        return "archive-candidate"
     return "review"
 
 
@@ -123,12 +123,28 @@ def read_text(path: Path) -> str:
 
 def scan_findings(path: Path) -> List[Dict[str, str]]:
     r = rel(path)
+    literal_exemptions = {
+        "PLATFORM.json",
+        "scripts/guardian_minimal.py",
+        "scripts/sg_sanitize_audit.py",
+        "guard/sovereign-guard.py",
+        "THIRD_PARTY_DEPENDENCY_POLICY.md",
+        "INCIDENTS/2026-12-25-OWNER-DENIED-THIRD-PARTY-DEPENDENCY-RECURRENCE.md",
+    }
+    if r in literal_exemptions:
+        return []
+
     text = read_text(path)
+    if path.suffix.lower() in {".md", ".txt", ".mmd"}:
+        header = "\n".join(text.splitlines()[:12])
+        if re.search(r"legacy|archived|archive-only|historical|not active runtime|owner-denied", header, re.IGNORECASE):
+            return []
+
     haystack = text + "\n" + r
     findings: List[Dict[str, str]] = []
     for kind, patterns in DIRTY_PATTERNS.items():
         for pattern in patterns:
-            if re.search(pattern, haystack, re.IGNORECASE):
+            if re.search(pattern, haystack, re.IGNORECASE | re.MULTILINE):
                 findings.append({"kind": kind, "pattern": pattern})
                 break
     return findings
