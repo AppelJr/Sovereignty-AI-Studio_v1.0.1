@@ -1,3 +1,4 @@
+<!-- Current UI status: native HTML/CSS/JavaScript. Legacy React frontend is not active runtime. -->
 # Live Alerts System - Usage Guide
 
 ## Overview
