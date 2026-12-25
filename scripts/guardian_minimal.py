@@ -89,6 +89,21 @@ CHECK_CATALOG: Dict[str, Dict[str, str]] = {
         "policy": "PLATFORM.command_bus",
         "recommendation": "Create the configured command bus helper or update PLATFORM.json intentionally.",
     },
+    "third-party-python-tools": {
+        "title": "No third-party Python test or lint tools",
+        "policy": "PLATFORM.forbidden_active_patterns.python_test_frameworks",
+        "recommendation": "Remove pytest, pytest-asyncio, flake8, pylint, ruff, mypy, njsscan, and pip-audit; use repository-owned standard-library verification.",
+    },
+    "active-runtime-jest": {
+        "title": "No Jest or Testing Library runtime",
+        "policy": "PLATFORM.forbidden_active_patterns.jest",
+        "recommendation": "Remove Jest, Testing Library, jest-dom, and their lockfile dependencies; use native node:test/node:assert.",
+    },
+    "third-party-actions": {
+        "title": "No third-party workflow actions",
+        "policy": "PLATFORM.forbidden_active_patterns.third_party_actions",
+        "recommendation": "Replace external workflow actions with repository-owned native scripts and owner-controlled runners.",
+    },
     "active-runtime-react": {
         "title": "No React in active runtime",
         "policy": "PLATFORM.runtime.react_active=false",
@@ -218,6 +233,7 @@ def match_policy_patterns(path: Path, policy: Dict[str, Any]) -> List[Dict[str, 
         "PLATFORM.json",
         "scripts/guardian_minimal.py",
         "scripts/sg_sanitize_audit.py",
+        "scripts/native_test_runner.py",
         "guard/sovereign-guard.py",
         "THIRD_PARTY_DEPENDENCY_POLICY.md",
         "INCIDENTS/2026-12-25-OWNER-DENIED-THIRD-PARTY-DEPENDENCY-RECURRENCE.md",
@@ -240,7 +256,7 @@ def match_policy_patterns(path: Path, policy: Dict[str, Any]) -> List[Dict[str, 
                 out.append({"family": family, "pattern": str(pattern), "source": "PLATFORM.forbidden_active_patterns"})
                 break
 
-    if r.startswith(".github/workflows/") and re.search(r"^\s*uses\s*:\s*(?!\./|docker://)", source, re.MULTILINE):
+    if r.startswith(".github/workflows/") and re.search(r"^\s*(?:-\s*)?uses\s*:\s*(?!\./)", source, re.MULTILINE):
         out.append({"family": "third_party_actions", "pattern": "workflow uses directive", "source": "Guardian.workflow_scan"})
 
     semantic_patterns = {
@@ -321,6 +337,15 @@ def check_runtime_patterns(inv: List[Dict[str, Any]], policy: Dict[str, Any]) ->
         active = item["classification"] != "archive-candidate"
         families = {p["family"] for p in item["patterns"]}
         evidence = {"patterns": item["patterns"], "classification": item["classification"]}
+
+        if active and "python_test_frameworks" in families:
+            findings.append(finding("third-party-python-tools", "high", path, "Third-party Python test or lint framework detected in active scope.", policy, evidence))
+
+        if active and "jest" in families:
+            findings.append(finding("active-runtime-jest", "high", path, "Jest or Testing Library reference detected in active scope.", policy, evidence))
+
+        if active and "third_party_actions" in families:
+            findings.append(finding("third-party-actions", "high", path, "Third-party workflow action detected in active scope.", policy, evidence))
 
         if active and runtime.get("react_active") is False and "react" in families:
             findings.append(finding("active-runtime-react", "high", path, "React reference exists outside archive-candidate scope.", policy, evidence))
