@@ -141,3 +141,23 @@ When these modules trigger alerts through the API, they can optionally enable TT
 - [ ] Adjustable speech rate and pitch
 - [ ] Background queue for multiple simultaneous alerts
 - [ ] Integration with hardware speakers/PA systems
+
+
+## Native iOS/macOS Piper app — system accessibility output
+
+The App Store application **Piper - Neural TTS** (App Store ID `6759636010`) is a separate, user-installed system-voice provider. It is not the same component as this repository's `PiperTTSService`.
+
+- App Store: https://apps.apple.com/us/app/piper-neural-tts/id6759636010
+- The app registers downloaded neural voices for supported iOS/macOS system speech features, including VoiceOver and Spoken Content.
+- The user must open Piper and download the desired voice models before selecting them in system settings.
+- Once installed, applications that use the operating system's speech synthesis can use the selected system voice. DevAssist420 should use the native accessibility/speech interface rather than inventing a private IPC protocol to control the Piper app.
+- The App Store listing reports VoiceOver, Voice Control, larger-text, contrast, and reduced-motion accessibility support. User/device testing is still required before certifying stability; some reviews report long-form VoiceOver glitches.
+
+### Separation of responsibilities
+
+1. `localVoice.ts` and the existing voice-input API capture/transcribe user speech. Transcription is an input proposal, never authorization.
+2. GateOne verifies the task-bound owner authorization before any privileged operation.
+3. DevAssist420 presents status and confirmation through native accessibility APIs. Piper's installed system voices can speak that feedback.
+4. `backend/app/services/piper_tts_service.py` remains an optional local Piper-engine service for the repository's own voice endpoint. It is not an API to the App Store Piper application.
+
+Speech output, speech recognition, identity, and authorization remain separate. A spoken response or a recognized phrase must never be treated as owner approval.
