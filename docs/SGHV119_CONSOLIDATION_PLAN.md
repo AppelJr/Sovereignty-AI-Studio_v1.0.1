@@ -75,13 +75,16 @@ The command bus routes the command to the correct helper.
 
 1. Freeze `DevAssist420SGHv119.html` as a shell only.
 2. Move inline JavaScript into helpers.
-3. Remove React frontend from active runtime.
+3. DONE — removed all 24 TSX source files from the incident branch; the active frontend is static HTML/CSS/JavaScript under `frontend/public/`.
 4. Replace socket assumptions with HTTPS command calls.
 5. Add PQC provider boundary.
 6. Connect helpers through the command bus.
 7. Delete duplicate dashboards after verified migration.
 
 ## Definition of Done
+
+- No React package manifest or TSX/JSX source remains in the Studio source tree.
+- No third-party workflow actions or third-party test/lint framework may be invoked.
 
 `DevAssist420SGHv119.html` should only contain:
 
