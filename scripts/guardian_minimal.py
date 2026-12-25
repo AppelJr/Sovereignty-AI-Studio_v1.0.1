@@ -37,7 +37,7 @@ DEFAULT_POLICY: Dict[str, Any] = {
     "version": "unknown",
     "entrypoint": "DevAssist420SGHv119.html",
     "command_bus": "helpers/command_bus.js",
-    "guardian": {"mode": "report-only", "reports": "automation/reports", "fail_on": ["critical"]},
+    "guardian": {"mode": "enforce", "reports": "automation/reports", "fail_on": ["critical", "high"]},
     "runtime": {
         "react_active": False,
         "browser_ws_allowed": False,
@@ -65,9 +65,11 @@ DEFAULT_POLICY: Dict[str, Any] = {
         "scripts/",
         "docs/",
     ],
-    "archive_candidate_roots": ["frontend/", "apps/dashboards/", "external/"],
+    "archive_candidate_roots": [],
     "forbidden_active_patterns": {
-        "react": ["react", "react-dom", "react-scripts", ".tsx", ".jsx"],
+        "react": ["react", "react-dom", "react-scripts", ".tsx", ".jsx", "REACT_APP_"],
+        "jest": ["jest", "@testing-library/react", "@testing-library/jest-dom", "@types/jest", "setupTests"],
+        "third_party_actions": ["uses: actions/", "uses: docker/"],
         "insecure_websocket": ["ws://", "new WebSocket("],
         "external_provider_api": ["api.openai.com", "api.anthropic.com", "api.x.ai"],
         "google_meta": ["googleapis", "googletagmanager", "doubleclick", "facebook", "meta.com"],
@@ -112,6 +114,11 @@ CHECK_CATALOG: Dict[str, Dict[str, str]] = {
         "policy": "PLATFORM.security.browser_pqc_keygen_allowed=false",
         "recommendation": "Use native/server PQC provider boundaries; do not claim browser-native ML-KEM/ML-DSA key generation.",
     },
+    "policy-source-valid": {
+        "title": "Valid explicit platform policy",
+        "policy": "PLATFORM.json",
+        "recommendation": "Restore a valid owner-approved PLATFORM.json; missing or invalid policy must fail closed.",
+    },
     "provider-key-reference": {
         "title": "Provider key reference review",
         "policy": "PLATFORM.mode=local-first and local OAuth/token generation",
@@ -135,6 +142,12 @@ def load_policy() -> Dict[str, Any]:
         policy = dict(DEFAULT_POLICY)
         policy["_policy_status"] = "default-policy-platform-json-invalid"
         policy["_policy_error"] = str(exc)
+        return policy
+
+    if not isinstance(loaded, dict):
+        policy = dict(DEFAULT_POLICY)
+        policy["_policy_status"] = "default-policy-platform-json-invalid"
+        policy["_policy_error"] = "PLATFORM.json root must be an object"
         return policy
 
     merged = dict(DEFAULT_POLICY)
@@ -201,7 +214,24 @@ def literal_pattern_to_regex(pattern: str) -> str:
 
 def match_policy_patterns(path: Path, policy: Dict[str, Any]) -> List[Dict[str, str]]:
     r = rel(path)
-    haystack = read_text(path) + "\n" + r
+    literal_exemptions = {
+        "PLATFORM.json",
+        "scripts/guardian_minimal.py",
+        "scripts/sg_sanitize_audit.py",
+        "guard/sovereign-guard.py",
+        "THIRD_PARTY_DEPENDENCY_POLICY.md",
+        "INCIDENTS/2026-12-25-OWNER-DENIED-THIRD-PARTY-DEPENDENCY-RECURRENCE.md",
+    }
+    if r in literal_exemptions:
+        return []
+
+    source = read_text(path)
+    if path.suffix.lower() in {".md", ".txt", ".mmd"}:
+        header = "\n".join(source.splitlines()[:12])
+        if re.search(r"legacy|archived|archive-only|historical|not active runtime|owner-denied", header, re.IGNORECASE):
+            return []
+
+    haystack = source + "\n" + r
     out: List[Dict[str, str]] = []
 
     for family, patterns in policy.get("forbidden_active_patterns", {}).items():
@@ -209,6 +239,9 @@ def match_policy_patterns(path: Path, policy: Dict[str, Any]) -> List[Dict[str, 
             if re.search(literal_pattern_to_regex(str(pattern)), haystack, re.IGNORECASE):
                 out.append({"family": family, "pattern": str(pattern), "source": "PLATFORM.forbidden_active_patterns"})
                 break
+
+    if r.startswith(".github/workflows/") and re.search(r"^\s*uses\s*:\s*(?!\./|docker://)", source, re.MULTILINE):
+        out.append({"family": "third_party_actions", "pattern": "workflow uses directive", "source": "Guardian.workflow_scan"})
 
     semantic_patterns = {
         "provider_key_reference": [r"OPENAI_API_KEY", r"ANTHROPIC_API_KEY", r"XAI_API_KEY", r"GH_CLIENT_SECRET"],
@@ -355,6 +388,8 @@ def main() -> int:
     inv = inventory(all_files, policy)
     dupes = duplicates(all_files)
     findings = run_checks(inv, policy)
+    if policy.get("_policy_status") != "loaded-platform-json":
+        findings.append(finding("policy-source-valid", "critical", "PLATFORM.json", "Explicit policy missing or invalid; guardian is operating in fail-closed mode.", policy, {"status": policy.get("_policy_status"), "error": policy.get("_policy_error")}))
     health = score(findings)
 
     guardian = {
