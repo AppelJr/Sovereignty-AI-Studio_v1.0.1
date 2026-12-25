@@ -4,12 +4,11 @@
   "description": "DevAssist420SGHv119.html — Unified Server",
   "main": "Unified_Server.js",
   "scripts": {
-    "start": "node Unified_Server.js",
-    "dev": "VERBOSE=1 node Unified_Server.js",
-    "dashboard": "node server_9898.js",
-    "shell": "ALLOW_SHELL=1 node Unified_Server.js",
+    "start": "node server.js",
+    "dev": "VERBOSE=1 node server.js",
     "check": "node --check server_9898.js && node --check ulpa-dashboard.js && node --check backend/audit/ulpa_client.js && node --check backend/inference/router.js && node --check Unified_Server.js && node --check server.js && node --check node-bridge/server.js && node --check node-bridge/devassist420-handler.js && node --check node-bridge/devassist420-preload.js && bash -n START_SERVER.sh INSTALL.sh && node --check scripts/bootstrap-canonical-state.js && node --check backend/inference/isolated_company_pipes.js && node --check backend/audit/scar_logger.js && echo BUILD_SYNTAX_OK",
-    "keygen": "node -e \"const k=require('crypto').randomBytes(64);require('fs').writeFileSync('.sg_master_key',k,{mode:0o600});console.log('MASTER_KEY_B64='+k.toString('base64'));\""
+    "keygen": "node -e \"const k=require('crypto').randomBytes(64);require('fs').writeFileSync('.sg_master_key',k,{mode:0o600});console.log('MASTER_KEY_B64='+k.toString('base64'));\"",
+    "test": "node tests/test_scar_logger.js && node --test tests/test_devassist420_gateone_integration.js"
   },
   "engines": {
     "node": ">=24.0.0"
