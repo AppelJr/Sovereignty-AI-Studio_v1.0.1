@@ -183,214 +183,25 @@ Connect to: `wss://<your-origin>/api/node/api/v1/alerts/ws/{user_id}` (optional)
 
 Send `"ping"` to keep the connection alive. Server responds with `"pong"`.
 
-## Frontend Integration
+## Native frontend integration
 
-### Using the AlertAPI Service
+The active browser surface is static HTML/CSS/JavaScript. It does not import a component framework or use framework hooks.
 
-```typescript
-import { AlertAPI } from './services/alertApi';
+- Static entry: `frontend/public/index.html`
+- Alerts are consumed through the documented HTTP endpoints.
+- WebSocket messages are read with the browser's native `WebSocket` API.
+- Browser events are presentation only; they never grant authorization or mutate protected state.
 
-// Get alerts
-const alerts = await AlertAPI.getAlerts({
-  unread_only: true,
-  limit: 50
+Example read-only alert subscription:
+
+```javascript
+const socket = new WebSocket('ws://127.0.0.1:9898/api/v1/alerts/ws/1');
+socket.addEventListener('message', (event) => {
+  const message = JSON.parse(event.data);
+  if (message.type === 'alert') {
+    console.info('New alert', message.data);
+  }
 });
-
-// Create alert
-const newAlert = await AlertAPI.createAlert({
-  type: 'info',
-  title: 'Task Complete',
-  message: 'Your AI task has finished processing',
-  severity: 'low'
-});
-
-// Mark as read
-await AlertAPI.markAsRead(alertId);
-
-// Dismiss
-await AlertAPI.dismissAlert(alertId);
 ```
 
-### Using the WebSocket Hook
-
-```typescript
-import { useAlertWebSocket } from './hooks/useAlertWebSocket';
-
-function MyComponent() {
-  const { isConnected } = useAlertWebSocket({
-    userId: currentUser.id,
-    onAlert: (alert) => {
-      console.log('New alert:', alert);
-      // Handle new alert
-    },
-    onSystemAlert: (alert) => {
-      console.log('System alert:', alert);
-      // Handle system alert
-    },
-    autoReconnect: true
-  });
-
-  return (
-    <div>
-      {isConnected ? 'Connected' : 'Disconnected'}
-    </div>
-  );
-}
-```
-
-## Integration with Security Modules
-
-### From Python Code
-
-```python
-from app.services.alert_service import AlertService
-from app.schemas.alert import AlertCreate
-from app.core.database import SessionLocal
-
-# Create an alert
-db = SessionLocal()
-alert = AlertCreate(
-    type="debugger_touch",
-    title="Debugger Detected",
-    message="Foreign debugger attached to process",
-    severity="critical",
-    source="security_monitor"
-)
-AlertService.create_alert(db, alert)
-db.close()
-```
-
-### From Rust Code (src/security/Alerts.Rust)
-
-The Rust security module can trigger alerts through the API:
-
-```rust
-// Call Python API via HTTP
-let client = reqwest::Client::new();
-client.post("/api/node/api/v1/alerts/")
-    .json(&json!({
-        "type": "chain_break",
-        "title": "CHAIN BROKEN",
-        "message": "Integrity failure. Session dead.",
-        "severity": "critical",
-        "source": "rust_security"
-    }))
-    .send()
-    .await?;
-```
-
-## Best Practices
-
-### 1. Alert Creation
-- Use appropriate severity levels
-- Provide actionable messages
-- Include source information for debugging
-- Use action_url for links to detailed views
-- Store additional context in metadata field
-
-### 2. Performance
-- Batch mark-as-read operations when possible
-- Use pagination for large alert lists
-- Filter by unread_only when appropriate
-- Implement alert retention policies
-
-### 3. User Experience
-- Critical alerts should not auto-dismiss
-- Use TTS sparingly for important alerts only
-- Provide clear dismiss/read actions
-- Group related alerts when possible
-
-### 4. Security
-- Validate user access to alerts
-- Sanitize alert content before display
-- Log alert creation for audit trails
-- Implement rate limiting for alert creation
-
-## Troubleshooting
-
-### WebSocket Won't Connect
-1. Check bridge health: `curl /api/node/health`
-2. Verify WebSocket URL in frontend env: `REACT_APP_WS_URL`
-3. Check browser console for errors
-4. Verify user authentication token is valid
-
-### Alerts Not Appearing
-1. Check database connection
-2. Verify user_id is correct
-3. Check browser console for WebSocket messages
-4. Verify alert wasn't auto-dismissed
-
-### TTS Not Working
-1. Verify Piper is installed and in PATH
-2. Check PIPER_MODEL_PATH environment variable
-3. Test Piper manually: `echo "test" | piper --model path/to/model.onnx --output test.wav`
-4. Verify audio system is working
-
-### High Memory Usage
-1. Implement alert cleanup/archival
-2. Reduce WebSocket message frequency
-3. Limit toast notification count
-4. Use pagination more aggressively
-
-## Examples
-
-### Example 1: Security Event
-
-```python
-# Detect and alert on security event
-AlertService.create_alert(db, AlertCreate(
-    type="security",
-    title="Suspicious Activity",
-    message=f"User {username} accessed restricted resource",
-    severity="high",
-    source="access_control",
-    action_url=f"/security/audit?user={user_id}",
-    metadata=json.dumps({
-        "user_id": user_id,
-        "resource": resource_path,
-        "timestamp": datetime.now().isoformat()
-    })
-))
-```
-
-### Example 2: System Monitoring
-
-```python
-# Monitor system health and alert on issues
-if cpu_usage > 90:
-    AlertService.create_alert(db, AlertCreate(
-        type="warning",
-        title="High CPU Usage",
-        message=f"CPU usage at {cpu_usage}%",
-        severity="medium",
-        source="system_monitor"
-    ))
-```
-
-### Example 3: User Notification
-
-```python
-# Notify user of task completion
-AlertService.create_alert(db, AlertCreate(
-    user_id=user.id,
-    type="info",
-    title="Processing Complete",
-    message="Your AI model training has completed successfully",
-    severity="low",
-    source="ml_pipeline",
-    action_url="/models/training-history"
-))
-```
-
-## Future Enhancements
-
-- [ ] Alert grouping and aggregation
-- [ ] Custom alert sounds per severity
-- [ ] Email/SMS notifications for critical alerts
-- [ ] Alert templates and presets
-- [ ] Advanced filtering and search
-- [ ] Alert analytics and reporting
-- [ ] Multi-language support
-- [ ] Mobile push notifications
-- [ ] Alert scheduling and snoozing
-- [ ] Integration with external monitoring tools
+Do not add a frontend package manifest, third-party UI runtime, development server, or framework-specific test setup.
