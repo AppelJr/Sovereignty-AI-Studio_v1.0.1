@@ -1,3 +1,4 @@
+<!-- HISTORICAL ARCHIVE: prior CI evidence used third-party test/lint tools; not current verification. -->
 # CI Evidence — Organization Repository
 
 **Reviewed base branch:** `Collaboration`  
