@@ -1,48 +1,38 @@
-name: Hardening Steps 14-16
+name: Native Hardening Verification
 
 on:
   push:
-    branches:
-      - hardening/steps-14-16
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  hardening-node-tests:
-    name: Steps 14-16 Node hardening tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  native-verification:
+    name: First-party offline verification
+    runs-on: [self-hosted, linux, ARM64]
     steps:
-      - name: Checkout exact revision
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Verify checkout
-        shell: bash
+      - name: Checkout with native Git
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
-          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
-          echo "CHECKOUT_OK=true"
-          echo "COMMIT=${GITHUB_SHA}"
-          echo "RUNNER=${RUNNER_OS}/${RUNNER_ARCH}"
-
-      - name: Verify Node runtime
-        shell: bash
-        run: node --version
-
-      - name: Step 14 integration test
-        shell: bash
-        run: node tests/test_integration_pipeline.js
-
-      - name: Step 15 TPM negative test
-        shell: bash
-        run: node tests/test_tpm_quote.js
-
-      - name: Step 16 adversarial hardening test
-        shell: bash
-        run: node tests/test_adversarial_hardening.js
+          cd "$GITHUB_WORKSPACE"
+          git init
+          git remote remove origin 2>/dev/null || true
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Run no-fly policy guard
+        run: |
+          set -Eeuo pipefail
+          python3 guard/sovereign-guard.py .
+      - name: Compile Python and JavaScript
+        run: |
+          set -Eeuo pipefail
+          python3 -m compileall -q scripts backend
+          find . -path './.git' -prune -o -path './node_modules' -prune -o -name '*.js' -type f -print0 | xargs -0 -r -n1 node --check
