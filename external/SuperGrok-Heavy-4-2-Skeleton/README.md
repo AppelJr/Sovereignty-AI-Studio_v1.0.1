@@ -363,7 +363,7 @@ SuperGrok-Heavy-4-2-Skeleton/
 
 ### 🌐 Full-Stack Platform
 - **Backend**: FastAPI with async support, PostgreSQL, Redis
-- **Frontend**: React + TypeScript with modern UI components
+- **Frontend**: legacy React/TypeScript material only; not an approved active runtime. The active UI is native HTML/CSS/JavaScript.
 - **Containerization**: Docker and Docker Compose support
 - **CI/CD**: GitHub Actions workflows for testing and deployment
 - **Dev Container**: VS Code development container support
