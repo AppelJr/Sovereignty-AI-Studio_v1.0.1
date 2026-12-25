@@ -359,6 +359,8 @@ async function authorize(body, proof, verifier = verifyGateOneReceipt) {
     gateone_capability_id: gateone.capability_id,
     gateone_expires_at: gateone.expires_at_ms,
     route: 'local',
+    request,
+    provider_policy: providerDecision,
     evidence,
     agreement: AGREEMENT
   };
