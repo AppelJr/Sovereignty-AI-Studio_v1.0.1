@@ -47,7 +47,8 @@ ACTIVE_ROOTS = {
 DIRTY_PATTERNS = {
     "react-runtime": [r"\breact\b", r"react-dom", r"react-scripts", r"\.tsx$", r"\.jsx$", r"REACT_APP_"],
     "jest-runtime": [r"\bjest\b", r"@testing-library/react", r"@testing-library/jest-dom", r"@types/jest", r"setupTests"],
-    "third-party-workflow-action": [r"^\s*uses\s*:\s*(?!\./|docker://)"],
+    "third-party-workflow-action": [r"^\s*(?:-\s*)?uses\s*:\s*(?!\./)"],
+    "python-test-tools": [r"\b(?:pytest|pytest-asyncio|flake8|pylint|ruff|mypy|njsscan|pip-audit)\b"],
     "insecure-websocket": [r"ws://", r"new WebSocket\("],
     "external-ai-provider": [r"api\.openai\.com", r"api\.anthropic\.com", r"api\.x\.ai"],
     "google-meta": [r"googleapis", r"googletagmanager", r"doubleclick", r"facebook", r"meta\.com"],
@@ -127,6 +128,7 @@ def scan_findings(path: Path) -> List[Dict[str, str]]:
         "PLATFORM.json",
         "scripts/guardian_minimal.py",
         "scripts/sg_sanitize_audit.py",
+        "scripts/native_test_runner.py",
         "guard/sovereign-guard.py",
         "THIRD_PARTY_DEPENDENCY_POLICY.md",
         "INCIDENTS/2026-12-25-OWNER-DENIED-THIRD-PARTY-DEPENDENCY-RECURRENCE.md",
