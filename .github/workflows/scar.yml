@@ -48,6 +48,35 @@ jobs:
             echo "SCAR_SOURCE_SYNTAX=NOT_RUN (attestation source absent)"
           fi
 
+      - name: Select preinstalled Node.js 24
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          shopt -s nullglob
+          candidates=(/opt/hostedtoolcache/node/24*/x64/bin)
+          node24_bin=""
+          for candidate in "${candidates[@]}"; do
+            if [[ -x "$candidate/node" && -x "$candidate/npm" ]]; then node24_bin="$candidate"; fi
+          done
+          if [[ -z "$node24_bin" ]]; then
+            echo "FAIL: hosted runner does not provide preinstalled Node.js 24" >&2
+            exit 1
+          fi
+          echo "$node24_bin" >> "$GITHUB_PATH"
+          export PATH="$node24_bin:$PATH"
+          node -e 'if (Number(process.versions.node.split(".")[0]) !== 24) process.exit(1)'
+          npm --version
+
+      - name: Run actual SCAR BLAKE3 and GateOne binding tests
+        id: chain
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --check backend/audit/scar_logger.js
+          npm test
+          echo "status=PASS" >> "$GITHUB_OUTPUT"
+
       - name: Validate SCAR record JSON availability
         id: records
         shell: bash
@@ -95,6 +124,7 @@ jobs:
         shell: bash
         env:
           SOURCE_STATUS: ${{ steps.source.outputs.status || 'NOT_RUN' }}
+          CHAIN_TEST_STATUS: ${{ steps.chain.outputs.status || 'NOT_RUN' }}
           RECORD_STATUS: ${{ steps.records.outputs.status || 'NOT_RUN' }}
         run: |
           set -Eeuo pipefail
@@ -102,18 +132,20 @@ jobs:
             echo "## SCAR evidence availability"
             echo
             echo "- Attestation source syntax: ${SOURCE_STATUS}"
+            echo "- SCAR BLAKE3-512 / legacy compatibility test suite: ${CHAIN_TEST_STATUS}"
             echo "- Record JSON availability: ${RECORD_STATUS}"
-            echo "- Cryptographic chain verification: NOT_RUN"
+            echo "- Current device-ledger verification: NOT_RUN"
             echo "- Owner signature verification: NOT_RUN"
             echo "- Signer-key provenance: UNPROVEN"
             echo "- Durable storage / independent verifier: UNPROVEN"
             echo
-            echo "This workflow checks Python syntax and JSON availability only. It does not recompute event hashes, validate predecessor links, verify signatures, establish signer identity, or attest owner authority."
+            echo "The test suite verifies the implementation against temporary fixtures, including BLAKE3-512 new writes, legacy SHA-256 read compatibility, no downgrade, and GateOne task binding. It does not read or attest the owner's live device ledger, verify an owner signature, establish signer identity, or prove production durable storage."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "SCAR_ATTESTATION=UNPROVEN"
           echo "SCAR_SOURCE_SYNTAX=${SOURCE_STATUS}"
           echo "SCAR_RECORDS=${RECORD_STATUS}"
-          echo "SCAR_CHAIN=NOT_RUN"
+          echo "SCAR_FIXTURE_CHAIN_TESTS=${CHAIN_TEST_STATUS}"
+          echo "SCAR_LIVE_DEVICE_LEDGER=NOT_RUN"
           echo "SCAR_SIGNATURE=NOT_RUN"
           echo "next=Use the independent SCAR verifier with an authenticated trust bundle and externally provisioned signer material before making a cryptographic attestation claim."
           echo "::warning::No SCAR cryptographic or owner attestation is performed by this workflow."
