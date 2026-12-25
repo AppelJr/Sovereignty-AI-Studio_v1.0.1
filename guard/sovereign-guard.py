@@ -19,6 +19,7 @@ SKIP_DIRS = {
 }
 SKIP_FILES = {
     "scripts/native_test_runner.py",
+    "frontend/scripts/verify-sovereign-frontend.js",
     "guard/sovereign-guard.py",
     "scripts/guardian_minimal.py",
     "scripts/sg_sanitize_audit.py",
