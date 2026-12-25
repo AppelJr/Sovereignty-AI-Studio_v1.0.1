@@ -35,6 +35,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           find . -path './.git' -prune -o -path './node_modules' -prune -o -name '*.js' -type f -print0 | xargs -0 -r -n1 node --check
+      - name: Verify native static frontend
+        run: node frontend/scripts/verify-sovereign-frontend.js
       - name: Run built-in Node tests
         run: |
           set -Eeuo pipefail
