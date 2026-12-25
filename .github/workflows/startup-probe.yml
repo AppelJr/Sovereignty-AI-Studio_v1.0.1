@@ -1,6 +1,10 @@
-name: CI Startup Probe
+name: Native Startup Probe
 
 on:
+  push:
+    branches: ["main", "Collaboration"]
+  pull_request:
+    branches: ["main", "Collaboration"]
   workflow_dispatch:
 
 permissions:
@@ -8,25 +12,27 @@ permissions:
 
 jobs:
   startup-probe:
-    name: CI startup probe
-    runs-on: ubuntu-latest
+    name: Native runner startup and policy probe
+    runs-on: [self-hosted, linux, ARM64]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: "${{ github.sha }}"  
-          # pin to the triggering SHA, not HEAD of branch
-          fetch-depth: 1
-      - name: Hatch — full SHA payload
-        shell: bash
+      - name: Checkout with native Git
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
-          SHA= "${{ github.sha }}"
-          printf 'FULL_SHA=%s\n' "$SHA"
-          LEN=${#SHA}
-          printf 'HEAD_SHA_LEN=%s\n' "$LEN"
-          test "$LEN" -eq 40
-          printf 'HATCH=OPEN\n'
-          printf 'PAYLOAD_ENTERED=true\n'
-          uname -m
+          cd "$GITHUB_WORKSPACE"
+          git init
+          git remote remove origin 2>/dev/null || true
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Verify preinstalled native runtimes
+        run: |
+          set -Eeuo pipefail
+          node --version
           python3 --version
-          echo "RUNNER=${RUNNER_NAME:-none}/${RUNNER_OS:-none}/${RUNNER_ARCH:-none}"
+          test "$GITHUB_ACTIONS" = "true"
+          test -n "$GITHUB_SHA"
+      - name: Run repository-owned no-fly guard
+        run: python3 guard/sovereign-guard.py .
