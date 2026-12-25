@@ -2,7 +2,7 @@
 name = "sovereignty-ai-studio"
 version = "0.1.0"
 description = "Sovereign AI infrastructure and tools"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 dependencies = [
     "fastapi==0.162.5",
     "quart==0.22.0",
@@ -37,16 +37,6 @@ ml = [
 ]
 pqc = [
     "liboqs-python==0.17.0",
-]
-test = [
-    "pytest==9.2.0",
-    "pytest-asyncio==1.4.1.post1",
-    "httpx==0.28.1",
-]
-lint = [
-    "pylint>=3.3.0",
-    "ruff>=0.6.0",
-    "mypy>=1.11.0",
 ]
 
 [tool.ruff]
