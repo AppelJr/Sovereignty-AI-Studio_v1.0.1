@@ -12,10 +12,9 @@ This document describes the organization structure of the Sovereignty AI Studio 
   - Database models and migrations
   - Business logic
 
-- **`frontend/`** - static HTML/CSS/JS control surface; React/TSX is prohibited from active runtime
-  - User interface components
-  - Client-side routing
-  - State management
+- **`frontend/`** - static HTML/CSS/JS control surface under `public/`; no React/TSX source or package manifest
+  - Static family-tree dashboard
+  - Native browser APIs only
 
 - **`node-bridge/`** - Node.js bridge server
   - HTTP/API bridge on port 9899
@@ -78,10 +77,10 @@ This document describes the organization structure of the Sovereignty AI Studio 
 
 ### Other Directories
 
-- **`external/`** - Vendored third-party source
+- **`external/`** - Vendored source under read-only execution policy
   - `SuperGrok-Heavy-4-2-Skeleton/` is a managed external workspace
-  - `python-keycloak/` is the vendored Keycloak client distribution
-  - External projects are not imported by the root runtime or covered by root checks
+  - `python-keycloak/` is a vendored Keycloak client distribution
+  - External trees are included in the repository no-fly guard; nested vendor workflows were removed
 
 - **`archives/`** - Archived historical artifacts, if retained
   - ZIP archives and immutable snapshots only
@@ -96,18 +95,18 @@ This document describes the organization structure of the Sovereignty AI Studio 
 
 ## Root Files
 
+Third-party workflow actions and test/lint frameworks are prohibited. Use the repository-owned offline guard and `scripts/native_test_runner.py`.
+
 The following files should remain in the root directory:
 
 ### Configuration Files
 - `.env.example` - Environment variable template
-- `.flake8` - Python linting configuration
 - `.gitignore` - Git ignore rules
 - `docker-compose.yml` - Docker services configuration
 - `Dockerfile` - Docker image definition
 - `Makefile` - Build automation
 - `package.json` - Node.js dependencies
 - `package-lock.json` - Locked dependencies
-- `pytest.ini` - Python test configuration
 - `requirements.txt` - Python dependencies
 
 ### Documentation
