@@ -1,3 +1,5 @@
+ARCHIVED VENDORED SNAPSHOT — historical React frontend descriptions below are not active runtime and must not be built or launched.
+
 # SuperGrok-Heavy-4-2-Skeleton
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
@@ -363,7 +365,7 @@ SuperGrok-Heavy-4-2-Skeleton/
 
 ### 🌐 Full-Stack Platform
 - **Backend**: FastAPI with async support, PostgreSQL, Redis
-- **Frontend**: legacy React/TypeScript material only; not an approved active runtime. The active UI is native HTML/CSS/JavaScript.
+- **Frontend**: legacy React/TypeScript material only; not an approved active runtime. The Sovereignty active UI is native HTML/CSS/JavaScript.
 - **Containerization**: Docker and Docker Compose support
 - **CI/CD**: GitHub Actions workflows for testing and deployment
 - **Dev Container**: VS Code development container support
