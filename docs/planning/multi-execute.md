@@ -1,3 +1,4 @@
+<!-- Historical planning note: legacy frontend-framework references are not active runtime. -->
 # Execute - Multi-Model Collaborative Execution
 
 Multi-model collaborative execution - Get prototype from plan → Claude refactors and implements → Multi-model audit and delivery.
