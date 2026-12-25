@@ -129,6 +129,7 @@ def scan_findings(path: Path) -> List[Dict[str, str]]:
         "scripts/guardian_minimal.py",
         "scripts/sg_sanitize_audit.py",
         "scripts/native_test_runner.py",
+        "frontend/scripts/verify-sovereign-frontend.js",
         "guard/sovereign-guard.py",
         "THIRD_PARTY_DEPENDENCY_POLICY.md",
         "INCIDENTS/2026-12-25-OWNER-DENIED-THIRD-PARTY-DEPENDENCY-RECURRENCE.md",
