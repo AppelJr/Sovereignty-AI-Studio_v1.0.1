@@ -8,7 +8,8 @@
     "dev": "VERBOSE=1 node server.js",
     "check": "node --check server_9898.js && node --check ulpa-dashboard.js && node --check backend/audit/ulpa_client.js && node --check backend/inference/router.js && node --check Unified_Server.js && node --check server.js && node --check node-bridge/server.js && node --check node-bridge/devassist420-handler.js && node --check node-bridge/devassist420-preload.js && bash -n START_SERVER.sh INSTALL.sh && node --check scripts/bootstrap-canonical-state.js && node --check backend/inference/isolated_company_pipes.js && node --check backend/audit/scar_logger.js && echo BUILD_SYNTAX_OK",
     "keygen": "node -e \"const k=require('crypto').randomBytes(64);require('fs').writeFileSync('.sg_master_key',k,{mode:0o600});console.log('MASTER_KEY_B64='+k.toString('base64'));\"",
-    "test": "node tests/test_scar_logger.js && node --test tests/test_devassist420_gateone_integration.js"
+    "test": "node tests/test_scar_logger.js && node --test tests/test_devassist420_gateone_integration.js",
+    "policy:verify": "python3 guard/sovereign-guard.py . && python3 scripts/guardian_minimal.py && python3 scripts/sg_sanitize_audit.py"
   },
   "engines": {
     "node": ">=24.0.0"
