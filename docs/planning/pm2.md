@@ -1,3 +1,4 @@
+<!-- HISTORICAL ARCHIVE: generic framework detection examples; not an approved runtime configuration. -->
 # PM2 Init
 
 Auto-analyze project and generate PM2 service commands.
