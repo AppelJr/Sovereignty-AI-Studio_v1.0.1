@@ -15,7 +15,7 @@ Expected Directory Structure:
   [OK] ai_agents: AI agent scripts and implementations
   [OK] archives: Archived files (zip, tar.gz, etc.)
   [OK] backend: FastAPI backend services
-  [OK] frontend: React frontend application
+  [REVIEW_REQUIRED] frontend: static HTML/CSS/JS active UI; vendored React references are legacy and not approved active runtime. Full source inventory remains open.
   [OK] node-bridge: Node.js bridge server
   [OK] ios: iOS and Swift sources
   [OK] tests: Test files
