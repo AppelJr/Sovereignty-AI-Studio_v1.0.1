@@ -31,7 +31,7 @@
  *   POST /keycloak/token          – Keycloak token exchange
  *   POST /mtls/handshake          – mTLS TLS probe
  *   POST /spiffe/svid             – SPIFFE SVID status
- *   POST /exec/code               – sandboxed code execution (Node.js, Python, shell)
+ *   POST /exec/code               – legacy ungoverned execution endpoint (permanently disabled)
  *   GET  /satellite/imagery       – NASA EONET events + NOAA GOES satellite feeds
  *   GET  /satellite/goes          – NOAA GOES satellite image URL
  *   GET  /alerts/live             – live alerts feed
@@ -44,7 +44,6 @@ const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
-const { execFile } = require('child_process');
 const { WebSocket: WsClient, WebSocketServer } = require('ws');
 
 // ---------------------------------------------------------------------------
@@ -54,7 +53,6 @@ const PORT = parseInt(process.env.NODE_BRIDGE_PORT || '9899', 10);
 const BACKEND_URL = process.env.BACKEND_URL || 'http://127.0.0.1:8002';
 const WEATHER_URL = process.env.WEATHER_URL || 'http://127.0.0.1:8001';
 const GATEWAY_URL = process.env.GATEWAY_URL || 'http://127.0.0.1:9001';
-const EXEC_CODE_TOKEN = process.env.EXEC_CODE_TOKEN || '';
 const SG_BRIDGE_URL = (process.env.SG_BRIDGE_URL || '').trim();
 const SG_BRIDGE_HTTP_URL = (process.env.SG_BRIDGE_HTTP_URL || (SG_BRIDGE_URL ? SG_BRIDGE_URL.replace(/^ws(s?):\/\//, 'http$1://') : '')).trim();
 const PYTHON_WS_URL = (process.env.SOVEREIGN_PYTHON_WS_URL || SG_BRIDGE_URL || SG_BRIDGE_HTTP_URL.replace(/^http(s?):\/\//, 'ws$1://') || 'ws://127.0.0.1:9897').trim();
@@ -442,65 +440,14 @@ app.post('/proxy/fetch', (req, res) => {
 app.post('/proxy/text', (req, res) => unavailable(res, 'proxy/text'));
 app.post('/proxy', (req, res) => unavailable(res, 'proxy'));
 
-// ---------------------------------------------------------------------------
-// Rate limiter for privileged routes (CodeQL: missing rate limiting on system commands)
-// ---------------------------------------------------------------------------
-const rateBuckets = new Map();
-const RATE_LIMIT = 10;
-const RATE_WINDOW_MS = 60000;
-
-function checkRateLimit(req) {
-  const ip = (req.socket && req.socket.remoteAddress) || 'unknown';
-  const now = Date.now();
-  let bucket = rateBuckets.get(ip);
-  if (!bucket || now > bucket.reset) {
-    bucket = { count: 0, reset: now + RATE_WINDOW_MS };
-  }
-  bucket.count += 1;
-  rateBuckets.set(ip, bucket);
-  return bucket.count <= RATE_LIMIT;
-}
-
-app.post('/exec/code', (req, res) => {
-  if (!checkRateLimit(req)) {
-    return res.status(429).json({ error: 'Rate limit exceeded', code: 'RATE_LIMIT' });
-  }
-  if (!ALLOW_UNTRUSTED_CODE_EXEC) {
-    return res.status(403).json({ error: 'Code execution endpoint is disabled' });
-  }
-  if (!EXEC_CODE_TOKEN) {
-    return res.status(403).json({ error: 'Code execution endpoint is not configured' });
-  }
-  const authHeader = req.headers && req.headers.authorization;
-  const bearerPrefix = 'Bearer ';
-  const providedToken = (typeof authHeader === 'string' && authHeader.startsWith(bearerPrefix))
-    ? authHeader.slice(bearerPrefix.length)
-    : '';
-  if (providedToken !== EXEC_CODE_TOKEN) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
-  const lang = ((req.body && req.body.lang) || 'node').toLowerCase();
-  const code = (req.body && req.body.code) || '';
-  if (!code) return res.status(400).json({ error: 'No code provided' });
-  if (lang === 'node' || lang === 'javascript' || lang === 'js') {
-    return res.status(400).json({
-      output: '',
-      error: 'JavaScript execution is disabled for security reasons',
-      lang,
-    });
-  }
-  if (lang === 'python' || lang === 'py') {
-    return execFile('python3', ['-c', code], { timeout: 15000, maxBuffer: 512 * 1024 }, (err, stdout, stderr) => {
-      const output = (stdout || '') + (stderr ? '\n[stderr] ' + stderr : '');
-      res.json({
-        output: output || (err ? err.message : '(no output)'),
-        error: err ? err.message : undefined,
-        lang,
-      });
-    });
-  }
-  return res.status(400).json({ error: 'Unsupported lang: ' + lang });
-});
+// Legacy arbitrary-code execution is permanently disabled. All privileged
+// operations must use the task-bound GateOne path; no bearer-token-only
+// Python execution endpoint is retained.
+app.post('/exec/code', (_req, res) => res.status(410).json({
+  state: 'DENY',
+  reason: 'LEGACY_UNGOVERNED_EXECUTION_DISABLED',
+  execution_performed: false,
+}));
 
 app.get('/satellite/imagery', (_req, res) => unavailable(res, 'satellite/imagery'));
 app.get('/satellite/goes', (_req, res) => unavailable(res, 'satellite/goes'));
