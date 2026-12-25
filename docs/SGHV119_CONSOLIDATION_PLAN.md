@@ -1,3 +1,4 @@
+<!-- Active consolidation policy: React/TSX is prohibited and not active runtime. -->
 # SGHV119 Consolidation Plan
 
 ## Problem
