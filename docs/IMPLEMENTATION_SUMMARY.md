@@ -1,3 +1,4 @@
+<!-- HISTORICAL ARCHIVE: describes a legacy React/TypeScript implementation. Not the active runtime. -->
 # Live Alerts Implementation Summary
 
 ## ✅ Completed Features
