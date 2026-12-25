@@ -19,7 +19,7 @@ The SuperGrok Heavy 4.2 Skeleton uses a clear three-port separation:
 │                  External Clients                            │
 │  • iOS App / iSH / macOS (ws://127.0.0.1:9897)             │
 │  • SGHv119.html dashboard  (http://127.0.0.1:9898)         │
-│  • React / Docker clients  (http://127.0.0.1:9899)         │
+│  • Native iOS / CLI / local HTML clients  (http://127.0.0.1:9899)         │
 │  • Keycloak admin          (http://localhost:8080/admin/)   │
 └──────┬──────────────────────────┬──────────────┬────────────┘
        │ Port 9897                │ Port 9898    │ Port 9899
