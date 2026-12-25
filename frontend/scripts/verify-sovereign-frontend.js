@@ -65,11 +65,11 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(publicDir, 'code-narration.js'), 'utf8'), context);
 const api = context.globalThis.SovereignCodeNarration;
 if (!api) fail('narration API did not initialize');
-if (api.extractCodeBlocks('\\x60\\x60\\x60python\\ndef verify():\\n    return True\\n\\x60\\x60\\x60').length !== 1) fail('Python extraction failed');
-if (api.extractCodeBlocks('\\x60\\x60\\x60javascript\\nfunction verify() {}\\n\\x60\\x60\\x60')[0].language !== 'JavaScript') fail('JavaScript detection failed');
-if (api.extractCodeBlocks('\\x60\\x60\\x60typescript\\ninterface Policy {}\\n\\x60\\x60\\x60')[0].language !== 'TypeScript') fail('TypeScript detection failed');
-if (!api.containsCode('    def verify_state():\\n        return False')) fail('indented-code detection failed');
-const mixed = api.narrationText('The loader fails closed.\\n\\x60\\x60\\x60python\\nreturn False\\n\\x60\\x60\\x60', 'explain-code');
-if (mixed.includes('\\x60\\x60\\x60') || !mixed.includes('text only')) fail('mixed narration failed');
+if (api.extractCodeBlocks('```python\ndef verify():\n    return True\n```').length !== 1) fail('Python extraction failed');
+if (api.extractCodeBlocks('```javascript\nfunction verify() {}\n```')[0].language !== 'JavaScript') fail('JavaScript detection failed');
+if (api.extractCodeBlocks('```typescript\ninterface Policy {}\n```')[0].language !== 'TypeScript') fail('TypeScript detection failed');
+if (!api.containsCode('    def verify_state():\n        return False')) fail('indented-code detection failed');
+const mixed = api.narrationText('The loader fails closed.\n```python\nreturn False\n```', 'explain-code');
+if (mixed.includes('```') || !mixed.includes('text only')) fail('mixed narration failed');
 
 if (!process.exitCode) console.log('static frontend validation passed');
