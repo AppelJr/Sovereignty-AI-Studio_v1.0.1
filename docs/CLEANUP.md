@@ -1,3 +1,4 @@
+<!-- Historical cleanup record: React source references are archived and not active runtime. -->
 # Cleanup contract
 
 The active runtime is the root static SGHv119 dashboard plus the loopback Python and Node bridges.
