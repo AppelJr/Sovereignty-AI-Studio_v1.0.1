@@ -1,7 +1,7 @@
 /**
  * Sovereignty AI Studio — Node.js Communication Bridge
  *
- * Connects the React frontend, Python backends (FastAPI + Quart), and
+ * Connects native local clients, Python backends (FastAPI + Quart), and
  * iSH / Code Pad developer environments through a single entry-point.
  *
  * Endpoints:
