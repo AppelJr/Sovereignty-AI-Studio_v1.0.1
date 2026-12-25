@@ -474,7 +474,7 @@ async function execute(body, proof) {
   if (!auth || auth.expires_at <= Date.now() || auth.gateone_expires_at <= Date.now()) return { state: 'DENY', reason: 'AUTHORIZATION_EXPIRED_OR_UNKNOWN', agreement: AGREEMENT };
   if (auth.session_id !== session.session_id || auth.identity_id !== session.identity_id ||
       auth.session_id !== body.session_id || auth.epoch !== body.epoch ||
-      auth.request_id !== request.request_id ||
+      auth.request_id !== request.request_id || !sameJson(auth.request, request) ||
       auth.gateone_authorization_id !== body.gateone_authorization_id ||
       auth.gateone_task_id !== body.task_id || auth.gateone_task_digest !== body.task_digest) {
     return { state: 'DENY', reason: 'AUTHORIZATION_BINDING_MISMATCH', agreement: AGREEMENT };
