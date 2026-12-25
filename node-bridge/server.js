@@ -1,7 +1,7 @@
 /**
  * Sovereignty AI Studio — Node.js Communication Bridge
  *
- * Connects the React frontend, Python backends (FastAPI + Quart), and
+ * Connects native local clients, Python backends (FastAPI + Quart), and
  * iSH / Code Pad developer environments through a single entry-point.
  *
  * Endpoints:
@@ -106,8 +106,8 @@ const app = express();
 app.use(express.json({ limit: '2mb' }));
 
 app.use((_req, res, next) => {
-  const origin = process.env.CORS_ORIGIN || 'null';
-  res.setHeader('Access-Control-Allow-Origin', origin);
+  const origin = process.env.CORS_ORIGIN;
+  if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Sovereignty-Protocol,X-Sovereignty-Owner-Session,X-SGHV119-Owner-Session');
   if (_req.method === 'OPTIONS') return res.sendStatus(204);
