@@ -185,7 +185,7 @@ async def _route_ai(agent: str, messages: list, system: str = "") -> tuple[Optio
 ALLOWED_TOOLS = {
     "echo", "ls", "cat", "pwd", "whoami", "uname",
     "python3", "python", "node", "npm", "git",
-    "curl", "ping", "blake3", "pytest", "flake8",
+    "curl", "ping", "blake3",
 }
 
 def _exec_tool(cmd: str) -> dict:
