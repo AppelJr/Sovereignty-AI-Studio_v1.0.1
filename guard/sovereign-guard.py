@@ -1,57 +1,124 @@
 #!/usr/bin/env python3
-"""sovereign-guard.py — no-fly-list CI guard for the sovereignty stack.
+"""Repository-owned no-fly guard.
 
-Scans the tree for forbidden patterns (React scaffold, CRA configs, npm
-phone-home). Fails the build on any hit. Skips its own scar/ and guard/
-directories so it never flags its own records. Also skips frontend/,
-external/, scripts/, and docs/ — archived or non-authoritative trees
-that are not part of the active runtime.
+Scans active source, manifests, lockfiles, workflows, frontend/vendor trees,
+scripts, and documentation. Only the detector and explicit policy/incident
+records are exempt from literal self-matching; no whole source/docs directory
+is excluded. Uses Python standard library only and never mutates files.
 """
+from __future__ import annotations
+
 import os
 import re
 import sys
+from pathlib import Path
 
-NO_FLY = [
-    (r"from\s+['\"]react['\"]", "React named import"),
-    (r"import\s+React\b", "React default import"),
-    (r"react-scripts", "CRA react-scripts dependency"),
-    (r"create-react-app", "CRA scaffold command"),
-    (r"@types/react", "React type definitions"),
-    (r"react-dom", "React DOM runtime"),
+SKIP_DIRS = {
+    ".git", "node_modules", "__pycache__", ".venv", "venv",
+    ".pytest_cache", ".mypy_cache", "dist", "build", "coverage",
+}
+SKIP_FILES = {
+    "guard/sovereign-guard.py",
+    "scripts/guardian_minimal.py",
+    "scripts/sg_sanitize_audit.py",
+    "PLATFORM.json",
+    "THIRD_PARTY_DEPENDENCY_POLICY.md",
+    "INCIDENTS/2026-12-25-OWNER-DENIED-THIRD-PARTY-DEPENDENCY-RECURRENCE.md",
+}
+BINARY_SUFFIXES = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip",
+    ".gz", ".bin", ".wasm", ".ttf", ".woff", ".woff2", ".mp4", ".mov",
+}
+CODE_PATTERNS = [
+    (re.compile(r"""(?:from|import)\s+['"]react['"]""", re.I), "React import"),
+    (re.compile(r"\breact-dom\b", re.I), "React DOM runtime"),
+    (re.compile(r"\breact-scripts\b|create-react-app", re.I), "React scaffold/runtime"),
+    (re.compile(r"@testing-library/(?:react|jest-dom)|@types/jest", re.I), "Testing Library/Jest package"),
+    (re.compile(r"(^|[\s"'])jest([\s"']|$)|jest\.config|jest\.setup", re.I), "Jest runner/config"),
+    (re.compile(r"REACT_APP_[A-Z0-9_]+|react-scripts\s+start|localhost:3000", re.I), "React dev-server configuration"),
+    (re.compile(r'"(?:react|react-dom|react-scripts|jest|@testing-library/react|@testing-library/jest-dom|@types/jest)"\s*:', re.I), "Forbidden manifest dependency"),
+    (re.compile(r'"node_modules/(?:react|react-dom|react-scripts|jest|@testing-library/react|@testing-library/jest-dom|@types/jest)"', re.I), "Forbidden lockfile package"),
 ]
+DOC_TERMS = re.compile(r"\bReact\b|\.tsx\b|\.jsx\b|\bJest\b|@testing-library", re.I)
+DOC_ARCHIVE_MARKERS = re.compile(r"legacy|archived|archive-only|historical|not active runtime|prohibited|owner-denied", re.I)
+WORKFLOW_ACTION = re.compile(r"^\s*uses\s*:\s*(?!\./|docker://)", re.M)
 
-SKIP_DIRS = {".git", "node_modules", "__pycache__", "scar", "guard", ".venv", "venv",
-             "frontend", "external", "scripts", "docs"}
+
+def relative(root: Path, path: Path) -> str:
+    return path.relative_to(root).as_posix()
 
 
-def scan(root):
-    hits = []
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
-        for fn in filenames:
-            path = os.path.join(dirpath, fn)
-            try:
-                text = open(path, encoding="utf-8", errors="ignore").read()
-            except OSError:
+def text_file(path: Path) -> str | None:
+    if path.suffix.lower() in BINARY_SUFFIXES:
+        return None
+    try:
+        if path.stat().st_size > 2_000_000:
+            return None
+        return path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return None
+
+
+def scan(root: Path) -> list[tuple[str, int, str, str]]:
+    hits: list[tuple[str, int, str, str]] = []
+    for directory, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(name for name in dirnames if name not in SKIP_DIRS)
+        for filename in sorted(filenames):
+            path = Path(directory) / filename
+            rel = relative(root, path)
+            if rel in SKIP_FILES:
                 continue
-            for pattern, label in NO_FLY:
-                for m in re.finditer(pattern, text):
-                    line = text[: m.start()].count("\n") + 1
-                    hits.append((path, line, label, m.group(0)))
+            content = text_file(path)
+            if content is None:
+                continue
+
+            suffix = path.suffix.lower()
+            is_workflow = ".github/workflows/" in rel and suffix in {".yml", ".yaml"}
+            is_manifest = filename in {
+                "package.json", "package-lock.json", "npm-shrinkwrap.json",
+                "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb",
+            }
+            is_code = suffix in {".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx", ".py", ".swift", ".rs", ".html", ".css", ".scss", ".json", ".yaml", ".yml"}
+
+            if suffix in {".tsx", ".jsx"}:
+                hits.append((rel, 1, "Forbidden source extension", suffix))
+            if is_workflow:
+                for match in WORKFLOW_ACTION.finditer(content):
+                    line = content.count("\n", 0, match.start()) + 1
+                    hits.append((rel, line, "Third-party workflow action", match.group(0).strip()))
+
+            # Active code/config/manifests are scanned literally.
+            if is_code or is_manifest:
+                for pattern, label in CODE_PATTERNS:
+                    for match in pattern.finditer(content):
+                        line = content.count("\n", 0, match.start()) + 1
+                        hits.append((rel, line, label, match.group(0)))
+
+            # Documentation is scanned for stale active-runtime claims. A
+            # document explicitly marked legacy/archive/historical is retained
+            # as evidence but not treated as an active runtime declaration.
+            if suffix in {".md", ".txt", ".mmd"}:
+                header = "\n".join(content.splitlines()[:12])
+                if not DOC_ARCHIVE_MARKERS.search(header):
+                    for match in DOC_TERMS.finditer(content):
+                        line = content.count("\n", 0, match.start()) + 1
+                        hits.append((rel, line, "Unmarked legacy frontend/test-framework documentation", match.group(0)))
+
     return hits
 
 
-def main():
-    root = sys.argv[1] if len(sys.argv) > 1 else "."
+def main() -> int:
+    root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
     hits = scan(root)
     if hits:
-        print("FAIL — no-fly violations found:")
+        print("FAIL — forbidden runtime or unmarked legacy references:")
         for path, line, label, match in hits:
             print(f"  {path}:{line} [{label}] match={match!r}")
-        sys.exit(1)
-    print("PASS — no no-fly violations.")
-    sys.exit(0)
+        print(f"TOTAL_FAILURES={len(hits)}")
+        return 1
+    print("PASS — no forbidden runtime or unmarked legacy references.")
+    return 0
 
 
-if __name__ == "main__":
-    main()
+if __name__ == "__main__":
+    raise SystemExit(main())
