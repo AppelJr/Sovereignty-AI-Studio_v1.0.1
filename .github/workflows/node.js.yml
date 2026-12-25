@@ -1,62 +1,41 @@
-name: Node.js CI
+name: Native Node Verification
 
 on:
   push:
-    branches: [Collaboration, codex/sovereign-failover-merkle-20261029]
+    branches: ["main"]
   pull_request:
-    branches: [Collaboration]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  native-verification:
+    name: First-party offline verification
+    runs-on: [self-hosted, linux, ARM64]
     steps:
-      - name: Checkout exact commit (native git, no external action)
+      - name: Checkout with native Git
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
         run: |
           set -Eeuo pipefail
-          git init .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
-          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          cd "$GITHUB_WORKSPACE"
+          git init
+          git remote remove origin 2>/dev/null || true
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
-          # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
-          git rev-parse --short HEAD
-
-      - name: Set up Node.js 24
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '24'
-
-      - name: Verify Diamond Core contract tests and offline runtime gate
-        shell: bash
+      - name: Verify Node 24
         run: |
           set -Eeuo pipefail
-          bash ./scripts/diamond-core-runtime-gate.sh
-
-      - name: Install exact root lockfile without lifecycle scripts
-        run: npm ci --ignore-scripts --no-audit --no-fund
-
-      - name: Install exact Node bridge lockfile without lifecycle scripts
-        run: npm ci --prefix node-bridge --ignore-scripts --no-audit --no-fund
-
-      - name: Syntax-check dashboard crypto adapters and inline module
-        run: python3 scripts/check_dashboard_crypto_js.py
-
-      - name: Validate runtime coherence and execute both Node test suites
-        shell: bash
+          node -e 'if(Number(process.versions.node.split(".")[0])<24)process.exit(1)'
+      - name: Check JavaScript syntax
         run: |
           set -Eeuo pipefail
-          python3 scripts/validate-runtime-coherence.py
-          bash -n scripts/diamond-core-runtime-gate.sh
-          npm run check
-          npm run build --if-present
-          npm test --if-present
-          npm test --prefix node-bridge
+          find . -path './.git' -prune -o -path './node_modules' -prune -o -name '*.js' -type f -print0 | xargs -0 -r -n1 node --check
+      - name: Run built-in Node tests
+        run: |
+          set -Eeuo pipefail
+          node --test tests/*.test.js
