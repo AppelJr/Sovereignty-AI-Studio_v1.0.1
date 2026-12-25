@@ -1,38 +1,18 @@
-STATUS: Native HTML/CSS/JavaScript UI is active. Legacy React references below are historical only and are not active runtime.
+STATUS: INCIDENT SOV-INC-2026-12-25-001 — OPEN / PARTIALLY REMEDIATED.
 
-======================================================================
-REPOSITORY MAINTENANCE REPORT
-======================================================================
-Repo root: /mnt/data/repo_fixed_work/Sovereignty-AI-Studio-main
+Verified in this incident branch:
+- All 24 React TSX source files found in the frontend tree were removed.
+- The orphaned vendored supergrok-enterprise React/Vite package manifest was removed.
+- The tracked .venv directory was removed and .venv/ is ignored.
+- Root and vendored workflow trees were checked; third-party vendor workflow directories were removed.
+- Root workflow files were rewritten to use repository-owned scripts and owner-controlled self-hosted runners. No remote uses directives or package-install commands remain in the audited root workflows.
+- The action allowlist now denies all remote actions.
+- The frontend is static HTML/CSS/JavaScript under frontend/public/.
+- The native guard and native test migration gate are available but have NOT_RUN.
 
-Expected Directory Structure:
-  [OK] src/crypto: C/C++ cryptography files (.hpp, .cpp for Falcon, NTRU, etc.)
-  [OK] src/system-calls: System call implementations (.c, .h files)
-  [OK] docs/html: HTML documentation and dashboard files
-  [OK] docs/planning: Planning, blueprints, and process documentation
-  [OK] docs/compliance: Compliance and audit documentation
-  [OK] scripts/python: Utility Python scripts
-  [OK] scripts/shell: Shell scripts for automation
-  [OK] scripts/javascript: Utility Node.js and browser-side scripts
-  [OK] ai_agents: AI agent scripts and implementations
-  [OK] archives: Archived files (zip, tar.gz, etc.)
-  [OK] backend: FastAPI backend services
-  [REVIEW_REQUIRED] frontend: current root UI is static HTML/CSS/JS; legacy React references in vendored trees are not approved active runtime. Full tree inventory remains open.
-  [OK] node-bridge: Node.js bridge server
-  [OK] ios: iOS and Swift sources
-  [OK] tests: Test files
+Important scope boundary:
+- The standalone Sovereignty-One/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton repository is public but the connected AppelJr identity has read-only permission. Its main branch has no TSX/JSX files, but still contains pytest/pytest-asyncio dependencies and third-party workflow actions. It has not been modified.
+- The root Python test tree still contains unconverted pytest-style tests. They are blocked by scripts/native_test_runner.py and are not counted as passed.
+- Existing approved runtime dependencies are not silently removed as part of this UI/test-framework cleanup.
 
-Misplaced files in root (1):
-  - REPO_MAINTENANCE_REPORT.txt
-
-No obvious duplicate files found
-
-Empty files (1):
-  - REPO_MAINTENANCE_REPORT.txt
-
-Suggested actions:
-Move misplaced files to appropriate directories:
-  # review placement: REPO_MAINTENANCE_REPORT.txt
-Review empty files:
-  # review empty file: REPO_MAINTENANCE_REPORT.txt
-======================================================================
+Disposition: FAIL / OPEN / INCOMPLETE until the native guard and native test migration gate execute successfully and the standalone repository receives authorized write access.
