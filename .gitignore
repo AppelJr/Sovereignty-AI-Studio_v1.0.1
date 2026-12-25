@@ -29,7 +29,8 @@ wheels/
 *.egg
 MANIFEST
 
-# Virtual environments
+# Virtual environments — never commit installed third-party environments
+.venv/
 venv/
 env/
 ENV/
@@ -41,8 +42,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# React build
+# Frontend build artifacts
 frontend/build/
+frontend/dist/
+frontend/node_modules/
 
 # IDE
 .vscode/
