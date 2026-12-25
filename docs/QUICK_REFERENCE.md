@@ -167,8 +167,7 @@ PIPER_MODEL_PATH=/path/to/model.onnx
 PIPER_DIR=/path/to/piper-tts
 
 # Frontend  
-REACT_APP_API_URL=http://localhost:9898/api/v1
-REACT_APP_WS_URL=ws://localhost:9898
+The active control surface is static HTML/CSS/JS. No React dev server or REACT_APP_* variables are used.
 ```
 
 ### Troubleshooting
