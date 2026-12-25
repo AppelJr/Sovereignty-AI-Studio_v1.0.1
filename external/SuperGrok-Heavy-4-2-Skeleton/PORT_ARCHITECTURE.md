@@ -1,3 +1,5 @@
+# Status: Current local clients are native HTML/CSS/JavaScript, iOS, and CLI. Legacy React references are not active runtime.
+
 # Port Architecture
 
 ## Overview
