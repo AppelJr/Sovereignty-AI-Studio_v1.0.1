@@ -11,7 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { blake3 } = require('@noble/hashes/blake3');
+const { blake3 } = require('@noble/hashes/blake3.js');
 
 const SCAR_REASON = Object.freeze({
   INVALID: 'INVALID',
