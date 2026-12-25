@@ -1,4 +1,4 @@
-<!-- Current UI status: native HTML/CSS/JavaScript only. React runtime and development server are not active. -->
+<!-- Current UI status: native HTML/CSS/JavaScript only. Legacy React runtime and development server are not active runtime. -->
 # Sovereignty AI Studio — Native Quick Reference
 
 ## Runtime boundary
