@@ -1,44 +1,30 @@
 {
-  "version": 1,
-  "policy": "allowlist",
-  "description": "Third-party GitHub Actions are ALLOWED by default. The owner decides which to BLOCK. Blocked actions fail closed until explicitly approved. Unknown actions are proposed to the owner for review.",
+  "version": 2,
+  "policy": "deny-all-remote-actions",
+  "description": "Owner decision SOV-INC-2026-12-25-001: all third-party and remote GitHub Actions are denied by default. No action may be introduced or executed without explicit scoped owner ACCEPT. Local repository-owned actions referenced by ./ are the only permitted action form; docker:// images are remote and denied.",
+  "owner_decision": "DENY",
+  "incident_id": "SOV-INC-2026-12-25-001",
   "blocked": [
-    {"action": "google/*", "reason": "Google services (Firebase, Vertex, Gemini) - landlord"},
-    {"action": "google-github-actions/*", "reason": "Google-owned actions - landlord"},
-    {"action": "firebase/*", "reason": "Firebase - landlord"},
-    {"action": "googlecloudplatform/*", "reason": "GCP - landlord"},
-    {"action": "googleapis/*", "reason": "Google APIs - landlord"},
-    {"action": "google-gemini/*", "reason": "Gemini - landlord"},
-    {"action": "meta-llama/*", "reason": "Llama - landlord"},
-    {"action": "google-deepmind/*", "reason": "Gemma - landlord"},
-    {"action": "mistralai/*", "reason": "Mistral - landlord"},
-    {"action": "huggingface/*", "reason": "Hugging Face - landlord"},
-    {"action": "anthropic/*", "reason": "Anthropic - landlord"},
-    {"action": "openai/*", "reason": "OpenAI - landlord"},
-    {"action": "xai-org/*", "reason": "xAI - landlord"}
+    {
+      "action": "*",
+      "reason": "Owner-denied: no third-party or remote workflow actions."
+    }
   ],
-  "approved": [
-    {"action": "actions/checkout", "pinned": "full-sha", "note": "GitHub-owned, allowed with full SHA pin"},
-    {"action": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683", "pinned": "full-sha", "note": "v4.2.2 - explicit SHA entry for Swift Build and startup-probe workflows"},
-    {"action": "actions/setup-node", "pinned": "full-sha", "note": "GitHub-owned, allowed with full SHA pin"},
-    {"action": "actions/setup-python", "pinned": "full-sha", "note": "GitHub-owned, allowed with full SHA pin"},
-    {"action": "actions/upload-artifact", "pinned": "full-sha"},
-    {"action": "actions/download-artifact", "pinned": "full-sha"},
-    {"action": "docker/build-push-action", "pinned": "full-sha", "note": "Docker-owned, owner-approved"},
-    {"action": "docker/setup-buildx-action", "pinned": "full-sha", "note": "owner-approved"},
-    {"action": "docker/login-action", "pinned": "full-sha", "note": "owner-approved"},
-    {"action": "docker/setup-qemu-action", "pinned": "full-sha", "note": "owner-approved"},
-    {"action": "aquasecurity/trivy-action", "pinned": "full-sha", "note": "owner-approved - was blocked, now allowed"},
-    {"action": "sigstore/cosign-installer", "pinned": "full-sha", "note": "owner-approved - was blocked, now allowed"},
-    {"action": "actions/dependency-review-action", "pinned": "full-sha", "note": "owner-approved - was blocked, now allowed"}
+  "approved": [],
+  "allowed_forms": [
+    "./.github/actions/<repository-owned-action>"
   ],
-  "enforcement": "Any action matching a blocked pattern fails closed. Unknown third-party actions not on either list are PROPOSED to the owner - not silently banned, not silently allowed.",
+  "denied_forms": [
+    "owner/repository@ref",
+    "docker://image",
+    "any remote action reference"
+  ],
+  "enforcement": "Fail closed on every uses directive except a repository-local ./ path. No SHA pin, vendor reputation, GitHub ownership, or prior approval entry overrides the current owner DENY. Workflow steps must use native shell commands and repository-owned scripts.",
   "provenance": {
-    "authored_by": "Grok lane",
-    "authored_at": "2026-10-18T23:15:00Z",
+    "authored_by": "Sovereignty incident remediation",
+    "authored_at": "2026-12-25T00:00:00-05:00",
     "owner": "AppelJr",
-    "owner_authority": "final approval retained by owner",
-    "prior_version_sha": "658c90acae2793fe24fae5a0156de89011326ae7",
-    "change": "Restored aquasecurity/*, sigstore/*, docker/* to approved; added explicit checkout@11bd7190... entry; removed them from blocked. Provenance timestamp updated to this land."
+    "owner_authority": "Human Owner retains sole ACCEPT/DENY authority",
+    "change": "Replaced permissive allowlist with deny-all remote action policy after recurring unauthorized third-party workflow execution."
   }
 }
