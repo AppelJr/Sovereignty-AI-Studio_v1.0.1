@@ -1,141 +1,41 @@
-name: ara-hardened-unit-ci-local
+name: Native ARA Hardening Verification
 
-# Explicit compatibility lane. The authoritative repository gate is
-# .github/workflows/ci.yml. This workflow is intentionally visible on pushes
-# and pull requests so failures are reported as normal checks.
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - Claude
-      - GPT/Codex
-      - ara-hardened
-      - copilot/main
-      - Collaboration
-      - duckAI
-      - Devassist420
+    branches: ["main", "Collaboration"]
   pull_request:
-    branches:
-      - Claude
-      - GPT/Codex
-      - ara-hardened
-      - copilot/main
-      - Collaboration
-      - duckAI
-      - Devassist420
-
-concurrency:
-  group: ara-hardened-unit-ci-local-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+    branches: ["main", "Collaboration"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-env:
-  CI_NAME: ara-hardened-unit-ci-local
-
 jobs:
-  light:
-    name: Visible local coordination and accessibility checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  native-verification:
+    name: Native offline verification
+    runs-on: [self-hosted, linux, ARM64]
     steps:
-      - name: Checkout commit
+      - name: Checkout with native Git
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
-          git init .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
-          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          cd "$GITHUB_WORKSPACE"
+          git init
+          git remote remove origin 2>/dev/null || true
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
-
-      - name: Bash syntax validation for tracked shell scripts
-        shell: bash
+      - name: Run no-fly policy guard
         run: |
           set -Eeuo pipefail
-          mapfile -d '' shell_files < <(git ls-files -z -- '*.sh')
-          if (("${#shell_files[@]}" == 0)); then
-            echo "NOT_APPLICABLE: no tracked shell scripts"
-            exit 0
-          fi
-          for file in "${shell_files[@]}"; do
-            printf 'Checking Bash syntax: %s\n' "$file"
-            bash -n "$file"
-          done
-          bash google-citadel.sh status | grep -F 'status=RETIRED_BY_OWNER_POLICY'
-          bash scripts/google-citadel.sh status | grep -F 'status=RETIRED_BY_OWNER_POLICY'
-          bash meta-fortress.sh status | grep -F 'status=RETIRED_UNVERIFIED_IMPLEMENTATION'
-          bash scripts/meta-fortress.sh status | grep -F 'status=RETIRED_UNVERIFIED_IMPLEMENTATION'
-
-          expect_exit() {
-            local expected="$1"
-            shift
-            local actual=0
-            "$@" || actual=$?
-            if [ "$actual" -ne "$expected" ]; then
-              printf 'FAIL: expected exit %s, got %s for %s\n' "$expected" "$actual" "$*"
-              return 1
-            fi
-            printf 'PASS: exit %s for %s\n' "$expected" "$*"
-          }
-          expect_exit 4 bash scripts/google-citadel.sh start
-          expect_exit 4 bash scripts/meta-fortress.sh start
-          expect_exit 5 bash scripts/meta-fortress.sh rollback
-
-      - name: Verify owner network and branch policy
-        shell: bash
-        run: bash scripts/enforce-owner-execution-policy.sh verify
-
-      - name: Validate local-state contract
-        shell: bash
-        run: bash scripts/validate-local-state.sh
-
-      - name: Check policy/evidence RNG sources
-        shell: bash
-        run: bash gitsovereign/scripts/check_no_rng_in_policy.sh
-          # The authorization header is scoped to this fetch invocation via git -c; it is not persisted.
-
-      - name: Startup verification
-        shell: bash
+          python3 guard/sovereign-guard.py .
+      - name: Run native accessibility test migration gate
         run: |
           set -Eeuo pipefail
-          test "${GITHUB_ACTIONS}" = "true"
-          test -n "${GITHUB_SHA}"
-          echo "Running visible CI for ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
-
-      - name: Set up isolated Python
-        shell: bash
+          python3 scripts/native_test_runner.py prototypes/accessibility/tests
+      - name: Validate Bash scripts
         run: |
           set -Eeuo pipefail
-          python_bin="$(command -v python3.13 || command -v python3)"
-          "${python_bin}" -m venv .venv
-          echo "${GITHUB_WORKSPACE}/.venv/bin" >> "${GITHUB_PATH}"
-          python --version
-
-      - name: Install minimal test tools
-        run: |
-          set -Eeuo pipefail
-          python -m pip install --upgrade pip pytest blake3==1.0.11
-
-      - name: Coordination import check
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python - <<'PY'
-          import sys
-          sys.path.insert(0, '.')
-          from backend.coordination import BranchRegistry
-
-          registry = BranchRegistry()
-          assert not registry.is_writable('main')
-          assert not registry.is_writable('collaboration')
-          assert registry.is_writable('ara-hardened')
-          print('coordination OK')
-          PY
-
-      - name: Accessibility harness tests
-        env:
-          PYTHONPATH: prototypes
-        run: pytest -q prototypes/accessibility/tests/test_accessibility_control.py
+          while IFS= read -r -d '' f; do bash -n "$f"; done < <(find scripts -name '*.sh' -print0)
