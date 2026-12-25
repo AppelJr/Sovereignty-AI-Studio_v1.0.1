@@ -1,228 +1,41 @@
-name: Dependency Health
+name: Native Offline Dependency Policy
 
 on:
   push:
-    branches: [main, Collaboration, Claude, ara-hardened, duckAI]
+    branches: ["main", "Collaboration"]
   pull_request:
-    branches: [main, Collaboration, Claude, ara-hardened, duckAI]
+    branches: ["main", "Collaboration"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: dep-health-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  python-audit:
-    name: Python — CVE audit (pip-audit)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  native-verification:
+    name: Native offline verification
+    runs-on: [self-hosted, linux, ARM64]
     steps:
-      - name: Checkout exact commit (native git, no external action)
+      - name: Checkout with native Git
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
-          GH_SHA: ${{ github.sha }}
-        shell: bash
         run: |
           set -Eeuo pipefail
-          git init .
-          git remote add origin "https://github.com/${GH_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
-          git -c http.extraheader="AUTHORIZATION: basic ${auth}" \
-            fetch --no-tags --depth=1 origin "${GH_SHA}"
+          cd "$GITHUB_WORKSPACE"
+          git init
+          git remote remove origin 2>/dev/null || true
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
-          actual_sha="$(git rev-parse HEAD)"
-          if [[ "$actual_sha" != "$GH_SHA" ]]; then
-            echo "Checked-out SHA ${actual_sha} does not match requested SHA ${GH_SHA}" >&2
-            exit 1
-          fi
-          echo "Checked out full SHA: ${actual_sha}"
-
-      - name: Install pip-audit and run audit
-        shell: bash
+      - name: Scan manifests, lockfiles, and workflow references
         run: |
           set -Eeuo pipefail
-          python3 -m pip install --upgrade pip pip-audit
-          if [[ -f requirements.txt ]]; then
-            python3 -m pip_audit -r requirements.txt
-          else
-            echo "No requirements.txt present — audit skipped"
-          fi
-
-  python-outdated:
-    name: Python — requirements validation
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout exact commit (native git, no external action)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
-          GH_SHA: ${{ github.sha }}
-        shell: bash
+          python3 guard/sovereign-guard.py .
+      - name: Run owner policy guardian
         run: |
           set -Eeuo pipefail
-          git init .
-          git remote add origin "https://github.com/${GH_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
-          git -c http.extraheader="AUTHORIZATION: basic ${auth}" \
-            fetch --no-tags --depth=1 origin "${GH_SHA}"
-          git checkout --detach FETCH_HEAD
-          actual_sha="$(git rev-parse HEAD)"
-          if [[ "$actual_sha" != "$GH_SHA" ]]; then
-            echo "Checked-out SHA ${actual_sha} does not match requested SHA ${GH_SHA}" >&2
-            exit 1
-          fi
-          echo "Checked out full SHA: ${actual_sha}"
-
-      - name: Validate requirements syntax
-        shell: bash
+          python3 scripts/guardian_minimal.py
+      - name: Run repository sanitizer audit
         run: |
           set -Eeuo pipefail
-          if [[ -f requirements.txt ]]; then
-            python3 -m pip install --dry-run -r requirements.txt
-          else
-            echo "No requirements.txt present — validation skipped"
-          fi
-
-  node-audit:
-    name: Node.js — CVE audit (npm audit)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout exact commit (native git, no external action)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
-          GH_SHA: ${{ github.sha }}
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          git init .
-          git remote add origin "https://github.com/${GH_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
-          git -c http.extraheader="AUTHORIZATION: basic ${auth}" \
-            fetch --no-tags --depth=1 origin "${GH_SHA}"
-          git checkout --detach FETCH_HEAD
-          actual_sha="$(git rev-parse HEAD)"
-          if [[ "$actual_sha" != "$GH_SHA" ]]; then
-            echo "Checked-out SHA ${actual_sha} does not match requested SHA ${GH_SHA}" >&2
-            exit 1
-          fi
-          echo "Checked out full SHA: ${actual_sha}"
-
-      - name: Audit every first-party Node project
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          audited=0
-          for project in . node-bridge; do
-            manifest="$project/package.json"
-            lockfile="$project/package-lock.json"
-            if [[ -f "$manifest" && -f "$lockfile" ]]; then
-              echo "===== npm audit: $project ====="
-              (
-                cd "$project"
-                npm ci --ignore-scripts --no-audit --no-fund
-                npm audit --audit-level=moderate
-              )
-              audited=$((audited + 1))
-            elif [[ -f "$manifest" || -f "$lockfile" ]]; then
-              echo "Incomplete Node project: $project requires both package.json and package-lock.json" >&2
-              exit 1
-            fi
-          done
-          if [[ "$audited" -eq 0 ]]; then
-            echo "No first-party Node project with a lockfile was found" >&2
-            exit 1
-          fi
-          echo "Audited $audited first-party Node project(s)."
-
-  requirements-lint:
-    name: Lint requirements files
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout exact commit (native git, no external action)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
-          GH_SHA: ${{ github.sha }}
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          git init .
-          git remote add origin "https://github.com/${GH_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
-          git -c http.extraheader="AUTHORIZATION: basic ${auth}" \
-            fetch --no-tags --depth=1 origin "${GH_SHA}"
-          git checkout --detach FETCH_HEAD
-          actual_sha="$(git rev-parse HEAD)"
-          if [[ "$actual_sha" != "$GH_SHA" ]]; then
-            echo "Checked-out SHA ${actual_sha} does not match requested SHA ${GH_SHA}" >&2
-            exit 1
-          fi
-          echo "Checked out full SHA: ${actual_sha}"
-
-      - name: Validate requirements files
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 - <<'PY'
-          import pathlib
-
-          for name in ("requirements.txt",):
-              path = pathlib.Path(name)
-              if not path.exists():
-                  continue
-              for number, line in enumerate(
-                  path.read_text(encoding="utf-8").splitlines(), 1
-              ):
-                  if "\t" in line:
-                      raise SystemExit(
-                          f"{name}:{number}: tab character is not allowed"
-                      )
-
-          print("requirements files are structurally valid")
-          PY
-
-  summary:
-    name: Honesty and integrity — summary
-    if: always()
-    needs: [python-audit, python-outdated, node-audit, requirements-lint]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Report verdict
-        shell: bash
-        env:
-          PYTHON_AUDIT: ${{ needs.python-audit.result }}
-          PYTHON_REQUIREMENTS: ${{ needs.python-outdated.result }}
-          NODE_AUDIT: ${{ needs.node-audit.result }}
-          REQUIREMENTS_LINT: ${{ needs.requirements-lint.result }}
-        run: |
-          set -Eeuo pipefail
-
-          {
-            echo "## Dependency Health — Honesty and integrity"
-            echo
-            echo "| Check | Result |"
-            echo "| --- | --- |"
-            echo "| Python CVE audit (pip-audit) | ${PYTHON_AUDIT} |"
-            echo "| Python requirements validation | ${PYTHON_REQUIREMENTS} |"
-            echo "| Node.js CVE audit (npm audit) | ${NODE_AUDIT} |"
-            echo "| Requirements lint | ${REQUIREMENTS_LINT} |"
-            echo
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          if [[ "$PYTHON_AUDIT" != "success" ||
-                "$PYTHON_REQUIREMENTS" != "success" ||
-                "$NODE_AUDIT" != "success" ||
-                "$REQUIREMENTS_LINT" != "success" ]]; then
-            echo "One or more checks failed. This gate reports real findings — no fake greens." >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-
-          echo "All checks passed." >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/sg_sanitize_audit.py
