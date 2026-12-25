@@ -12,10 +12,8 @@ The Live Alerts System provides real-time notifications for security events, sys
 - **Database**: PostgreSQL with SQLAlchemy ORM
 - **TTS Integration**: Piper for audio notifications
 
-### Frontend (React/TypeScript)
-- **WebSocket Client**: Auto-reconnecting real-time connection
-- **Toast Notifications**: Non-intrusive alert display
-- **Alert Center**: Comprehensive alert management panel
+### Active UI integration (native HTML/CSS/JavaScript)
+The active dashboard is a static browser surface. React/TypeScript frontend source is legacy material and must not be treated as an active runtime.
 - **Header Badge**: Unread count indicator
 
 ## Alert Types
