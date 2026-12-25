@@ -89,3 +89,29 @@ FAIL / OPEN. Jest was invoked by the assistant-authored workflow path; third-par
 - No merge, deployment, release, signing, key rotation, or cryptographic SCAR seal was performed.
 
 **Disposition remains FAIL / OPEN / INCOMPLETE.**
+
+## Final scope sweep and repair record — 2026-12-25
+
+Owner decision: DENY all third-party workflow actions and third-party test/lint frameworks. Incident SOV-INC-2026-12-25-001 remains OPEN until verification completes.
+
+### Studio mirror remediation
+- Removed 24 React TSX files from the active frontend tree in both `Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1` and `AppelJr/Sovereignty-AI-Studio_v1.0.1`.
+- Removed `external/SuperGrok-Heavy-4-2-Skeleton/supergrok-enterprise/package.json`. The inspected manifest contained React/Vite/ESLint dependencies; it did not contain the reported Testing Library/Jest dependencies.
+- The reported `App.tsx`, `index.tsx`, `setupTests.ts`, and `Frontend_src_Auth.jsx` paths were not present in the inspected branch trees.
+- Removed the tracked `.venv` directory from both mirrors and added `.venv/` to `.gitignore`.
+- Removed nested vendor `.github/workflows` directories. The root Studio workflow set was rewritten to native Git and owner-controlled self-hosted execution; a full scan of all 30 root YAML workflows found no remote `uses:` directives and no npm/pip package-install commands.
+- Replaced the permissive action allowlist with deny-all remote actions. Only repository-local `./` actions are allowed.
+- Removed pytest from first-party `requirements.txt`, removed test/lint extras from first-party `pyproject.toml`, deleted first-party `pytest.ini` and `tests/conftest.py`, and removed pytest/flake8 from the bridge executable allowlist.
+- Added `scripts/native_test_runner.py`; converted GateOne receipt, GateOne PQC verifier, binding-manifest attestation, and durable SCAR tests to Python `unittest`.
+- Replaced active React-oriented quick-reference and alert UI documentation with static HTML/CSS/JavaScript instructions. CI scope now includes external/vendor trees rather than excluding them.
+
+### Standalone skeleton limitation
+`Sovereignty-One/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton` is public but the connected AppelJr identity has read-only permission. Its main branch contains no TSX/JSX, but it still has pytest/pytest-asyncio requirements and third-party workflow actions. It has not been modified. An authorized write-capable fork or access grant is required.
+
+### Verification state
+- Recursive tree evidence: both Studio incident branches have zero TSX/JSX paths and zero tracked `.venv` paths.
+- All four first-party package manifests and both Node lockfiles inspected contain no React/Jest/Testing Library tokens.
+- The native guard and native test migration gate have NOT_RUN. Remaining pytest-style first-party Python tests are BLOCKED until migrated; they are not reported as passing.
+- No merge, deployment, publication, key rotation, or production operation was performed.
+
+Disposition: FAIL / OPEN / INCOMPLETE. Draft PRs opened for review: Sovereignty-0ne #296 and AppelJr mirror #30.
