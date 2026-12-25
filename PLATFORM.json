@@ -6,9 +6,12 @@
   "command_bus": "helpers/command_bus.js",
   "bridge": "node-bridge",
   "guardian": {
-    "mode": "report-only",
+    "mode": "enforce",
     "reports": "automation/reports",
-    "fail_on": ["critical"]
+    "fail_on": [
+      "critical",
+      "high"
+    ]
   },
   "runtime": {
     "react_active": false,
@@ -38,16 +41,43 @@
     "scripts/",
     "docs/"
   ],
-  "archive_candidate_roots": [
-    "frontend/",
-    "apps/dashboards/",
-    "external/"
-  ],
+  "archive_candidate_roots": [],
   "forbidden_active_patterns": {
-    "react": ["react", "react-dom", "react-scripts", ".tsx", ".jsx"],
-    "insecure_websocket": ["ws://", "new WebSocket("],
-    "external_provider_api": ["api.openai.com", "api.anthropic.com", "api.x.ai"],
-    "google_meta": ["googleapis", "googletagmanager", "doubleclick", "facebook", "meta.com"]
+    "react": [
+      "react",
+      "react-dom",
+      "react-scripts",
+      ".tsx",
+      ".jsx",
+      "REACT_APP_"
+    ],
+    "insecure_websocket": [
+      "ws://",
+      "new WebSocket("
+    ],
+    "external_provider_api": [
+      "api.openai.com",
+      "api.anthropic.com",
+      "api.x.ai"
+    ],
+    "google_meta": [
+      "googleapis",
+      "googletagmanager",
+      "doubleclick",
+      "facebook",
+      "meta.com"
+    ],
+    "jest": [
+      "jest",
+      "@testing-library/react",
+      "@testing-library/jest-dom",
+      "@types/jest",
+      "setupTests"
+    ],
+    "third_party_actions": [
+      "uses: actions/",
+      "uses: docker/"
+    ]
   },
   "agents": {
     "ara-hardened": "Ara / Grok security hardening",
