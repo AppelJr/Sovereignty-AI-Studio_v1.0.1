@@ -18,6 +18,7 @@ SKIP_DIRS = {
     ".pytest_cache", ".mypy_cache", "dist", "build", "coverage",
 }
 SKIP_FILES = {
+    "scripts/native_test_runner.py",
     "guard/sovereign-guard.py",
     "scripts/guardian_minimal.py",
     "scripts/sg_sanitize_audit.py",
@@ -37,11 +38,12 @@ CODE_PATTERNS = [
     (re.compile(r"(^|[\s"'])jest([\s"']|$)|jest\.config|jest\.setup", re.I), "Jest runner/config"),
     (re.compile(r"REACT_APP_[A-Z0-9_]+|react-scripts\s+start|localhost:3000", re.I), "React dev-server configuration"),
     (re.compile(r'"(?:react|react-dom|react-scripts|jest|@testing-library/react|@testing-library/jest-dom|@types/jest)"\s*:', re.I), "Forbidden manifest dependency"),
+    (re.compile(r"\b(?:pytest|pytest-asyncio|flake8|pylint|ruff|mypy|njsscan|pip-audit)\b", re.I), "Forbidden third-party test or lint tool"),
     (re.compile(r'"node_modules/(?:react|react-dom|react-scripts|jest|@testing-library/react|@testing-library/jest-dom|@types/jest)"', re.I), "Forbidden lockfile package"),
 ]
-DOC_TERMS = re.compile(r"\bReact\b|\.tsx\b|\.jsx\b|\bJest\b|@testing-library", re.I)
+DOC_TERMS = re.compile(r"\bReact\b|\.tsx\b|\.jsx\b|\bJest\b|@testing-library|\bpytest\b|\bflake8\b|\bpylint\b|\bruff\b|\bmypy\b|\bpip-audit\b|\bnjsscan\b", re.I)
 DOC_ARCHIVE_MARKERS = re.compile(r"legacy|archived|archive-only|historical|not active runtime|prohibited|owner-denied", re.I)
-WORKFLOW_ACTION = re.compile(r"^\s*uses\s*:\s*(?!\./|docker://)", re.M)
+WORKFLOW_ACTION = re.compile(r"^\s*(?:-\s*)?uses\s*:\s*(?!\./)", re.M)
 
 
 def relative(root: Path, path: Path) -> str:
