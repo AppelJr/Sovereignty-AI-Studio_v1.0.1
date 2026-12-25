@@ -1,7 +1,7 @@
 /**
  * Sovereignty AI Studio — Node.js Communication Bridge
  *
- * Connects the React frontend, Python backends (FastAPI + Quart), and
+ * Connects native local clients, Python backends (FastAPI + Quart), and
  * iSH / Code Pad developer environments through a single entry-point.
  *
  * Endpoints:
@@ -28,11 +28,11 @@ const app = express()
 app.use(express.json())
 
 // ---------------------------------------------------------------------------
-// CORS — default to localhost:3000 (React dev server)
+// CORS — allow only an explicitly configured local client origin.
 // ---------------------------------------------------------------------------
 app.use((_req, res, next) => {
-    const origin = process.env.CORS_ORIGIN || 'http://localhost:3000'
-    res.setHeader('Access-Control-Allow-Origin', origin)
+    const origin = process.env.CORS_ORIGIN
+    if (origin) res.setHeader('Access-Control-Allow-Origin', origin)
     res.setHeader(
         'Access-Control-Allow-Methods',
         'GET,POST,PATCH,DELETE,OPTIONS'
