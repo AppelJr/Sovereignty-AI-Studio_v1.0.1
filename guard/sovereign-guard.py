@@ -35,7 +35,7 @@ CODE_PATTERNS = [
     (re.compile(r"\breact-dom\b", re.I), "React DOM runtime"),
     (re.compile(r"\breact-scripts\b|create-react-app", re.I), "React scaffold/runtime"),
     (re.compile(r"@testing-library/(?:react|jest-dom)|@types/jest", re.I), "Testing Library/Jest package"),
-    (re.compile(r"(^|[\s"'])jest([\s"']|$)|jest\.config|jest\.setup", re.I), "Jest runner/config"),
+    (re.compile(r"""(^|[\s"'])jest([\s"']|$)|jest\.config|jest\.setup""", re.I), "Jest runner/config"),
     (re.compile(r"REACT_APP_[A-Z0-9_]+|react-scripts\s+start|localhost:3000", re.I), "React dev-server configuration"),
     (re.compile(r'"(?:react|react-dom|react-scripts|jest|@testing-library/react|@testing-library/jest-dom|@types/jest)"\s*:', re.I), "Forbidden manifest dependency"),
     (re.compile(r"\b(?:pytest|pytest-asyncio|flake8|pylint|ruff|mypy|njsscan|pip-audit)\b", re.I), "Forbidden third-party test or lint tool"),
