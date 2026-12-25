@@ -22,7 +22,7 @@ The following are reference, experimental, or duplicate implementations and must
 - `sovereign_cicd_orchestrator.py`
 - `v119_cluster.yml`
 - vendored `external/` applications
-- inactive React source under `frontend/src/`
+- React TSX source formerly under `frontend/src/` was removed from this incident branch; historical revisions remain only in Git history.
 
 They remain available for review, but the active runtime has one launcher and one port map.
 
