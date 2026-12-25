@@ -1,3 +1,4 @@
+<!-- OWNER-DENIED INCIDENT RECORD; historical remediation evidence, not active runtime documentation. -->
 STATUS: INCIDENT SOV-INC-2026-12-25-001 — OPEN / PARTIALLY REMEDIATED.
 
 Verified in this incident branch:
