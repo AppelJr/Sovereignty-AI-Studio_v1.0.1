@@ -1,6 +1,6 @@
 """Platform Agent — manages streaming platform connections.
 
-Connects to one or more streaming platforms (Twitch, YouTube, Kick, X) and
+Connects to the configured streaming platforms (Twitch, Kick, X) and
 routes incoming chat messages to the event bus.  All connections are managed
 under Judge supervision.
 """
@@ -25,13 +25,6 @@ def _build_connectors() -> Dict[str, PlatformConnector]:
             connectors["twitch"] = TwitchConnector()
         except Exception as exc:
             logger.warning("Twitch connector unavailable: %s", exc)
-
-    if os.getenv("YOUTUBE_STREAM_ID") and os.getenv("YOUTUBE_API_KEY"):
-        try:
-            from platform_connectors.youtube import YouTubeConnector
-            connectors["youtube"] = YouTubeConnector()
-        except Exception as exc:
-            logger.warning("YouTube connector unavailable: %s", exc)
 
     if os.getenv("KICK_CHANNEL"):
         try:
