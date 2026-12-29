@@ -229,6 +229,9 @@ class SovereignMCPServer:
             key: value for key, value in arguments.items()
             if key not in {"task_id", "task_envelope", "gate_authorization"}
         }
+        if self.require_durable_scar and self.scar_ledger is None:
+            return self._authorization_failure(request_id, "durable SCAR root-of-trust provider unavailable")
+
         if self.require_gate_receipt:
             if (
                 self.gate_receipt_verifier is None
@@ -287,8 +290,6 @@ class SovereignMCPServer:
                 attestation={},
             )
 
-        if self.require_durable_scar and self.scar_ledger is None:
-            return self._authorization_failure(request_id, "durable SCAR root-of-trust provider unavailable")
         operation_request = OperationRequest(
             request_id=str(request_id) if request_id is not None else "",
             identity=identity,
