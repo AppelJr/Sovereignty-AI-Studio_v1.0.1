@@ -81,7 +81,8 @@ def test_canonical_repository_names_and_current_pr_inventory():
     assert items["devassist420"]["repository"] == "AppelJr/DevAssist420"
     assert items["gateone"]["open_prs"] == [32, 30]
     assert items["devassist420"]["open_prs"] == [33, 32, 31, 30]
-    assert items["risk-engine"]["ci_status"] == "BLOCKED"
+    assert items["risk-engine"]["ci_status"] == "UNPROVEN"
+    assert items["risk-engine"]["default_branch_ci_status"] == "BLOCKED"
     assert items["devassist420"]["ci_status"] == "FAIL"
     assert items["neuralscene-ios"]["ci_status"] == "PASS"
     assert items["neuralscene-ios"]["core_ci_status"] == "PASS"
