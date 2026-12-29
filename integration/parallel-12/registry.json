@@ -73,15 +73,19 @@
       "repo": "AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance",
       "type": "risk-assurance",
       "default_branch": "main",
-      "baseline_ref": "main",
-      "baseline_sha": "694b8bcbdad4ae41b8509835380758d043fa4aa1",
-      "integration_branch_present": false,
-      "branch_protected": true,
-      "integration_status": "BLOCKED_ACTIONS_STARTUP_FAILURE_NO_JOBS",
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
+      "integration_branch_present": true,
+      "branch_protected": false,
+      "integration_status": "RUST_AND_PYTHON_CI_PENDING",
       "default_branch_sha": "694b8bcbdad4ae41b8509835380758d043fa4aa1",
-      "integration_branch_sha": null,
-      "open_prs": [],
-      "default_branch_protected": true
+      "integration_branch_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
+      "open_prs": [
+        12
+      ],
+      "default_branch_protected": true,
+      "ci_status": "UNPROVEN",
+      "default_branch_ci_status": "BLOCKED"
     },
     {
       "id": "model-router",
