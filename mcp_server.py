@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.mcp.gate_receipt_verifier import GateOneReceiptVerifier
+from backend.mcp.genesis_task_envelope_verifier import GenesisTaskEnvelopeVerifier
 from backend.mcp.mcp_governance import (
     CapabilityRecord,
     IdentityContext,
@@ -28,6 +29,12 @@ REPOSITORY_ROOT = Path(__file__).resolve().parent
 POLICY_PATH = REPOSITORY_ROOT / "mcp_policy.json"
 SENSITIVE_FILE_NAMES = frozenset({".env", ".sg_token_key", ".sg_token_store"})
 SENSITIVE_FILE_SUFFIXES = frozenset({".key", ".pem", ".p12", ".pfx"})
+CAPABILITY_IDS = {
+    "workspace_list": "cap-workspace-list",
+    "workspace_read": "cap-workspace-read",
+    "workspace_analyze": "cap-workspace-analyze",
+    "workspace_repo_status": "cap-workspace-repo-status",
+}
 
 
 class WorkspaceAnalysisHelper:
@@ -104,6 +111,7 @@ class SovereignMCPServer:
         policy: dict[str, Any] | None = None,
         *,
         gate_receipt_verifier: GateOneReceiptVerifier | None = None,
+        genesis_envelope_verifier: GenesisTaskEnvelopeVerifier | None = None,
         owner_identity: str | None = None,
         scar_ledger: DurableSCARLedger | None = None,
         require_gate_receipt: bool = False,
@@ -117,6 +125,7 @@ class SovereignMCPServer:
         # from a GateOne receipt. Environment values alone are never identity.
         self.identity_context = identity_context
         self.gate_receipt_verifier = gate_receipt_verifier
+        self.genesis_envelope_verifier = genesis_envelope_verifier
         self.owner_identity = owner_identity or os.environ.get("SOVEREIGN_OWNER_ID", "")
         self.require_gate_receipt = require_gate_receipt
         self.scar_ledger = scar_ledger
@@ -160,13 +169,14 @@ class SovereignMCPServer:
     def _tools(self) -> list[dict[str, Any]]:
         receipt_properties = {
             "task_id": {"type": "string", "minLength": 1},
+            "task_envelope": {"type": "object"},
             "gate_authorization": {"type": "object"},
         }
         def schema(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
             return {
                 "type": "object",
                 "properties": {**properties, **receipt_properties},
-                "required": list(required or []) + ["task_id", "gate_authorization"],
+                "required": list(required or []) + ["task_id", "task_envelope", "gate_authorization"],
                 "additionalProperties": False,
             }
         return [
@@ -199,7 +209,8 @@ class SovereignMCPServer:
                 "network": "disabled by this MCP server",
                 "credentials": "not accepted, stored, or transmitted",
                 "writes": "disabled; this server only proposes diagnostics",
-                "authorization": "workspace operations require a GateOne signed receipt",
+                "authorization": "workspace operations require a verified Genesis v3 envelope and GateOne v2 signed receipt",
+                "genesis_envelope_verifier": "configured" if self.genesis_envelope_verifier is not None else "blocked",
                 "gate_receipt_verifier": "configured" if self.gate_receipt_verifier is not None else "blocked",
                 "durable_scar": "configured" if self.scar_ledger is not None else "blocked",
             }
@@ -210,25 +221,51 @@ class SovereignMCPServer:
             return self._error(request_id, -32602, f"Unknown tool: {name}")
 
         verified = None
-        task_id = str(arguments.get("task_id", ""))
+        verified_envelope = None
+        task_id = arguments.get("task_id")
         receipt = arguments.get("gate_authorization")
+        task_envelope = arguments.get("task_envelope")
+        workspace_arguments = {
+            key: value for key, value in arguments.items()
+            if key not in {"task_id", "task_envelope", "gate_authorization"}
+        }
         if self.require_gate_receipt:
             if (
                 self.gate_receipt_verifier is None
+                or self.genesis_envelope_verifier is None
                 or not self.owner_identity
-                or not task_id
+                or not isinstance(task_id, str) or not task_id
                 or not isinstance(receipt, dict)
+                or not isinstance(task_envelope, dict)
             ):
-                return self._authorization_failure(request_id, "GateOne receipt verifier or owner configuration unavailable")
+                return self._authorization_failure(
+                    request_id, "Genesis envelope verifier, GateOne verifier, owner, task, or receipt unavailable"
+                )
+            verified_envelope = self.genesis_envelope_verifier.verify(
+                task_envelope,
+                task_id=task_id,
+                operation=name,
+                target=f"sovereignty-mcp://{name}",
+                payload=workspace_arguments,
+            )
+            if verified_envelope is None:
+                return self._authorization_failure(request_id, "Genesis task-envelope verification failed")
             verified = self.gate_receipt_verifier.verify(
                 receipt,
                 task_id=task_id,
+                task_digest=verified_envelope.digest,
+                capability_id=CAPABILITY_IDS[name],
                 capability=name,
             )
-            if verified is None or verified.actor_id != self.owner_identity:
-                return self._authorization_failure(request_id, "GateOne receipt verification failed")
+            if (
+                verified is None
+                or verified.identity_id != self.owner_identity
+                or verified.identity_id != verified_envelope.identity_id
+                or verified.task_digest != verified_envelope.digest
+            ):
+                return self._authorization_failure(request_id, "GateOne v2 receipt verification failed")
             identity = IdentityContext(
-                identity_id=verified.actor_id,
+                identity_id=verified.identity_id,
                 authenticated=True,
                 attestation={
                     "trust_boundary": "local-only",
@@ -236,6 +273,8 @@ class SovereignMCPServer:
                     "credentials": False,
                     "mutation": False,
                     "shell": False,
+                    "genesis_task_envelope_verified": True,
+                    "genesis_task_digest": verified_envelope.digest,
                     "gate_receipt_verified": True,
                     "gate_receipt_digest": verified.digest,
                     "gate_authorization_id": verified.authorization_id,
@@ -250,11 +289,6 @@ class SovereignMCPServer:
 
         if self.require_durable_scar and self.scar_ledger is None:
             return self._authorization_failure(request_id, "durable SCAR root-of-trust provider unavailable")
-
-        workspace_arguments = {
-            key: value for key, value in arguments.items()
-            if key not in {"task_id", "gate_authorization"}
-        }
         operation_request = OperationRequest(
             request_id=str(request_id) if request_id is not None else "",
             identity=identity,
@@ -304,9 +338,12 @@ class SovereignMCPServer:
                 "issuer": "gateone",
                 "authorization_id": verified.authorization_id,
                 "task_id": verified.task_id,
-                "actor_id": verified.actor_id,
+                "identity_id": verified.identity_id,
                 "capability_id": verified.capability_id,
                 "policy_hash": verified.policy_hash,
+                "provenance_sequence": verified.provenance_sequence,
+                "task_digest": verified.task_digest,
+                "genesis_envelope_digest": verified_envelope.digest,
                 "receipt_digest": verified.digest,
                 "signature_algorithm": "ML-DSA-87",
                 "hash_algorithm": "BLAKE3-512",
@@ -466,6 +503,7 @@ def main() -> None:
     receipt_verifier = GateOneReceiptVerifier.from_environment(
         expected_audience="sovereignty-ai-studio"
     )
+    genesis_envelope_verifier = GenesisTaskEnvelopeVerifier.from_environment()
     root_provider = _load_root_of_trust()
     scar_ledger = None
     if root_provider is not None and owner_identity:
@@ -484,6 +522,7 @@ def main() -> None:
             scar_ledger = None
     server = SovereignMCPServer(
         gate_receipt_verifier=receipt_verifier,
+        genesis_envelope_verifier=genesis_envelope_verifier,
         owner_identity=owner_identity,
         scar_ledger=scar_ledger,
         require_gate_receipt=True,
