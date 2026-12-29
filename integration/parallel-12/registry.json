@@ -201,14 +201,17 @@
       "baseline_sha": "0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
       "integration_branch_present": true,
       "branch_protected": false,
-      "integration_status": "CORE_PYTHON_RUST_CI_RUNNING_NATIVE_IOS_BUILD_NOT_RUN",
+      "integration_status": "CORE_PYTHON_RUST_CI_PASS_NATIVE_IOS_BUILD_NOT_RUN",
       "default_branch_sha": "3ef293565b8f432e0438af1f019399535154a498",
       "integration_branch_sha": "0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
       "open_prs": [
         3,
         1
       ],
-      "default_branch_protected": false
+      "default_branch_protected": false,
+      "ci_status": "PASS",
+      "core_ci_status": "PASS",
+      "native_ios_build_status": "NOT_RUN"
     },
     {
       "id": "studio",
