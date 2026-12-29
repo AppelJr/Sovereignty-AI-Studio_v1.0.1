@@ -467,21 +467,22 @@
       "repository": "AppelJr/NeuralScene-iOS",
       "role": "ios-evidence-view",
       "default_branch": "main",
-      "baseline_ref": "main",
-      "baseline_sha": "3ef293565b8f432e0438af1f019399535154a498",
-      "integration_branch_present": false,
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
+      "integration_branch_present": true,
       "fork": false,
       "parent": null,
       "source": null,
       "license": "UNPROVEN",
       "root_inventory": "Swift and Metal source files are present; native Xcode build and test evidence is NOT_RUN.",
-      "ci_status": "NOT_RUN",
+      "ci_status": "UNPROVEN",
       "open_prs": [
+        3,
         1
       ],
       "default_branch_protected": false,
       "default_branch_sha": "3ef293565b8f432e0438af1f019399535154a498",
-      "integration_branch_sha": null,
+      "integration_branch_sha": "0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
       "ci_evidence": [
         {
           "run_id": 52280788044,
@@ -489,9 +490,17 @@
           "branch": "main",
           "conclusion": "success",
           "scope": "dependency graph automation only; not an iOS build or test"
+        },
+        {
+          "run_id": 52639046702,
+          "name": "Parallel-12 Core CI",
+          "branch": "integration/parallel-12",
+          "conclusion": "in_progress",
+          "head_sha": "0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a"
         }
       ],
-      "integration_status": "NATIVE_IOS_BUILD_AND_TEST_NOT_RUN"
+      "integration_status": "CORE_PYTHON_RUST_CI_RUNNING_NATIVE_IOS_BUILD_NOT_RUN",
+      "integration_branch_ref": "integration/parallel-12"
     },
     {
       "id": "studio",
