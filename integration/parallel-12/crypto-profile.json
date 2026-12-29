@@ -1,7 +1,7 @@
 {
   "profile_id": "SOVEREIGNTY-PQC-2026.1",
   "version": "1.0.0",
-  "status": "NORMATIVE_BASELINE_PENDING_ECOSYSTEM_ADOPTION",
+  "status": "OWNER_ACCEPTED_PENDING_RUNTIME_CONFORMANCE",
   "standards": {
     "primary_signature": {
       "algorithm": "ML-DSA-87",
@@ -118,6 +118,20 @@
     "cross-provider interoperability for every enabled provider",
     "reject malformed or short public keys, secret keys, signatures, and KEM ciphertexts",
     "zero skipped PQC conformance tests",
-    "no silent algorithm or provider fallback"
-  ]
+    "no silent algorithm or provider fallback",
+    "ULPA-BLAKE3-256-V1 known-answer and canonicalization vectors",
+    "ULPA append/verify/tamper tests with legacy SHA-256 read/verify-only compatibility",
+    "ULPA invocation rows remain separate from SCAR authorization and provenance events"
+  ],
+  "ulpa_accounting": {
+    "profile_id": "ULPA-BLAKE3-256-V1",
+    "algorithm": "BLAKE3",
+    "output_bits": 256,
+    "scope": "provider invocation and financial accounting ledger",
+    "separate_from_scar": true,
+    "legacy_profile": "SHA-256",
+    "legacy_policy": "READ_VERIFY_ONLY; no new SHA-256 appends",
+    "canonicalization": "canonical JSON with deterministic key ordering and compact separators",
+    "authority": "accounting evidence only; never authorization"
+  }
 }
