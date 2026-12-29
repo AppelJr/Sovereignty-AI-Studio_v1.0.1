@@ -500,7 +500,9 @@
         }
       ],
       "integration_status": "CORE_PYTHON_RUST_CI_RUNNING_NATIVE_IOS_BUILD_NOT_RUN",
-      "integration_branch_ref": "integration/parallel-12"
+      "integration_branch_ref": "integration/parallel-12",
+      "native_ios_build_status": "NOT_RUN",
+      "core_ci_status": "IN_PROGRESS"
     },
     {
       "id": "studio",
