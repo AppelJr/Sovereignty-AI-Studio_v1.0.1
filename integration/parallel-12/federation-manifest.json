@@ -1,17 +1,17 @@
 {
-  "manifest_version": "2.0.0",
+  "manifest_version": "2.1.0",
   "contract": "SOVEREIGNTY_PARALLEL_12/2.0",
-  "as_of": "2026-12-18",
+  "as_of": "2026-12-29",
   "owner": "Appel420",
   "owner_decision": {
     "decision": "ACCEPT",
-    "scope": "cross-repository ecosystem compatibility; dedicated branches and PRs only",
-    "recorded": "2026-12-18 conversation",
+    "scope": "branch-only implementation across the twelve Genesis-registered repositories plus ULPA support; no assistant merge or deployment",
+    "recorded": "2026-12-29 conversation",
     "merge_authorized": false,
     "deployment_authorized": false
   },
-  "status": "BASELINE_PINNED_PENDING_INDEPENDENT_VERIFICATION",
-  "source_of_membership": "recovered Parallel-12 candidate registry reconciled against current AppelJr repository metadata",
+  "status": "BASELINE_RECONCILED_RUNTIME_INTEGRATION_IN_PROGRESS",
+  "source_of_membership": "AppelJr/Genesis main: integration/sovereignty-pipes/company-pipes.json; exact repository identities reconciled against live AppelJr metadata.",
   "registry_ref": "registry.json",
   "crypto_profile_ref": "crypto-profile.json",
   "branch_policy": "No direct main/default-branch writes. Dedicated branch and PR per repository. Third-party upstreams remain read-only.",
@@ -29,12 +29,22 @@
       "parent": "Sovereignty-0ne/Genesis",
       "source": "Sovereignty-0ne/Genesis",
       "license": "NOASSERTION",
-      "ci_status": "NOT_RUN",
-      "open_prs": [
-        4,
-        2
+      "ci_status": "PASS",
+      "open_prs": [],
+      "default_branch_protected": true,
+      "default_branch_sha": "e4a6a9e1ff227e7da670fc28062d21219cc597f1",
+      "integration_branch_sha": "1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
+      "ci_evidence": [
+        {
+          "run_id": 52634009824,
+          "name": "Genesis CI",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "e4a6a9e1ff227e7da670fc28062d21219cc597f1"
+        }
       ],
-      "default_branch_protected": false
+      "integration_status": "OWNER_MERGE_RECORDED_CI_PASS_RUNTIME_FEDERATION_PENDING",
+      "integration_branch_ref": "integration/parallel-12"
     },
     {
       "id": "gateone",
@@ -49,9 +59,37 @@
       "parent": "Sovereignty-0ne/gateone",
       "source": "Sovereignty-0ne/gateone",
       "license": "NOASSERTION",
-      "ci_status": "NOT_RUN",
-      "open_prs": [],
-      "default_branch_protected": true
+      "ci_status": "PASS",
+      "open_prs": [
+        32,
+        30
+      ],
+      "default_branch_protected": true,
+      "default_branch_sha": "54987d11221453469503bbb578294d7930fec260",
+      "integration_branch_sha": "0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
+      "ci_evidence": [
+        {
+          "run_id": 52397561578,
+          "name": "Python Tests",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "54987d11221453469503bbb578294d7930fec260"
+        },
+        {
+          "run_id": 52397561583,
+          "name": "Genesis ML-DSA Runtime Integration",
+          "branch": "main",
+          "conclusion": "success"
+        },
+        {
+          "run_id": 52397561594,
+          "name": "PQC Native Source Validation",
+          "branch": "main",
+          "conclusion": "success"
+        }
+      ],
+      "integration_status": "MAIN_CI_PASS_RECEIPT_V2_REPAIR_BRANCH_UNDER_VALIDATION",
+      "integration_branch_ref": "integration/parallel-12"
     },
     {
       "id": "sovereignty-gate",
@@ -60,17 +98,42 @@
       "role": "authorization-contracts",
       "default_branch": "main",
       "baseline_ref": "integration/parallel-12",
-      "baseline_sha": "999c93274a667553a321b0ce4150e3129da9db67",
+      "baseline_sha": "a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
       "integration_branch_present": true,
       "fork": true,
       "parent": "Sovereignty-0ne/Sovereignty-AI-Gate",
       "source": "Sovereignty-0ne/Sovereignty-AI-Gate",
       "license": "NOASSERTION",
-      "ci_status": "NOT_RUN",
+      "ci_status": "PASS",
       "open_prs": [
-        6
+        11
       ],
-      "default_branch_protected": false
+      "default_branch_protected": true,
+      "default_branch_sha": "10eca8789e990a4ce5c66406481655d0b35ddad4",
+      "integration_branch_sha": "a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
+      "ci_evidence": [
+        {
+          "run_id": 52380167158,
+          "name": "Python Package",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "10eca8789e990a4ce5c66406481655d0b35ddad4"
+        },
+        {
+          "run_id": 52380167142,
+          "name": "PQC Runtime",
+          "branch": "main",
+          "conclusion": "success"
+        },
+        {
+          "run_id": 52380167123,
+          "name": "OAuth API Generator",
+          "branch": "main",
+          "conclusion": "success"
+        }
+      ],
+      "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_BRANCH_OPEN_RUNTIME_RECEIPT_CONSUMER_PENDING",
+      "integration_branch_ref": "integration/parallel-12"
     },
     {
       "id": "risk-engine",
@@ -79,30 +142,32 @@
       "role": "risk-assurance",
       "default_branch": "main",
       "baseline_ref": "main",
-      "baseline_sha": "ddc9e82e0e66a132d7aac8f19fffc6dc0d0bd52b",
+      "baseline_sha": "694b8bcbdad4ae41b8509835380758d043fa4aa1",
       "integration_branch_present": false,
       "fork": false,
       "parent": null,
       "source": null,
       "license": "UNPROVEN",
-      "ci_status": "FAIL",
+      "ci_status": "BLOCKED",
       "ci_evidence": [
         {
-          "run_id": 50076484942,
+          "run_id": 52250942125,
           "name": "Rust workspace validation",
-          "conclusion": "startup_failure"
+          "branch": "main",
+          "conclusion": "startup_failure",
+          "jobs_started": 0
         }
       ],
-      "open_prs": [
-        3,
-        1
-      ],
-      "default_branch_protected": true
+      "open_prs": [],
+      "default_branch_protected": true,
+      "default_branch_sha": "694b8bcbdad4ae41b8509835380758d043fa4aa1",
+      "integration_branch_sha": null,
+      "integration_status": "BLOCKED_ACTIONS_STARTUP_FAILURE_NO_JOBS"
     },
     {
       "id": "model-router",
-      "candidate": "Grok-4.7-ChatGPT-6.1-Claude-5.5-Skeleton",
-      "repository": "AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1",
+      "candidate": "Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton",
+      "repository": "AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton",
       "role": "bounded-model-router",
       "default_branch": "main",
       "baseline_ref": "integration/parallel-12",
@@ -111,18 +176,43 @@
       "fork": true,
       "parent": "Sovereignty-0ne/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton",
       "source": "Sovereignty-One/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton",
-      "identity_resolution": "4.7 candidate maps to 4.8 fork with 4.7 source lineage; version divergence retained",
+      "identity_resolution": "Canonical AppelJr repository name is Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton; preserve its recorded parent/source lineage separately.",
       "license": "NOASSERTION",
-      "ci_status": "NOT_RUN",
+      "ci_status": "PASS",
       "open_prs": [
-        4
+        8
       ],
-      "default_branch_protected": false
+      "default_branch_protected": true,
+      "default_branch_sha": "1f8c402f4a2b065c8fe12d17bc6efc2db8664cc3",
+      "integration_branch_sha": "f841a25cc2a2279b9b322fd125268efb30f2731c",
+      "ci_evidence": [
+        {
+          "run_id": 52634203757,
+          "name": "Node.js CI",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "1f8c402f4a2b065c8fe12d17bc6efc2db8664cc3"
+        },
+        {
+          "run_id": 52634203731,
+          "name": "Repository Watchdog",
+          "branch": "main",
+          "conclusion": "success"
+        },
+        {
+          "run_id": 52634203654,
+          "name": "SCAR Integrity",
+          "branch": "main",
+          "conclusion": "success"
+        }
+      ],
+      "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
+      "integration_branch_ref": "integration/parallel-12"
     },
     {
       "id": "iso-unc-ai",
       "candidate": "ISO-UNC-AI",
-      "repository": "AppelJr/ISO-UNC-AI-1",
+      "repository": "AppelJr/ISO-UNC-AI",
       "role": "evidence-validator",
       "default_branch": "main",
       "baseline_ref": "integration/parallel-12",
@@ -131,13 +221,44 @@
       "fork": true,
       "parent": "Sovereignty-0ne/ISO-UNC-AI",
       "source": "Sovereignty-0ne/ISO-UNC-AI",
-      "identity_resolution": "AppelJr fork name carries -1 suffix; source identity preserved",
+      "identity_resolution": "Canonical AppelJr repository name is ISO-UNC-AI; no -1 suffix.",
       "license": "NOASSERTION",
-      "ci_status": "NOT_RUN",
+      "ci_status": "PASS",
       "open_prs": [
-        1
+        8
       ],
-      "default_branch_protected": false
+      "default_branch_protected": true,
+      "default_branch_sha": "848e65065ae69ba65b15a7ef34466ba8d54df74b",
+      "integration_branch_sha": "9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
+      "ci_evidence": [
+        {
+          "run_id": 52267280384,
+          "name": "Python Package",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "848e65065ae69ba65b15a7ef34466ba8d54df74b"
+        },
+        {
+          "run_id": 52267280305,
+          "name": "Node.js CI",
+          "branch": "main",
+          "conclusion": "success"
+        },
+        {
+          "run_id": 52267280417,
+          "name": "SCAR Integrity",
+          "branch": "main",
+          "conclusion": "success"
+        },
+        {
+          "run_id": 52267280475,
+          "name": "Repository Watchdog",
+          "branch": "main",
+          "conclusion": "success"
+        }
+      ],
+      "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
+      "integration_branch_ref": "integration/parallel-12"
     },
     {
       "id": "mldsa-native",
@@ -156,54 +277,92 @@
       "ci_status": "UNPROVEN",
       "ci_evidence": [
         {
-          "run_id": 50392338492,
-          "name": "ACVP client tests",
+          "run_id": 52514413706,
+          "name": "Wycheproof updates",
+          "branch": "main",
           "conclusion": "success"
         },
         {
-          "run_id": 50392338599,
-          "name": "OSSF Scorecard",
-          "conclusion": "success"
+          "run_id": 52585375865,
+          "name": "Mirror issues",
+          "branch": "main",
+          "conclusion": "failure"
         },
         {
-          "run_id": 50392338604,
-          "name": "CBMC publish",
-          "conclusion": "skipped"
+          "run_id": 52516141429,
+          "name": "AWS-LC HEAD",
+          "branch": "main",
+          "conclusion": "failure"
         },
         {
-          "run_id": 50392338589,
-          "name": "SLOTHY re-optimization",
-          "conclusion": "skipped"
-        },
-        {
-          "run_id": 50392338691,
-          "name": "Bench",
-          "conclusion": "skipped"
+          "run_id": 52513852520,
+          "name": "Legacy compilers",
+          "branch": "main",
+          "conclusion": "failure"
         }
       ],
-      "open_prs": [],
-      "default_branch_protected": false
+      "open_prs": [
+        4
+      ],
+      "default_branch_protected": false,
+      "default_branch_sha": "1f658652789129ab4faec1bc2f348bfe55b9ae2d",
+      "integration_branch_sha": null,
+      "integration_status": "MIXED_CI_NATIVE_CONFORMANCE_NOT_FULLY_PROVEN"
     },
     {
       "id": "git-sovereign",
-      "candidate": "Git-Sovereign",
+      "candidate": "GitSovereign",
       "repository": "AppelJr/GitSovereign",
       "role": "governed-git-adapter",
       "default_branch": "main",
       "baseline_ref": "integration/parallel-12",
-      "baseline_sha": "7c49429e657f9867c8ffdd5ddd2f3f754cab9943",
+      "baseline_sha": "c7ef384a8e3aa9ddbdc356fab5e7e46aa03faf2b",
       "integration_branch_present": true,
       "fork": true,
       "parent": "Sovereignty-0ne/GitSovereign",
       "source": "Sovereignty-0ne/GitSovereign",
-      "identity_resolution": "Git-Sovereign alias maps to GitSovereign",
+      "identity_resolution": "Canonical AppelJr repository name is GitSovereign; Git-Sovereign is an alias only.",
       "license": "NOASSERTION",
-      "ci_status": "NOT_RUN",
+      "ci_status": "PASS",
       "open_prs": [
+        20,
+        19,
+        18,
         11,
         10
       ],
-      "default_branch_protected": false
+      "default_branch_protected": false,
+      "default_branch_sha": "2c1a5b440a7c5fc647f15c28a3c23eaa084f21da",
+      "integration_branch_sha": "c7ef384a8e3aa9ddbdc356fab5e7e46aa03faf2b",
+      "ci_evidence": [
+        {
+          "run_id": 52634723396,
+          "name": "Repository Watchdog",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "2c1a5b440a7c5fc647f15c28a3c23eaa084f21da"
+        },
+        {
+          "run_id": 52633996772,
+          "name": "CI",
+          "branch": "integration/parallel-12",
+          "conclusion": "success"
+        },
+        {
+          "run_id": 52633996758,
+          "name": "Python CI",
+          "branch": "integration/parallel-12",
+          "conclusion": "success"
+        },
+        {
+          "run_id": 52633996692,
+          "name": "Lifecycle Contract Conformance",
+          "branch": "integration/parallel-12",
+          "conclusion": "success"
+        }
+      ],
+      "integration_status": "MAIN_AND_INTEGRATION_CI_PASS_OPEN_PR_SET_REQUIRES_RECONCILIATION",
+      "integration_branch_ref": "integration/parallel-12"
     },
     {
       "id": "cloud-sealer",
@@ -218,11 +377,36 @@
       "parent": "Sovereignty-0ne/every-cloud-for-everyone",
       "source": "Sovereignty-0ne/every-cloud-for-everyone",
       "license": "NOASSERTION",
-      "ci_status": "NOT_RUN",
+      "ci_status": "PASS",
       "open_prs": [
-        6
+        11
       ],
-      "default_branch_protected": false
+      "default_branch_protected": true,
+      "default_branch_sha": "7b642e0d821c08e56a0ea3b9459db13d868d09ff",
+      "integration_branch_sha": "f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
+      "ci_evidence": [
+        {
+          "run_id": 52472919116,
+          "name": "Offline Dispatcher",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "7b642e0d821c08e56a0ea3b9459db13d868d09ff"
+        },
+        {
+          "run_id": 52472919130,
+          "name": "Portable Sealer",
+          "branch": "main",
+          "conclusion": "success"
+        },
+        {
+          "run_id": 52472919151,
+          "name": "Swift Build and Test",
+          "branch": "main",
+          "conclusion": "success"
+        }
+      ],
+      "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
+      "integration_branch_ref": "integration/parallel-12"
     },
     {
       "id": "devassist420",
@@ -237,12 +421,45 @@
       "parent": "Sovereignty-0ne/DevAssist420",
       "source": "Sovereignty-0ne/DevAssist420",
       "license": "NOASSERTION",
-      "ci_status": "NOT_RUN",
+      "ci_status": "FAIL",
       "open_prs": [
-        2,
-        1
+        33,
+        32,
+        31,
+        30
       ],
-      "default_branch_protected": false
+      "default_branch_protected": true,
+      "default_branch_sha": "3c925aa5d4417e452fe6f29047a8ca05eb5fda90",
+      "integration_branch_sha": "64b514be71df347bbee670a3777b396cc6b85711",
+      "ci_evidence": [
+        {
+          "run_id": 52058378042,
+          "name": "Runtime Verification",
+          "branch": "main",
+          "conclusion": "failure",
+          "head_sha": "3c925aa5d4417e452fe6f29047a8ca05eb5fda90"
+        },
+        {
+          "run_id": 52058378022,
+          "name": "Native Node/Python PQC Integration",
+          "branch": "main",
+          "conclusion": "failure"
+        },
+        {
+          "run_id": 52058377979,
+          "name": "Native Node Backend Verification",
+          "branch": "main",
+          "conclusion": "cancelled"
+        },
+        {
+          "run_id": 52058378001,
+          "name": "Native Python Backend Verification",
+          "branch": "main",
+          "conclusion": "cancelled"
+        }
+      ],
+      "integration_status": "MAIN_RUNTIME_FAIL_REPAIR_BRANCHES_UNDER_VALIDATION",
+      "integration_branch_ref": "integration/parallel-12"
     },
     {
       "id": "neuralscene-ios",
@@ -251,18 +468,30 @@
       "role": "ios-evidence-view",
       "default_branch": "main",
       "baseline_ref": "main",
-      "baseline_sha": "592c38e973d5801843216a7bfa77df8d85808169",
+      "baseline_sha": "3ef293565b8f432e0438af1f019399535154a498",
       "integration_branch_present": false,
       "fork": false,
       "parent": null,
       "source": null,
       "license": "UNPROVEN",
-      "root_inventory": "README.md only",
+      "root_inventory": "Swift and Metal source files are present; native Xcode build and test evidence is NOT_RUN.",
       "ci_status": "NOT_RUN",
       "open_prs": [
         1
       ],
-      "default_branch_protected": false
+      "default_branch_protected": false,
+      "default_branch_sha": "3ef293565b8f432e0438af1f019399535154a498",
+      "integration_branch_sha": null,
+      "ci_evidence": [
+        {
+          "run_id": 52280788044,
+          "name": "Graph Update",
+          "branch": "main",
+          "conclusion": "success",
+          "scope": "dependency graph automation only; not an iOS build or test"
+        }
+      ],
+      "integration_status": "NATIVE_IOS_BUILD_AND_TEST_NOT_RUN"
     },
     {
       "id": "studio",
@@ -277,9 +506,36 @@
       "parent": "Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1",
       "source": "Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1",
       "license": "NOASSERTION",
-      "ci_status": "NOT_RUN",
+      "ci_status": "UNPROVEN",
       "open_prs": [],
-      "default_branch_protected": false
+      "default_branch_protected": true,
+      "default_branch_sha": "83773500df217cd110f5975842d3123a381c9c64",
+      "integration_branch_sha": "4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
+      "ci_evidence": [
+        {
+          "run_id": 52634676947,
+          "name": "Repository Watchdog",
+          "branch": "Collaboration",
+          "conclusion": "success",
+          "head_sha": "83773500df217cd110f5975842d3123a381c9c64"
+        },
+        {
+          "run_id": 52375982176,
+          "name": "Node.js CI",
+          "branch": "Collaboration",
+          "conclusion": "success"
+        },
+        {
+          "run_id": 52375982089,
+          "name": "OAuth API Generator",
+          "branch": "Collaboration",
+          "conclusion": "success"
+        }
+      ],
+      "integration_status": "NEW_GENESIS_GATEONE_MCP_RUNTIME_BRANCH_CI_PENDING",
+      "integration_branch_ref": "integration/parallel-12",
+      "runtime_wiring_branch": "integration/parallel-12-runtime-wiring-20261229",
+      "runtime_wiring_status": "CI_PENDING"
     }
   ],
   "supporting_repositories": [
@@ -288,12 +544,23 @@
       "repository": "AppelJr/AI-SI-Universal-Loss-Prevention-Audit",
       "role": "supporting invocation accounting and audit",
       "default_branch": "main",
-      "baseline_sha": "7483672fe440f0ddbc63193bbe427a8c1b1af083a991be8fcf51e7efd25cb4e9",
+      "baseline_sha": "4fcaa80c002a04a727fb43967ff2946942f4f5b22fdb8941584a65b5e2ed6520",
       "main_protected": true,
       "fork": false,
-      "ci_status": "NOT_RUN",
+      "ci_status": "PASS",
       "integration_scope": "provider invocation accounting; not an authority gate",
-      "object_format": "sha256"
+      "object_format": "sha256",
+      "ledger_hash_profile": "ULPA-BLAKE3-256-V1",
+      "legacy_ledger_policy": "SHA-256 records READ_VERIFY_ONLY; no new SHA-256 appends",
+      "ci_evidence": [
+        {
+          "run_id": 52400213144,
+          "name": "ULPA ledger tests",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "4fcaa80c002a04a727fb43967ff2946942f4f5b22fdb8941584a65b5e2ed6520"
+        }
+      ]
     }
   ],
   "stages": [
@@ -412,13 +679,23 @@
     }
   ],
   "governance": {
-    "main_or_default_branches_modified": false,
+    "main_or_default_branches_modified": true,
     "upstream_writes": false,
     "secrets_added": false,
     "production_keys_generated": false,
-    "merge_state": "NOT_AUTHORIZED",
+    "merge_state": "OWNER_ACTION_RECORDED_GENESIS_PR_10_MERGED",
     "deployment_state": "NOT_AUTHORIZED",
     "seal_state": "NOT_READY",
-    "pass_claims_require_exact_commit_and_workflow_evidence": true
+    "pass_claims_require_exact_commit_and_workflow_evidence": true,
+    "merge_events": [
+      {
+        "repository": "AppelJr/Genesis",
+        "pull_request": 10,
+        "merged_by": "AppelJr",
+        "merged_at": "2026-12-29T23:09:29Z",
+        "merge_commit_sha": "e4a6a9e1ff227e7da670fc28062d21219cc597f1",
+        "assistant_merge_action": false
+      }
+    ]
   }
 }
