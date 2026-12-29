@@ -1,4 +1,4 @@
-"""GateOne v1 authorization receipt verifier for the local MCP boundary.
+"""GateOne v2 authorization receipt verifier for the local MCP boundary.
 
 This module verifies public receipts only. It never generates, loads, stores,
 or exports a signing key. The trusted GateOne public key and owner identity
@@ -19,25 +19,28 @@ from typing import Any, Mapping
 
 from blake3 import blake3
 
-RECEIPT_SCHEMA = "sovereignty.gate.authorization.v1"
+RECEIPT_SCHEMA = "sovereignty.gate.authorization.v2"
 HASH_ALGORITHM = "BLAKE3-512"
 SIGNATURE_ALGORITHM = "ML-DSA-87"
 _REQUIRED_FIELDS = {
     "schema_version", "hash_algorithm", "signature_algorithm", "issuer",
-    "audiences", "task_id", "authorization_id", "allowed", "actor_id",
-    "capability_id", "scopes", "policy_hash", "evidence_sequence",
-    "issued_at", "expires_at", "digest", "signature_b64",
+    "audiences", "task_id", "task_digest", "authorization_id", "allowed",
+    "identity_id", "capability_id", "scopes", "policy_hash",
+    "provenance_sequence", "issued_at", "expires_at", "digest", "signature_b64",
 }
+_HEX_512 = re.compile(r"^[0-9a-f]{128}$")
 
 
 @dataclass(frozen=True, slots=True)
 class VerifiedGateReceipt:
     authorization_id: str
     task_id: str
-    actor_id: str
+    task_digest: str
+    identity_id: str
     capability_id: str
     scopes: tuple[str, ...]
     policy_hash: str
+    provenance_sequence: int | None
     digest: str
     expires_at: str
 
@@ -142,6 +145,8 @@ class GateOneReceiptVerifier:
         receipt: Mapping[str, Any],
         *,
         task_id: str,
+        task_digest: str,
+        capability_id: str,
         capability: str,
     ) -> VerifiedGateReceipt | None:
         try:
@@ -153,22 +158,36 @@ class GateOneReceiptVerifier:
                 return None
             if receipt["issuer"] != "gateone" or receipt["allowed"] is not True:
                 return None
+            if receipt["task_id"] != task_id or receipt["task_digest"] != task_digest:
+                return None
+            if not isinstance(task_digest, str) or not _HEX_512.fullmatch(task_digest):
+                return None
+            if receipt["identity_id"] != self.owner_identity or receipt["capability_id"] != capability_id:
+                return None
             audiences = receipt["audiences"]
             scopes = receipt["scopes"]
-            if not isinstance(audiences, list) or not audiences or not all(isinstance(item, str) and item for item in audiences):
+            if not isinstance(audiences, list) or not audiences or len(audiences) != len(set(audiences)):
+                return None
+            if not all(isinstance(item, str) and item for item in audiences):
                 return None
             if self.expected_audience not in audiences:
                 return None
-            if receipt["task_id"] != task_id or receipt["actor_id"] != self.owner_identity:
+            if not isinstance(scopes, list) or not scopes or len(scopes) != len(set(scopes)):
                 return None
-            if not isinstance(scopes, list) or not scopes or not all(isinstance(item, str) and item for item in scopes):
+            if not all(isinstance(item, str) and item for item in scopes) or capability not in scopes:
                 return None
-            if capability not in scopes:
-                return None
-            for field in ("authorization_id", "actor_id", "capability_id", "policy_hash", "issued_at", "expires_at", "digest", "signature_b64"):
+            for field in (
+                "authorization_id", "identity_id", "capability_id", "policy_hash",
+                "issued_at", "expires_at", "digest", "signature_b64",
+            ):
                 if not isinstance(receipt[field], str) or not receipt[field].strip():
                     return None
-            if not re.fullmatch(r"[0-9a-f]{128}", receipt["digest"]):
+            if not _HEX_512.fullmatch(receipt["digest"]):
+                return None
+            sequence = receipt["provenance_sequence"]
+            if sequence is not None and (
+                isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 0
+            ):
                 return None
             unsigned = {key: receipt[key] for key in _REQUIRED_FIELDS if key not in {"digest", "signature_b64"}}
             canonical = json.dumps(
@@ -176,9 +195,6 @@ class GateOneReceiptVerifier:
             ).encode("utf-8")
             digest = blake3(canonical).hexdigest(length=64)
             if digest != receipt["digest"]:
-                return None
-            sequence = receipt["evidence_sequence"]
-            if sequence is not None and (isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 0):
                 return None
             issued = datetime.fromisoformat(receipt["issued_at"].replace("Z", "+00:00"))
             expires = datetime.fromisoformat(receipt["expires_at"].replace("Z", "+00:00"))
@@ -205,10 +221,12 @@ class GateOneReceiptVerifier:
             return VerifiedGateReceipt(
                 authorization_id=receipt["authorization_id"],
                 task_id=receipt["task_id"],
-                actor_id=receipt["actor_id"],
+                task_digest=receipt["task_digest"],
+                identity_id=receipt["identity_id"],
                 capability_id=receipt["capability_id"],
                 scopes=tuple(receipt["scopes"]),
                 policy_hash=receipt["policy_hash"],
+                provenance_sequence=sequence,
                 digest=digest,
                 expires_at=receipt["expires_at"],
             )
