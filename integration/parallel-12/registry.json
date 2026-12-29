@@ -26,11 +26,12 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
       "integration_branch_present": true,
-      "branch_protected": true,
+      "branch_protected": false,
       "integration_status": "OWNER_MERGE_RECORDED_CI_PASS_RUNTIME_FEDERATION_PENDING",
       "default_branch_sha": "e4a6a9e1ff227e7da670fc28062d21219cc597f1",
       "integration_branch_sha": "1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
-      "open_prs": []
+      "open_prs": [],
+      "default_branch_protected": true
     },
     {
       "id": "gateone",
@@ -40,14 +41,15 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
       "integration_branch_present": true,
-      "branch_protected": true,
+      "branch_protected": false,
       "integration_status": "MAIN_CI_PASS_RECEIPT_V2_REPAIR_BRANCH_UNDER_VALIDATION",
       "default_branch_sha": "54987d11221453469503bbb578294d7930fec260",
       "integration_branch_sha": "0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
       "open_prs": [
         32,
         30
-      ]
+      ],
+      "default_branch_protected": true
     },
     {
       "id": "sovereignty-gate",
@@ -57,13 +59,14 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
       "integration_branch_present": true,
-      "branch_protected": true,
+      "branch_protected": false,
       "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_BRANCH_OPEN_RUNTIME_RECEIPT_CONSUMER_PENDING",
       "default_branch_sha": "10eca8789e990a4ce5c66406481655d0b35ddad4",
       "integration_branch_sha": "a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
       "open_prs": [
         11
-      ]
+      ],
+      "default_branch_protected": true
     },
     {
       "id": "risk-engine",
@@ -77,7 +80,8 @@
       "integration_status": "BLOCKED_ACTIONS_STARTUP_FAILURE_NO_JOBS",
       "default_branch_sha": "694b8bcbdad4ae41b8509835380758d043fa4aa1",
       "integration_branch_sha": null,
-      "open_prs": []
+      "open_prs": [],
+      "default_branch_protected": true
     },
     {
       "id": "model-router",
@@ -87,13 +91,14 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "f841a25cc2a2279b9b322fd125268efb30f2731c",
       "integration_branch_present": true,
-      "branch_protected": true,
+      "branch_protected": false,
       "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
       "default_branch_sha": "1f8c402f4a2b065c8fe12d17bc6efc2db8664cc3",
       "integration_branch_sha": "f841a25cc2a2279b9b322fd125268efb30f2731c",
       "open_prs": [
         8
-      ]
+      ],
+      "default_branch_protected": true
     },
     {
       "id": "iso-unc-ai",
@@ -103,13 +108,14 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
       "integration_branch_present": true,
-      "branch_protected": true,
+      "branch_protected": false,
       "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
       "default_branch_sha": "848e65065ae69ba65b15a7ef34466ba8d54df74b",
       "integration_branch_sha": "9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
       "open_prs": [
         8
-      ]
+      ],
+      "default_branch_protected": true
     },
     {
       "id": "mldsa-native",
@@ -125,7 +131,8 @@
       "integration_branch_sha": null,
       "open_prs": [
         4
-      ]
+      ],
+      "default_branch_protected": false
     },
     {
       "id": "git-sovereign",
@@ -145,7 +152,8 @@
         18,
         11,
         10
-      ]
+      ],
+      "default_branch_protected": false
     },
     {
       "id": "cloud-sealer",
@@ -155,13 +163,14 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
       "integration_branch_present": true,
-      "branch_protected": true,
+      "branch_protected": false,
       "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
       "default_branch_sha": "7b642e0d821c08e56a0ea3b9459db13d868d09ff",
       "integration_branch_sha": "f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
       "open_prs": [
         11
-      ]
+      ],
+      "default_branch_protected": true
     },
     {
       "id": "devassist420",
@@ -171,7 +180,7 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "64b514be71df347bbee670a3777b396cc6b85711",
       "integration_branch_present": true,
-      "branch_protected": true,
+      "branch_protected": false,
       "integration_status": "MAIN_RUNTIME_FAIL_REPAIR_BRANCHES_UNDER_VALIDATION",
       "default_branch_sha": "3c925aa5d4417e452fe6f29047a8ca05eb5fda90",
       "integration_branch_sha": "64b514be71df347bbee670a3777b396cc6b85711",
@@ -180,7 +189,8 @@
         32,
         31,
         30
-      ]
+      ],
+      "default_branch_protected": true
     },
     {
       "id": "neuralscene-ios",
@@ -196,7 +206,8 @@
       "integration_branch_sha": null,
       "open_prs": [
         1
-      ]
+      ],
+      "default_branch_protected": false
     },
     {
       "id": "studio",
@@ -206,11 +217,12 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
       "integration_branch_present": true,
-      "branch_protected": true,
+      "branch_protected": false,
       "integration_status": "NEW_GENESIS_GATEONE_MCP_RUNTIME_BRANCH_CI_PENDING",
       "default_branch_sha": "83773500df217cd110f5975842d3123a381c9c64",
       "integration_branch_sha": "4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
-      "open_prs": []
+      "open_prs": [],
+      "default_branch_protected": true
     }
   ],
   "stages": [
