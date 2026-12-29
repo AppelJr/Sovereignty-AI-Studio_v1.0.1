@@ -221,7 +221,9 @@
       "integration_status": "NEW_GENESIS_GATEONE_MCP_RUNTIME_BRANCH_CI_PENDING",
       "default_branch_sha": "83773500df217cd110f5975842d3123a381c9c64",
       "integration_branch_sha": "4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
-      "open_prs": [],
+      "open_prs": [
+        33
+      ],
       "default_branch_protected": true
     }
   ],
