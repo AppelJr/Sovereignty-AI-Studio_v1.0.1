@@ -507,7 +507,9 @@
       "source": "Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1",
       "license": "NOASSERTION",
       "ci_status": "UNPROVEN",
-      "open_prs": [],
+      "open_prs": [
+        33
+      ],
       "default_branch_protected": true,
       "default_branch_sha": "83773500df217cd110f5975842d3123a381c9c64",
       "integration_branch_sha": "4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
