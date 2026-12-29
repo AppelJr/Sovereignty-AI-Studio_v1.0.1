@@ -178,7 +178,7 @@ def test_mcp_denies_payload_substitution_before_gateone_receipt_use(tmp_path: Pa
         response = server.handle(_request(envelope, receipt, path="other.txt"))
         assert response["result"]["isError"] is True
         assert "Genesis task-envelope verification failed" in response["result"]["content"][0]["text"]
-        assert scar.events == []
+        assert not scar.events
 
 
 def test_mcp_denies_without_scar_root_without_consuming_receipt(tmp_path: Path):
