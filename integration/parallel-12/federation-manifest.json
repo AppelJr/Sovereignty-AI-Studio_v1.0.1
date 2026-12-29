@@ -475,7 +475,7 @@
       "source": null,
       "license": "UNPROVEN",
       "root_inventory": "Swift and Metal source files are present; native Xcode build and test evidence is NOT_RUN.",
-      "ci_status": "UNPROVEN",
+      "ci_status": "PASS",
       "open_prs": [
         3,
         1
@@ -485,24 +485,26 @@
       "integration_branch_sha": "0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
       "ci_evidence": [
         {
+          "run_id": 52639046702,
+          "name": "Parallel-12 Core CI",
+          "branch": "integration/parallel-12",
+          "conclusion": "success",
+          "head_sha": "0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
+          "python_tests_passed": 9,
+          "rust_tests_passed": 2
+        },
+        {
           "run_id": 52280788044,
           "name": "Graph Update",
           "branch": "main",
           "conclusion": "success",
           "scope": "dependency graph automation only; not an iOS build or test"
-        },
-        {
-          "run_id": 52639046702,
-          "name": "Parallel-12 Core CI",
-          "branch": "integration/parallel-12",
-          "conclusion": "in_progress",
-          "head_sha": "0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a"
         }
       ],
-      "integration_status": "CORE_PYTHON_RUST_CI_RUNNING_NATIVE_IOS_BUILD_NOT_RUN",
+      "integration_status": "CORE_PYTHON_RUST_CI_PASS_NATIVE_IOS_BUILD_NOT_RUN",
       "integration_branch_ref": "integration/parallel-12",
       "native_ios_build_status": "NOT_RUN",
-      "core_ci_status": "IN_PROGRESS"
+      "core_ci_status": "PASS"
     },
     {
       "id": "studio",
