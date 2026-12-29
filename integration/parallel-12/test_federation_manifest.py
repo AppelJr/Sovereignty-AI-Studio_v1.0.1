@@ -34,6 +34,10 @@ def test_crypto_profile_schema_and_no_downgrade():
     assert profile["provider_policy"]["silent_downgrade"] is False
     assert profile["provider_policy"]["ed25519_substitution_for_ml_dsa"] is False
     assert "owner authorization" in profile["symmetric_primitives"]["hmac"]["forbidden_roles"]
+    assert profile["ulpa_accounting"]["profile_id"] == "ULPA-BLAKE3-256-V1"
+    assert profile["ulpa_accounting"]["output_bits"] == 256
+    assert profile["ulpa_accounting"]["separate_from_scar"] is True
+    assert profile["ulpa_accounting"]["legacy_policy"].startswith("READ_VERIFY_ONLY")
 
 
 def test_third_party_source_read_only_and_missing_integration_branch_recorded():
@@ -45,14 +49,18 @@ def test_third_party_source_read_only_and_missing_integration_branch_recorded():
     assert items["neuralscene-ios"]["baseline_ref"] == "main"
 
 
-def test_manifest_does_not_authorize_merge_deployment_or_seal():
+def test_manifest_records_owner_merge_without_authorizing_deployment_or_seal():
     manifest = json.loads((HERE / "federation-manifest.json").read_text(encoding="utf-8"))
     gov = manifest["governance"]
-    assert gov["main_or_default_branches_modified"] is False
+    assert gov["main_or_default_branches_modified"] is True
     assert gov["upstream_writes"] is False
-    assert gov["merge_state"] == "NOT_AUTHORIZED"
+    assert gov["merge_state"] == "OWNER_ACTION_RECORDED_GENESIS_PR_10_MERGED"
     assert gov["deployment_state"] == "NOT_AUTHORIZED"
     assert gov["seal_state"] == "NOT_READY"
+    assert len(gov["merge_events"]) == 1
+    assert gov["merge_events"][0]["repository"] == "AppelJr/Genesis"
+    assert gov["merge_events"][0]["pull_request"] == 10
+    assert gov["merge_events"][0]["assistant_merge_action"] is False
 
 
 def test_default_branch_protection_field_and_supporting_sha256_object_format():
@@ -61,3 +69,18 @@ def test_default_branch_protection_field_and_supporting_sha256_object_format():
     ulpa = next(item for item in manifest["supporting_repositories"] if item["id"] == "ulpa")
     assert ulpa["object_format"] == "sha256"
     assert len(ulpa["baseline_sha"]) == 64
+    assert ulpa["ledger_hash_profile"] == "ULPA-BLAKE3-256-V1"
+    assert ulpa["legacy_ledger_policy"].startswith("SHA-256 records READ_VERIFY_ONLY")
+
+def test_canonical_repository_names_and_current_pr_inventory():
+    manifest = json.loads((HERE / "federation-manifest.json").read_text(encoding="utf-8"))
+    items = {item["id"]: item for item in manifest["members"]}
+    assert items["model-router"]["repository"] == "AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton"
+    assert items["iso-unc-ai"]["repository"] == "AppelJr/ISO-UNC-AI"
+    assert items["git-sovereign"]["repository"] == "AppelJr/GitSovereign"
+    assert items["devassist420"]["repository"] == "AppelJr/DevAssist420"
+    assert items["gateone"]["open_prs"] == [32, 30]
+    assert items["devassist420"]["open_prs"] == [33, 32, 31, 30]
+    assert items["risk-engine"]["ci_status"] == "BLOCKED"
+    assert items["devassist420"]["ci_status"] == "FAIL"
+    assert items["neuralscene-ios"]["ci_status"] == "NOT_RUN"
