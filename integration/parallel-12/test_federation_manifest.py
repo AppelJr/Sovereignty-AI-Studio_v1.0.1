@@ -83,4 +83,5 @@ def test_canonical_repository_names_and_current_pr_inventory():
     assert items["devassist420"]["open_prs"] == [33, 32, 31, 30]
     assert items["risk-engine"]["ci_status"] == "BLOCKED"
     assert items["devassist420"]["ci_status"] == "FAIL"
-    assert items["neuralscene-ios"]["ci_status"] == "NOT_RUN"
+    assert items["neuralscene-ios"]["ci_status"] == "UNPROVEN"
+    assert items["neuralscene-ios"]["native_ios_build_status"] == "NOT_RUN"
