@@ -141,14 +141,14 @@
       "repository": "AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance",
       "role": "risk-assurance",
       "default_branch": "main",
-      "baseline_ref": "main",
-      "baseline_sha": "694b8bcbdad4ae41b8509835380758d043fa4aa1",
-      "integration_branch_present": false,
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
+      "integration_branch_present": true,
       "fork": false,
       "parent": null,
       "source": null,
       "license": "UNPROVEN",
-      "ci_status": "BLOCKED",
+      "ci_status": "UNPROVEN",
       "ci_evidence": [
         {
           "run_id": 52250942125,
@@ -156,13 +156,23 @@
           "branch": "main",
           "conclusion": "startup_failure",
           "jobs_started": 0
+        },
+        {
+          "name": "Parallel-12 Runtime Assurance CI",
+          "branch": "integration/parallel-12",
+          "conclusion": "in_progress",
+          "head_sha": "bad90b46793032241eee21444c914a2e9f659d8c"
         }
       ],
-      "open_prs": [],
+      "open_prs": [
+        12
+      ],
       "default_branch_protected": true,
       "default_branch_sha": "694b8bcbdad4ae41b8509835380758d043fa4aa1",
-      "integration_branch_sha": null,
-      "integration_status": "BLOCKED_ACTIONS_STARTUP_FAILURE_NO_JOBS"
+      "integration_branch_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
+      "integration_status": "RUST_AND_PYTHON_CI_PENDING",
+      "integration_branch_ref": "integration/parallel-12",
+      "default_branch_ci_status": "BLOCKED"
     },
     {
       "id": "model-router",
