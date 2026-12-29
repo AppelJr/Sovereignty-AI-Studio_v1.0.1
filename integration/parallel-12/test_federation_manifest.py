@@ -40,13 +40,13 @@ def test_crypto_profile_schema_and_no_downgrade():
     assert profile["ulpa_accounting"]["legacy_policy"].startswith("READ_VERIFY_ONLY")
 
 
-def test_third_party_source_read_only_and_missing_integration_branch_recorded():
+def test_third_party_source_read_only_and_neuralscene_integration_branch_recorded():
     manifest = json.loads((HERE / "federation-manifest.json").read_text(encoding="utf-8"))
     items = {item["id"]: item for item in manifest["members"]}
     assert items["mldsa-native"]["source"] == "pq-code-package/mldsa-native"
     assert items["mldsa-native"]["upstream_write_policy"].startswith("READ_ONLY")
-    assert items["neuralscene-ios"]["integration_branch_present"] is False
-    assert items["neuralscene-ios"]["baseline_ref"] == "main"
+    assert items["neuralscene-ios"]["integration_branch_present"] is True
+    assert items["neuralscene-ios"]["baseline_ref"] == "integration/parallel-12"
 
 
 def test_manifest_records_owner_merge_without_authorizing_deployment_or_seal():
