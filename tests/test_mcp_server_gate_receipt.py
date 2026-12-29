@@ -85,18 +85,18 @@ def _signed_receipt(sign, now, task_digest):
     }
 
 
-def _server(tmp_path, owner_public_key, gate_public_key, scar):
+def _server(tmp_path, owner_public_key, gate_public_key, scar, gate_verifier=None, genesis_verifier=None):
     owner_identity = "owner:device"
     return SovereignMCPServer(
         workspace=tmp_path / "workspace",
         mode="offline",
-        gate_receipt_verifier=GateOneReceiptVerifier(
+        gate_receipt_verifier=gate_verifier or GateOneReceiptVerifier(
             public_key_b64=base64.b64encode(gate_public_key).decode("ascii"),
             owner_identity=owner_identity,
             expected_audience="sovereignty-ai-studio",
             replay_store=GateReceiptReplayStore(tmp_path / "gate-replay.sqlite3"),
         ),
-        genesis_envelope_verifier=GenesisTaskEnvelopeVerifier(
+        genesis_envelope_verifier=genesis_verifier or GenesisTaskEnvelopeVerifier(
             public_key_b64=base64.b64encode(owner_public_key).decode("ascii"),
             owner_identity=owner_identity,
         ),
@@ -181,7 +181,7 @@ def test_mcp_denies_payload_substitution_before_gateone_receipt_use(tmp_path: Pa
         assert scar.events == []
 
 
-def test_mcp_denies_valid_receipt_when_durable_scar_root_is_missing(tmp_path: Path):
+def test_mcp_denies_without_scar_root_without_consuming_receipt(tmp_path: Path):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     (workspace / "README.md").write_text("must not be read", encoding="utf-8")
@@ -193,7 +193,32 @@ def test_mcp_denies_valid_receipt_when_durable_scar_root_is_missing(tmp_path: Pa
         gate_public_key = gate_signer.generate_keypair()
         envelope = _signed_envelope(owner_signer.sign, now, payload)
         receipt = _signed_receipt(gate_signer.sign, now, envelope["digest"])
-        server = _server(tmp_path, owner_public_key, gate_public_key, None)
-        response = server.handle(_request(envelope, receipt, request_id=9))
-        assert response["result"]["isError"] is True
-        assert "durable SCAR root-of-trust provider unavailable" in response["result"]["content"][0]["text"]
+        gate_verifier = GateOneReceiptVerifier(
+            public_key_b64=base64.b64encode(gate_public_key).decode("ascii"),
+            owner_identity="owner:device",
+            expected_audience="sovereignty-ai-studio",
+            replay_store=GateReceiptReplayStore(tmp_path / "shared-replay.sqlite3"),
+        )
+        genesis_verifier = GenesisTaskEnvelopeVerifier(
+            public_key_b64=base64.b64encode(owner_public_key).decode("ascii"),
+            owner_identity="owner:device",
+        )
+        blocked_server = _server(
+            tmp_path, owner_public_key, gate_public_key, None,
+            gate_verifier=gate_verifier, genesis_verifier=genesis_verifier,
+        )
+        blocked = blocked_server.handle(_request(envelope, receipt, request_id=9))
+        assert blocked["result"]["isError"] is True
+        assert "durable SCAR root-of-trust provider unavailable" in blocked["result"]["content"][0]["text"]
+
+        scar = DurableSCARLedger(
+            "studio-mcp-test", "owner:device", HmacRoot(),
+            tmp_path / "scar" / "mcp-scar-retry.jsonl",
+        )
+        ready_server = _server(
+            tmp_path, owner_public_key, gate_public_key, scar,
+            gate_verifier=gate_verifier, genesis_verifier=genesis_verifier,
+        )
+        accepted = ready_server.handle(_request(envelope, receipt, request_id=10))
+        assert accepted["result"]["isError"] is not True
+        assert scar.verify_chain() is True
