@@ -40,11 +40,18 @@
           "name": "Genesis CI",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "e4a6a9e1ff227e7da670fc28062d21219cc597f1"
+          "head_sha": "e4a6a9e1ff227e7da670fc28062d21219cc597f1",
+          "url": "https://github.com/AppelJr/Genesis/actions/runs/52634009824"
         }
       ],
       "integration_status": "OWNER_MERGE_RECORDED_CI_PASS_RUNTIME_FEDERATION_PENDING",
-      "integration_branch_ref": "integration/parallel-12"
+      "integration_branch_ref": "integration/parallel-12",
+      "repository_url": "https://github.com/AppelJr/Genesis",
+      "baseline_commit_url": "https://github.com/AppelJr/Genesis/commit/1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
+      "baseline_branch_url": "https://github.com/AppelJr/Genesis/tree/integration%2Fparallel-12",
+      "default_branch_url": "https://github.com/AppelJr/Genesis/tree/main",
+      "integration_commit_url": "https://github.com/AppelJr/Genesis/commit/1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
+      "open_pr_urls": []
     },
     {
       "id": "gateone",
@@ -73,23 +80,35 @@
           "name": "Python Tests",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "54987d11221453469503bbb578294d7930fec260"
+          "head_sha": "54987d11221453469503bbb578294d7930fec260",
+          "url": "https://github.com/AppelJr/gateone/actions/runs/52397561578"
         },
         {
           "run_id": 52397561583,
           "name": "Genesis ML-DSA Runtime Integration",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/gateone/actions/runs/52397561583"
         },
         {
           "run_id": 52397561594,
           "name": "PQC Native Source Validation",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/gateone/actions/runs/52397561594"
         }
       ],
       "integration_status": "MAIN_CI_PASS_RECEIPT_V2_REPAIR_BRANCH_UNDER_VALIDATION",
-      "integration_branch_ref": "integration/parallel-12"
+      "integration_branch_ref": "integration/parallel-12",
+      "repository_url": "https://github.com/AppelJr/gateone",
+      "baseline_commit_url": "https://github.com/AppelJr/gateone/commit/0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
+      "baseline_branch_url": "https://github.com/AppelJr/gateone/tree/integration%2Fparallel-12",
+      "default_branch_url": "https://github.com/AppelJr/gateone/tree/main",
+      "integration_commit_url": "https://github.com/AppelJr/gateone/commit/0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/gateone/pull/32",
+        "https://github.com/AppelJr/gateone/pull/30"
+      ]
     },
     {
       "id": "sovereignty-gate",
@@ -117,23 +136,34 @@
           "name": "Python Package",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "10eca8789e990a4ce5c66406481655d0b35ddad4"
+          "head_sha": "10eca8789e990a4ce5c66406481655d0b35ddad4",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Gate/actions/runs/52380167158"
         },
         {
           "run_id": 52380167142,
           "name": "PQC Runtime",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Gate/actions/runs/52380167142"
         },
         {
           "run_id": 52380167123,
           "name": "OAuth API Generator",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Gate/actions/runs/52380167123"
         }
       ],
       "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_BRANCH_OPEN_RUNTIME_RECEIPT_CONSUMER_PENDING",
-      "integration_branch_ref": "integration/parallel-12"
+      "integration_branch_ref": "integration/parallel-12",
+      "repository_url": "https://github.com/AppelJr/Sovereignty-AI-Gate",
+      "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-AI-Gate/commit/a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
+      "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Gate/tree/integration%2Fparallel-12",
+      "default_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Gate/tree/main",
+      "integration_commit_url": "https://github.com/AppelJr/Sovereignty-AI-Gate/commit/a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/Sovereignty-AI-Gate/pull/11"
+      ]
     },
     {
       "id": "risk-engine",
@@ -155,7 +185,8 @@
           "name": "Rust workspace validation",
           "branch": "main",
           "conclusion": "startup_failure",
-          "jobs_started": 0
+          "jobs_started": 0,
+          "url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/actions/runs/52250942125"
         },
         {
           "name": "Parallel-12 Runtime Assurance CI",
@@ -172,7 +203,15 @@
       "integration_branch_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
       "integration_status": "RUST_AND_PYTHON_CI_PENDING",
       "integration_branch_ref": "integration/parallel-12",
-      "default_branch_ci_status": "BLOCKED"
+      "default_branch_ci_status": "BLOCKED",
+      "repository_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance",
+      "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/commit/bad90b46793032241eee21444c914a2e9f659d8c",
+      "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/tree/integration%2Fparallel-12",
+      "default_branch_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/tree/main",
+      "integration_commit_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/commit/bad90b46793032241eee21444c914a2e9f659d8c",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/pull/12"
+      ]
     },
     {
       "id": "model-router",
@@ -201,23 +240,34 @@
           "name": "Node.js CI",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "1f8c402f4a2b065c8fe12d17bc6efc2db8664cc3"
+          "head_sha": "1f8c402f4a2b065c8fe12d17bc6efc2db8664cc3",
+          "url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/actions/runs/52634203757"
         },
         {
           "run_id": 52634203731,
           "name": "Repository Watchdog",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/actions/runs/52634203731"
         },
         {
           "run_id": 52634203654,
           "name": "SCAR Integrity",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/actions/runs/52634203654"
         }
       ],
       "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
-      "integration_branch_ref": "integration/parallel-12"
+      "integration_branch_ref": "integration/parallel-12",
+      "repository_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton",
+      "baseline_commit_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/commit/f841a25cc2a2279b9b322fd125268efb30f2731c",
+      "baseline_branch_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/tree/integration%2Fparallel-12",
+      "default_branch_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/tree/main",
+      "integration_commit_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/commit/f841a25cc2a2279b9b322fd125268efb30f2731c",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/pull/8"
+      ]
     },
     {
       "id": "iso-unc-ai",
@@ -246,29 +296,41 @@
           "name": "Python Package",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "848e65065ae69ba65b15a7ef34466ba8d54df74b"
+          "head_sha": "848e65065ae69ba65b15a7ef34466ba8d54df74b",
+          "url": "https://github.com/AppelJr/ISO-UNC-AI/actions/runs/52267280384"
         },
         {
           "run_id": 52267280305,
           "name": "Node.js CI",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/ISO-UNC-AI/actions/runs/52267280305"
         },
         {
           "run_id": 52267280417,
           "name": "SCAR Integrity",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/ISO-UNC-AI/actions/runs/52267280417"
         },
         {
           "run_id": 52267280475,
           "name": "Repository Watchdog",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/ISO-UNC-AI/actions/runs/52267280475"
         }
       ],
       "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
-      "integration_branch_ref": "integration/parallel-12"
+      "integration_branch_ref": "integration/parallel-12",
+      "repository_url": "https://github.com/AppelJr/ISO-UNC-AI",
+      "baseline_commit_url": "https://github.com/AppelJr/ISO-UNC-AI/commit/9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
+      "baseline_branch_url": "https://github.com/AppelJr/ISO-UNC-AI/tree/integration%2Fparallel-12",
+      "default_branch_url": "https://github.com/AppelJr/ISO-UNC-AI/tree/main",
+      "integration_commit_url": "https://github.com/AppelJr/ISO-UNC-AI/commit/9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/ISO-UNC-AI/pull/8"
+      ]
     },
     {
       "id": "mldsa-native",
@@ -290,25 +352,29 @@
           "run_id": 52514413706,
           "name": "Wycheproof updates",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/mldsa-native/actions/runs/52514413706"
         },
         {
           "run_id": 52585375865,
           "name": "Mirror issues",
           "branch": "main",
-          "conclusion": "failure"
+          "conclusion": "failure",
+          "url": "https://github.com/AppelJr/mldsa-native/actions/runs/52585375865"
         },
         {
           "run_id": 52516141429,
           "name": "AWS-LC HEAD",
           "branch": "main",
-          "conclusion": "failure"
+          "conclusion": "failure",
+          "url": "https://github.com/AppelJr/mldsa-native/actions/runs/52516141429"
         },
         {
           "run_id": 52513852520,
           "name": "Legacy compilers",
           "branch": "main",
-          "conclusion": "failure"
+          "conclusion": "failure",
+          "url": "https://github.com/AppelJr/mldsa-native/actions/runs/52513852520"
         }
       ],
       "open_prs": [
@@ -317,7 +383,14 @@
       "default_branch_protected": false,
       "default_branch_sha": "1f658652789129ab4faec1bc2f348bfe55b9ae2d",
       "integration_branch_sha": null,
-      "integration_status": "MIXED_CI_NATIVE_CONFORMANCE_NOT_FULLY_PROVEN"
+      "integration_status": "MIXED_CI_NATIVE_CONFORMANCE_NOT_FULLY_PROVEN",
+      "repository_url": "https://github.com/AppelJr/mldsa-native",
+      "baseline_commit_url": "https://github.com/AppelJr/mldsa-native/commit/1f658652789129ab4faec1bc2f348bfe55b9ae2d",
+      "baseline_branch_url": "https://github.com/AppelJr/mldsa-native/tree/main",
+      "default_branch_url": "https://github.com/AppelJr/mldsa-native/tree/main",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/mldsa-native/pull/4"
+      ]
     },
     {
       "id": "git-sovereign",
@@ -350,29 +423,45 @@
           "name": "Repository Watchdog",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "2c1a5b440a7c5fc647f15c28a3c23eaa084f21da"
+          "head_sha": "2c1a5b440a7c5fc647f15c28a3c23eaa084f21da",
+          "url": "https://github.com/AppelJr/GitSovereign/actions/runs/52634723396"
         },
         {
           "run_id": 52633996772,
           "name": "CI",
           "branch": "integration/parallel-12",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/GitSovereign/actions/runs/52633996772"
         },
         {
           "run_id": 52633996758,
           "name": "Python CI",
           "branch": "integration/parallel-12",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/GitSovereign/actions/runs/52633996758"
         },
         {
           "run_id": 52633996692,
           "name": "Lifecycle Contract Conformance",
           "branch": "integration/parallel-12",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/GitSovereign/actions/runs/52633996692"
         }
       ],
       "integration_status": "MAIN_AND_INTEGRATION_CI_PASS_OPEN_PR_SET_REQUIRES_RECONCILIATION",
-      "integration_branch_ref": "integration/parallel-12"
+      "integration_branch_ref": "integration/parallel-12",
+      "repository_url": "https://github.com/AppelJr/GitSovereign",
+      "baseline_commit_url": "https://github.com/AppelJr/GitSovereign/commit/c7ef384a8e3aa9ddbdc356fab5e7e46aa03faf2b",
+      "baseline_branch_url": "https://github.com/AppelJr/GitSovereign/tree/integration%2Fparallel-12",
+      "default_branch_url": "https://github.com/AppelJr/GitSovereign/tree/main",
+      "integration_commit_url": "https://github.com/AppelJr/GitSovereign/commit/c7ef384a8e3aa9ddbdc356fab5e7e46aa03faf2b",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/GitSovereign/pull/20",
+        "https://github.com/AppelJr/GitSovereign/pull/19",
+        "https://github.com/AppelJr/GitSovereign/pull/18",
+        "https://github.com/AppelJr/GitSovereign/pull/11",
+        "https://github.com/AppelJr/GitSovereign/pull/10"
+      ]
     },
     {
       "id": "cloud-sealer",
@@ -400,23 +489,34 @@
           "name": "Offline Dispatcher",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "7b642e0d821c08e56a0ea3b9459db13d868d09ff"
+          "head_sha": "7b642e0d821c08e56a0ea3b9459db13d868d09ff",
+          "url": "https://github.com/AppelJr/every-cloud-for-everyone/actions/runs/52472919116"
         },
         {
           "run_id": 52472919130,
           "name": "Portable Sealer",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/every-cloud-for-everyone/actions/runs/52472919130"
         },
         {
           "run_id": 52472919151,
           "name": "Swift Build and Test",
           "branch": "main",
-          "conclusion": "success"
+          "conclusion": "success",
+          "url": "https://github.com/AppelJr/every-cloud-for-everyone/actions/runs/52472919151"
         }
       ],
       "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
-      "integration_branch_ref": "integration/parallel-12"
+      "integration_branch_ref": "integration/parallel-12",
+      "repository_url": "https://github.com/AppelJr/every-cloud-for-everyone",
+      "baseline_commit_url": "https://github.com/AppelJr/every-cloud-for-everyone/commit/f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
+      "baseline_branch_url": "https://github.com/AppelJr/every-cloud-for-everyone/tree/integration%2Fparallel-12",
+      "default_branch_url": "https://github.com/AppelJr/every-cloud-for-everyone/tree/main",
+      "integration_commit_url": "https://github.com/AppelJr/every-cloud-for-everyone/commit/f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/every-cloud-for-everyone/pull/11"
+      ]
     },
     {
       "id": "devassist420",
@@ -447,29 +547,44 @@
           "name": "Runtime Verification",
           "branch": "main",
           "conclusion": "failure",
-          "head_sha": "3c925aa5d4417e452fe6f29047a8ca05eb5fda90"
+          "head_sha": "3c925aa5d4417e452fe6f29047a8ca05eb5fda90",
+          "url": "https://github.com/AppelJr/DevAssist420/actions/runs/52058378042"
         },
         {
           "run_id": 52058378022,
           "name": "Native Node/Python PQC Integration",
           "branch": "main",
-          "conclusion": "failure"
+          "conclusion": "failure",
+          "url": "https://github.com/AppelJr/DevAssist420/actions/runs/52058378022"
         },
         {
           "run_id": 52058377979,
           "name": "Native Node Backend Verification",
           "branch": "main",
-          "conclusion": "cancelled"
+          "conclusion": "cancelled",
+          "url": "https://github.com/AppelJr/DevAssist420/actions/runs/52058377979"
         },
         {
           "run_id": 52058378001,
           "name": "Native Python Backend Verification",
           "branch": "main",
-          "conclusion": "cancelled"
+          "conclusion": "cancelled",
+          "url": "https://github.com/AppelJr/DevAssist420/actions/runs/52058378001"
         }
       ],
       "integration_status": "MAIN_RUNTIME_FAIL_REPAIR_BRANCHES_UNDER_VALIDATION",
-      "integration_branch_ref": "integration/parallel-12"
+      "integration_branch_ref": "integration/parallel-12",
+      "repository_url": "https://github.com/AppelJr/DevAssist420",
+      "baseline_commit_url": "https://github.com/AppelJr/DevAssist420/commit/64b514be71df347bbee670a3777b396cc6b85711",
+      "baseline_branch_url": "https://github.com/AppelJr/DevAssist420/tree/integration%2Fparallel-12",
+      "default_branch_url": "https://github.com/AppelJr/DevAssist420/tree/main",
+      "integration_commit_url": "https://github.com/AppelJr/DevAssist420/commit/64b514be71df347bbee670a3777b396cc6b85711",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/DevAssist420/pull/33",
+        "https://github.com/AppelJr/DevAssist420/pull/32",
+        "https://github.com/AppelJr/DevAssist420/pull/31",
+        "https://github.com/AppelJr/DevAssist420/pull/30"
+      ]
     },
     {
       "id": "neuralscene-ios",
@@ -501,20 +616,31 @@
           "conclusion": "success",
           "head_sha": "0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
           "python_tests_passed": 9,
-          "rust_tests_passed": 2
+          "rust_tests_passed": 2,
+          "url": "https://github.com/AppelJr/NeuralScene-iOS/actions/runs/52639046702"
         },
         {
           "run_id": 52280788044,
           "name": "Graph Update",
           "branch": "main",
           "conclusion": "success",
-          "scope": "dependency graph automation only; not an iOS build or test"
+          "scope": "dependency graph automation only; not an iOS build or test",
+          "url": "https://github.com/AppelJr/NeuralScene-iOS/actions/runs/52280788044"
         }
       ],
       "integration_status": "CORE_PYTHON_RUST_CI_PASS_NATIVE_IOS_BUILD_NOT_RUN",
       "integration_branch_ref": "integration/parallel-12",
       "native_ios_build_status": "NOT_RUN",
-      "core_ci_status": "PASS"
+      "core_ci_status": "PASS",
+      "repository_url": "https://github.com/AppelJr/NeuralScene-iOS",
+      "baseline_commit_url": "https://github.com/AppelJr/NeuralScene-iOS/commit/0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
+      "baseline_branch_url": "https://github.com/AppelJr/NeuralScene-iOS/tree/integration%2Fparallel-12",
+      "default_branch_url": "https://github.com/AppelJr/NeuralScene-iOS/tree/main",
+      "integration_commit_url": "https://github.com/AppelJr/NeuralScene-iOS/commit/0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/NeuralScene-iOS/pull/3",
+        "https://github.com/AppelJr/NeuralScene-iOS/pull/1"
+      ]
     },
     {
       "id": "studio",
@@ -542,111 +668,134 @@
           "name": "Python and Node Build",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340081"
         },
         {
           "run_id": 52641340108,
           "name": "GateOne Receipt and SCAR PQC Build",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340108"
         },
         {
           "run_id": 52641340089,
           "name": "Docker build and contract gate",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340089"
         },
         {
           "run_id": 52641340069,
           "name": "Quart App CI",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340069"
         },
         {
           "run_id": 52641340113,
           "name": "CodeQL Advanced",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340113"
         },
         {
           "run_id": 52641340132,
           "name": "rust-clippy analyze",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340132"
         },
         {
           "run_id": 52641340066,
           "name": "Federated Provider Lanes",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340066"
         },
         {
           "run_id": 52641340106,
           "name": "Dependency Health",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340106"
         },
         {
           "run_id": 52641340109,
           "name": "Visible local coordination and accessibility checks",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340109"
         },
         {
           "run_id": 52641340122,
           "name": "Node.js CI",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340122"
         },
         {
           "run_id": 52641340087,
           "name": "SCAR Evidence Availability Reporting",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340087"
         },
         {
           "run_id": 52641340065,
           "name": "sovereign-guard",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340065"
         },
         {
           "run_id": 52641340023,
           "name": "Ara",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340023"
         },
         {
           "run_id": 52641340052,
           "name": "njsscan sarif",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340052"
         },
         {
           "run_id": 52641340093,
           "name": "OAUTH-API-GENERATOR",
           "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87",
+          "url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340093"
         }
       ],
       "integration_status": "BRANCH_CI_PASS_PRODUCTION_RUNTIME_BLOCKED",
       "integration_branch_ref": "integration/parallel-12",
       "runtime_wiring_branch": "integration/parallel-12-runtime-wiring-20261229",
-      "runtime_wiring_status": "CI_PENDING"
+      "runtime_wiring_status": "CI_PENDING",
+      "repository_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1",
+      "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/commit/4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
+      "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/tree/integration%2Fparallel-12",
+      "default_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/tree/Collaboration",
+      "integration_commit_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/commit/4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/pull/33"
+      ]
     }
   ],
   "supporting_repositories": [
@@ -669,37 +818,45 @@
           "name": "ULPA tests",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499"
+          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499",
+          "url": "https://github.com/AppelJr/AI-SI-Universal-Loss-Prevention-Audit/actions/runs/52641442630"
         },
         {
           "run_id": 52641442579,
           "name": "Sovereign CI",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499"
+          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499",
+          "url": "https://github.com/AppelJr/AI-SI-Universal-Loss-Prevention-Audit/actions/runs/52641442579"
         },
         {
           "run_id": 52641442550,
           "name": "SCAR — Sovereign Compliance Audit Record",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499"
+          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499",
+          "url": "https://github.com/AppelJr/AI-SI-Universal-Loss-Prevention-Audit/actions/runs/52641442550"
         },
         {
           "run_id": 52641442646,
           "name": "5D Diamond Core — Audit Evidence Gate",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499"
+          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499",
+          "url": "https://github.com/AppelJr/AI-SI-Universal-Loss-Prevention-Audit/actions/runs/52641442646"
         },
         {
           "run_id": 52641442670,
           "name": "Repository Watchdog",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499"
+          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499",
+          "url": "https://github.com/AppelJr/AI-SI-Universal-Loss-Prevention-Audit/actions/runs/52641442670"
         }
-      ]
+      ],
+      "repository_url": "https://github.com/AppelJr/AI-SI-Universal-Loss-Prevention-Audit",
+      "baseline_commit_url": "https://github.com/AppelJr/AI-SI-Universal-Loss-Prevention-Audit/commit/824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499",
+      "default_branch_url": "https://github.com/AppelJr/AI-SI-Universal-Loss-Prevention-Audit/tree/main"
     }
   ],
   "stages": [
@@ -836,5 +993,8 @@
         "assistant_merge_action": false
       }
     ]
-  }
+  },
+  "source_of_membership_url": "https://github.com/AppelJr/Genesis/blob/main/integration/sovereignty-pipes/company-pipes.json",
+  "registry_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/blob/integration/parallel-12-runtime-wiring-20261229/integration/parallel-12/registry.json",
+  "crypto_profile_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/blob/integration/parallel-12-runtime-wiring-20261229/integration/parallel-12/crypto-profile.json"
 }
