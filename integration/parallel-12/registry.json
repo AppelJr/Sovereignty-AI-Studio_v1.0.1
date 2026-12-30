@@ -32,10 +32,11 @@
       "integration_branch_sha": "1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
       "open_prs": [],
       "default_branch_protected": true,
-      "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
-      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
-      "open_pr_urls": []
+      "repository_url": "https://github.com/AppelJr/Genesis",
+      "baseline_commit_url": "https://github.com/AppelJr/Genesis/commit/1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
+      "baseline_branch_url": "https://github.com/AppelJr/Genesis/tree/integration%2Fparallel-12",
+      "open_pr_urls": [],
+      "default_branch_url": "https://github.com/AppelJr/Genesis/tree/main"
     },
     {
       "id": "gateone",
@@ -54,13 +55,14 @@
         30
       ],
       "default_branch_protected": true,
-      "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
-      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "repository_url": "https://github.com/AppelJr/gateone",
+      "baseline_commit_url": "https://github.com/AppelJr/gateone/commit/0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
+      "baseline_branch_url": "https://github.com/AppelJr/gateone/tree/integration%2Fparallel-12",
       "open_pr_urls": [
-        "https://github.com/undefined/pull/32",
-        "https://github.com/undefined/pull/30"
-      ]
+        "https://github.com/AppelJr/gateone/pull/32",
+        "https://github.com/AppelJr/gateone/pull/30"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/gateone/tree/main"
     },
     {
       "id": "sovereignty-gate",
@@ -78,12 +80,13 @@
         11
       ],
       "default_branch_protected": true,
-      "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
-      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "repository_url": "https://github.com/AppelJr/Sovereignty-AI-Gate",
+      "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-AI-Gate/commit/a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
+      "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Gate/tree/integration%2Fparallel-12",
       "open_pr_urls": [
-        "https://github.com/undefined/pull/11"
-      ]
+        "https://github.com/AppelJr/Sovereignty-AI-Gate/pull/11"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Gate/tree/main"
     },
     {
       "id": "risk-engine",
@@ -103,12 +106,13 @@
       "default_branch_protected": true,
       "ci_status": "UNPROVEN",
       "default_branch_ci_status": "BLOCKED",
-      "repository_url": "https://github.com/undefined",
+      "repository_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance",
       "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/commit/a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
-      "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/tree/integration/parallel-12",
+      "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/tree/integration%2Fparallel-12",
       "open_pr_urls": [
-        "https://github.com/undefined/pull/12"
-      ]
+        "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/pull/12"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/tree/main"
     },
     {
       "id": "model-router",
@@ -126,12 +130,13 @@
         8
       ],
       "default_branch_protected": true,
-      "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/f841a25cc2a2279b9b322fd125268efb30f2731c",
-      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "repository_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton",
+      "baseline_commit_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/commit/f841a25cc2a2279b9b322fd125268efb30f2731c",
+      "baseline_branch_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/tree/integration%2Fparallel-12",
       "open_pr_urls": [
-        "https://github.com/undefined/pull/8"
-      ]
+        "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/pull/8"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/tree/main"
     },
     {
       "id": "iso-unc-ai",
@@ -149,12 +154,13 @@
         8
       ],
       "default_branch_protected": true,
-      "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
-      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "repository_url": "https://github.com/AppelJr/ISO-UNC-AI",
+      "baseline_commit_url": "https://github.com/AppelJr/ISO-UNC-AI/commit/9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
+      "baseline_branch_url": "https://github.com/AppelJr/ISO-UNC-AI/tree/integration%2Fparallel-12",
       "open_pr_urls": [
-        "https://github.com/undefined/pull/8"
-      ]
+        "https://github.com/AppelJr/ISO-UNC-AI/pull/8"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/ISO-UNC-AI/tree/main"
     },
     {
       "id": "mldsa-native",
@@ -172,12 +178,13 @@
         4
       ],
       "default_branch_protected": false,
-      "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/1f658652789129ab4faec1bc2f348bfe55b9ae2d",
-      "baseline_branch_url": "https://github.com/undefined/tree/main",
+      "repository_url": "https://github.com/AppelJr/mldsa-native",
+      "baseline_commit_url": "https://github.com/AppelJr/mldsa-native/commit/1f658652789129ab4faec1bc2f348bfe55b9ae2d",
+      "baseline_branch_url": "https://github.com/AppelJr/mldsa-native/tree/main",
       "open_pr_urls": [
-        "https://github.com/undefined/pull/4"
-      ]
+        "https://github.com/AppelJr/mldsa-native/pull/4"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/mldsa-native/tree/main"
     },
     {
       "id": "git-sovereign",
@@ -199,16 +206,17 @@
         10
       ],
       "default_branch_protected": false,
-      "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/c7ef384a8e3aa9ddbdc356fab5e7e46aa03faf2b",
-      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "repository_url": "https://github.com/AppelJr/GitSovereign",
+      "baseline_commit_url": "https://github.com/AppelJr/GitSovereign/commit/c7ef384a8e3aa9ddbdc356fab5e7e46aa03faf2b",
+      "baseline_branch_url": "https://github.com/AppelJr/GitSovereign/tree/integration%2Fparallel-12",
       "open_pr_urls": [
-        "https://github.com/undefined/pull/20",
-        "https://github.com/undefined/pull/19",
-        "https://github.com/undefined/pull/18",
-        "https://github.com/undefined/pull/11",
-        "https://github.com/undefined/pull/10"
-      ]
+        "https://github.com/AppelJr/GitSovereign/pull/20",
+        "https://github.com/AppelJr/GitSovereign/pull/19",
+        "https://github.com/AppelJr/GitSovereign/pull/18",
+        "https://github.com/AppelJr/GitSovereign/pull/11",
+        "https://github.com/AppelJr/GitSovereign/pull/10"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/GitSovereign/tree/main"
     },
     {
       "id": "cloud-sealer",
@@ -226,12 +234,13 @@
         11
       ],
       "default_branch_protected": true,
-      "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
-      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "repository_url": "https://github.com/AppelJr/every-cloud-for-everyone",
+      "baseline_commit_url": "https://github.com/AppelJr/every-cloud-for-everyone/commit/f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
+      "baseline_branch_url": "https://github.com/AppelJr/every-cloud-for-everyone/tree/integration%2Fparallel-12",
       "open_pr_urls": [
-        "https://github.com/undefined/pull/11"
-      ]
+        "https://github.com/AppelJr/every-cloud-for-everyone/pull/11"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/every-cloud-for-everyone/tree/main"
     },
     {
       "id": "devassist420",
@@ -252,15 +261,16 @@
         30
       ],
       "default_branch_protected": true,
-      "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/64b514be71df347bbee670a3777b396cc6b85711",
-      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "repository_url": "https://github.com/AppelJr/DevAssist420",
+      "baseline_commit_url": "https://github.com/AppelJr/DevAssist420/commit/64b514be71df347bbee670a3777b396cc6b85711",
+      "baseline_branch_url": "https://github.com/AppelJr/DevAssist420/tree/integration%2Fparallel-12",
       "open_pr_urls": [
-        "https://github.com/undefined/pull/33",
-        "https://github.com/undefined/pull/32",
-        "https://github.com/undefined/pull/31",
-        "https://github.com/undefined/pull/30"
-      ]
+        "https://github.com/AppelJr/DevAssist420/pull/33",
+        "https://github.com/AppelJr/DevAssist420/pull/32",
+        "https://github.com/AppelJr/DevAssist420/pull/31",
+        "https://github.com/AppelJr/DevAssist420/pull/30"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/DevAssist420/tree/main"
     },
     {
       "id": "neuralscene-ios",
@@ -282,13 +292,14 @@
       "ci_status": "PASS",
       "core_ci_status": "PASS",
       "native_ios_build_status": "NOT_RUN",
-      "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
-      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "repository_url": "https://github.com/AppelJr/NeuralScene-iOS",
+      "baseline_commit_url": "https://github.com/AppelJr/NeuralScene-iOS/commit/0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
+      "baseline_branch_url": "https://github.com/AppelJr/NeuralScene-iOS/tree/integration%2Fparallel-12",
       "open_pr_urls": [
-        "https://github.com/undefined/pull/3",
-        "https://github.com/undefined/pull/1"
-      ]
+        "https://github.com/AppelJr/NeuralScene-iOS/pull/3",
+        "https://github.com/AppelJr/NeuralScene-iOS/pull/1"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/NeuralScene-iOS/tree/main"
     },
     {
       "id": "studio",
@@ -306,12 +317,13 @@
         33
       ],
       "default_branch_protected": true,
-      "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
-      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "repository_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1",
+      "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/commit/4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
+      "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/tree/integration%2Fparallel-12",
       "open_pr_urls": [
-        "https://github.com/undefined/pull/33"
-      ]
+        "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/pull/33"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/tree/Collaboration"
     }
   ],
   "stages": [
