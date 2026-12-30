@@ -124,7 +124,7 @@ def test_registry_mirrors_manifest_pins_and_clickable_pr_links():
     registry_items = {item["id"]: item for item in registry["repositories"]}
     for item in manifest["members"]:
         mirrored = registry_items[item["id"]]
-        assert mirrored["repository"] == item["repository"]
+        assert mirrored["repo"] == item["repository"]
         assert mirrored["baseline_sha"] == item["baseline_sha"]
         assert mirrored["open_prs"] == item["open_prs"]
         assert mirrored["open_pr_urls"] == item["open_pr_urls"]
