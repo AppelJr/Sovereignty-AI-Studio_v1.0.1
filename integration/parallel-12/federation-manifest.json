@@ -484,7 +484,7 @@
       "source": "Sovereignty-0ne/GitSovereign",
       "identity_resolution": "Canonical AppelJr repository name is GitSovereign; Git-Sovereign is an alias only.",
       "license": "NOASSERTION",
-      "ci_status": "MIXED",
+      "ci_status": "BLOCKED",
       "open_prs": [
         20,
         19,
