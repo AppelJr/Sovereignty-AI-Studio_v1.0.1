@@ -15,6 +15,18 @@ def test_manifest_schema_and_twelve_unique_members():
     assert len(manifest["members"]) == 12
     assert len({item["id"] for item in manifest["members"]}) == 12
     assert len({item["repository"] for item in manifest["members"]}) == 12
+    for item in manifest["members"]:
+        assert item["repository_url"] == f"https://github.com/{item['repository']}"
+        assert item["baseline_commit_url"] == f"https://github.com/{item['repository']}/commit/{item['baseline_sha']}"
+        assert item["open_pr_urls"] == [
+            f"https://github.com/{item['repository']}/pull/{number}"
+            for number in item["open_prs"]
+        ]
+        for evidence in item["ci_evidence"]:
+            if "run_id" in evidence:
+                assert evidence["url"] == (
+                    f"https://github.com/{item['repository']}/actions/runs/{evidence['run_id']}"
+                )
 
 
 def test_baseline_refs_are_full_commit_shas():
