@@ -529,7 +529,7 @@
       "parent": "Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1",
       "source": "Sovereignty-0ne/Sovereignty-AI-Studio_v1.0.1",
       "license": "NOASSERTION",
-      "ci_status": "UNPROVEN",
+      "ci_status": "PASS",
       "open_prs": [
         33
       ],
@@ -538,26 +538,112 @@
       "integration_branch_sha": "4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
       "ci_evidence": [
         {
-          "run_id": 52634676947,
-          "name": "Repository Watchdog",
-          "branch": "Collaboration",
+          "run_id": 52641340081,
+          "name": "Python and Node Build",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
           "conclusion": "success",
-          "head_sha": "83773500df217cd110f5975842d3123a381c9c64"
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
         },
         {
-          "run_id": 52375982176,
+          "run_id": 52641340108,
+          "name": "GateOne Receipt and SCAR PQC Build",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340089,
+          "name": "Docker build and contract gate",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340069,
+          "name": "Quart App CI",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340113,
+          "name": "CodeQL Advanced",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340132,
+          "name": "rust-clippy analyze",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340066,
+          "name": "Federated Provider Lanes",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340106,
+          "name": "Dependency Health",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340109,
+          "name": "Visible local coordination and accessibility checks",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340122,
           "name": "Node.js CI",
-          "branch": "Collaboration",
-          "conclusion": "success"
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
         },
         {
-          "run_id": 52375982089,
-          "name": "OAuth API Generator",
-          "branch": "Collaboration",
-          "conclusion": "success"
+          "run_id": 52641340087,
+          "name": "SCAR Evidence Availability Reporting",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340065,
+          "name": "sovereign-guard",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340023,
+          "name": "Ara",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340052,
+          "name": "njsscan sarif",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+        },
+        {
+          "run_id": 52641340093,
+          "name": "OAUTH-API-GENERATOR",
+          "branch": "integration/parallel-12-runtime-wiring-20261229",
+          "conclusion": "success",
+          "head_sha": "c248c001fc118b2ae49042d38842b2b04d9c8d87"
         }
       ],
-      "integration_status": "NEW_GENESIS_GATEONE_MCP_RUNTIME_BRANCH_CI_PENDING",
+      "integration_status": "BRANCH_CI_PASS_PRODUCTION_RUNTIME_BLOCKED",
       "integration_branch_ref": "integration/parallel-12",
       "runtime_wiring_branch": "integration/parallel-12-runtime-wiring-20261229",
       "runtime_wiring_status": "CI_PENDING"
@@ -569,7 +655,7 @@
       "repository": "AppelJr/AI-SI-Universal-Loss-Prevention-Audit",
       "role": "supporting invocation accounting and audit",
       "default_branch": "main",
-      "baseline_sha": "4fcaa80c002a04a727fb43967ff2946942f4f5b22fdb8941584a65b5e2ed6520",
+      "baseline_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499",
       "main_protected": true,
       "fork": false,
       "ci_status": "PASS",
@@ -579,11 +665,39 @@
       "legacy_ledger_policy": "SHA-256 records READ_VERIFY_ONLY; no new SHA-256 appends",
       "ci_evidence": [
         {
-          "run_id": 52400213144,
-          "name": "ULPA ledger tests",
+          "run_id": 52641442630,
+          "name": "ULPA tests",
           "branch": "main",
           "conclusion": "success",
-          "head_sha": "4fcaa80c002a04a727fb43967ff2946942f4f5b22fdb8941584a65b5e2ed6520"
+          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499"
+        },
+        {
+          "run_id": 52641442579,
+          "name": "Sovereign CI",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499"
+        },
+        {
+          "run_id": 52641442550,
+          "name": "SCAR — Sovereign Compliance Audit Record",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499"
+        },
+        {
+          "run_id": 52641442646,
+          "name": "5D Diamond Core — Audit Evidence Gate",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499"
+        },
+        {
+          "run_id": 52641442670,
+          "name": "Repository Watchdog",
+          "branch": "main",
+          "conclusion": "success",
+          "head_sha": "824bd05dfe4bc43876c6c3b165f1581b7e5794cf7e8037174fa17001a88ee499"
         }
       ]
     }
