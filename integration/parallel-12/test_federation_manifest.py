@@ -104,8 +104,10 @@ def test_canonical_repository_names_and_current_pr_inventory():
     assert any("8,228 tracked backend/node_modules" in note for note in items["devassist420"]["integration_notes"])
     assert any("60-slot pipeline registry" in note for note in items["devassist420"]["integration_notes"])
     assert items["model-router"]["integration_status"] == "MAIN_CI_PASS_PROVIDER_ROUTER_RUNTIME_UNPROVEN"
-    assert items["risk-engine"]["integration_status"] == "INTEGRATION_CI_STARTUP_FAILURE_ZERO_JOBS_STARTED"
+    assert items["risk-engine"]["integration_status"] == "INTEGRATION_CI_STARTUP_FAILURE_REPEATED_ZERO_JOBS_STARTED"
     assert all(item["jobs_started"] == 0 for item in items["risk-engine"]["ci_evidence"] if "jobs_started" in item)
+    assert items["risk-engine"]["baseline_sha"] == items["risk-engine"]["integration_branch_sha"]
+    assert all(item["url"].endswith(f"/actions/runs/{item['run_id']}") for item in items["risk-engine"]["ci_evidence"])
     assert items["neuralscene-ios"]["ci_status"] == "PASS"
     assert items["neuralscene-ios"]["core_ci_status"] == "PASS"
     assert items["neuralscene-ios"]["native_ios_build_status"] == "NOT_RUN"
@@ -115,3 +117,16 @@ def test_canonical_repository_names_and_current_pr_inventory():
     assert {item["head_sha"] for item in items["studio"]["ci_evidence"]} == {
         "c248c001fc118b2ae49042d38842b2b04d9c8d87"
     }
+
+def test_registry_mirrors_manifest_pins_and_clickable_pr_links():
+    manifest = json.loads((HERE / "federation-manifest.json").read_text(encoding="utf-8"))
+    registry = json.loads((HERE / "registry.json").read_text(encoding="utf-8"))
+    registry_items = {item["id"]: item for item in registry["repositories"]}
+    for item in manifest["members"]:
+        mirrored = registry_items[item["id"]]
+        assert mirrored["repository"] == item["repository"]
+        assert mirrored["baseline_sha"] == item["baseline_sha"]
+        assert mirrored["open_prs"] == item["open_prs"]
+        assert mirrored["open_pr_urls"] == item["open_pr_urls"]
+        assert mirrored["repository_url"] == item["repository_url"]
+        assert mirrored["baseline_commit_url"] == item["baseline_commit_url"]
