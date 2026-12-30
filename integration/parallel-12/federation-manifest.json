@@ -484,7 +484,7 @@
       "source": "Sovereignty-0ne/GitSovereign",
       "identity_resolution": "Canonical AppelJr repository name is GitSovereign; Git-Sovereign is an alias only.",
       "license": "NOASSERTION",
-      "ci_status": "PASS",
+      "ci_status": "MIXED",
       "open_prs": [
         20,
         19,
@@ -524,9 +524,23 @@
           "branch": "integration/parallel-12",
           "conclusion": "success",
           "url": "https://github.com/AppelJr/GitSovereign/actions/runs/52633996692"
+        },
+        {
+          "run_id": 52645397344,
+          "name": "SSDF Enforcement (fail-closed)",
+          "branch": "policy/hash-boundary-20261228-owner-accept",
+          "conclusion": "failure",
+          "head_sha": "803146769bdaef73bfbf67850c44fd90e7ace0ac",
+          "structural_gate_result": "PASS",
+          "watchdog_result": "BLOCKED",
+          "task_not_pass_count": 42,
+          "blake3_vector_result": "PASS",
+          "secret_scan_result": "PASS",
+          "evidence_ledger_tests_passed": 12,
+          "url": "https://github.com/AppelJr/GitSovereign/actions/runs/52645397344"
         }
       ],
-      "integration_status": "MAIN_AND_INTEGRATION_CI_PASS_OPEN_PR_SET_REQUIRES_RECONCILIATION",
+      "integration_status": "SSDF_WATCHDOG_BLOCKED_42_TASKS_NOT_PASS_PR_RECONCILIATION_REQUIRED",
       "integration_branch_ref": "integration/parallel-12",
       "repository_url": "https://github.com/AppelJr/GitSovereign",
       "baseline_commit_url": "https://github.com/AppelJr/GitSovereign/commit/c7ef384a8e3aa9ddbdc356fab5e7e46aa03faf2b",
@@ -539,6 +553,12 @@
         "https://github.com/AppelJr/GitSovereign/pull/18",
         "https://github.com/AppelJr/GitSovereign/pull/11",
         "https://github.com/AppelJr/GitSovereign/pull/10"
+      ],
+      "integration_notes": [
+        "PR #19 passes its three reported checks and removes the offline OpenAI stub; it does not add a live OpenAI provider adapter.",
+        "PR #20 now triggers SSDF enforcement on exact main pull requests. Its structural gate passed, but the 42-task watchdog returned BLOCKED with 42 task states UNPROVEN, BLOCKED, or NOT_RUN.",
+        "PR #11 and PR #10 also fail the SSDF watchdog on the same non-PASS control evidence. PRs #20, #19, #18, #11, and #10 overlap CI/SSDF workflow files and require serial reconciliation before any merge.",
+        "The SSDF workflow's structural checks are not SSDF conformance; no task status was changed or relabeled."
       ]
     },
     {
