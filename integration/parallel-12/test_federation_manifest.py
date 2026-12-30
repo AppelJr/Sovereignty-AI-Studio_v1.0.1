@@ -71,6 +71,10 @@ def test_default_branch_protection_field_and_supporting_sha256_object_format():
     assert len(ulpa["baseline_sha"]) == 64
     assert ulpa["ledger_hash_profile"] == "ULPA-BLAKE3-256-V1"
     assert ulpa["legacy_ledger_policy"].startswith("SHA-256 records READ_VERIFY_ONLY")
+    assert ulpa["ci_status"] == "PASS"
+    assert ulpa["baseline_sha"] == ulpa["ci_evidence"][0]["head_sha"]
+    assert all(item["conclusion"] == "success" for item in ulpa["ci_evidence"])
+    assert {item["head_sha"] for item in ulpa["ci_evidence"]} == {ulpa["baseline_sha"]}
 
 def test_canonical_repository_names_and_current_pr_inventory():
     manifest = json.loads((HERE / "federation-manifest.json").read_text(encoding="utf-8"))
@@ -87,3 +91,9 @@ def test_canonical_repository_names_and_current_pr_inventory():
     assert items["neuralscene-ios"]["ci_status"] == "PASS"
     assert items["neuralscene-ios"]["core_ci_status"] == "PASS"
     assert items["neuralscene-ios"]["native_ios_build_status"] == "NOT_RUN"
+    assert items["studio"]["ci_status"] == "PASS"
+    assert items["studio"]["integration_status"] == "BRANCH_CI_PASS_PRODUCTION_RUNTIME_BLOCKED"
+    assert all(item["conclusion"] == "success" for item in items["studio"]["ci_evidence"])
+    assert {item["head_sha"] for item in items["studio"]["ci_evidence"]} == {
+        "c248c001fc118b2ae49042d38842b2b04d9c8d87"
+    }
