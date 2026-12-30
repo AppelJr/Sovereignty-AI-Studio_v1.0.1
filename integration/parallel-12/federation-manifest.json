@@ -189,10 +189,22 @@
           "url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/actions/runs/52250942125"
         },
         {
+          "run_id": 52639797125,
           "name": "Parallel-12 Runtime Assurance CI",
           "branch": "integration/parallel-12",
-          "conclusion": "in_progress",
-          "head_sha": "bad90b46793032241eee21444c914a2e9f659d8c"
+          "conclusion": "startup_failure",
+          "head_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
+          "jobs_started": 0,
+          "url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/actions/runs/52639797125"
+        },
+        {
+          "run_id": 52639819090,
+          "name": "Parallel-12 Runtime Assurance CI",
+          "branch": "integration/parallel-12",
+          "conclusion": "startup_failure",
+          "head_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
+          "jobs_started": 0,
+          "url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/actions/runs/52639819090"
         }
       ],
       "open_prs": [
@@ -201,7 +213,7 @@
       "default_branch_protected": true,
       "default_branch_sha": "694b8bcbdad4ae41b8509835380758d043fa4aa1",
       "integration_branch_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
-      "integration_status": "RUST_AND_PYTHON_CI_PENDING",
+      "integration_status": "INTEGRATION_CI_STARTUP_FAILURE_ZERO_JOBS_STARTED",
       "integration_branch_ref": "integration/parallel-12",
       "default_branch_ci_status": "BLOCKED",
       "repository_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance",
@@ -258,7 +270,7 @@
           "url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/actions/runs/52634203654"
         }
       ],
-      "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
+      "integration_status": "MAIN_CI_PASS_PROVIDER_ROUTER_RUNTIME_UNPROVEN",
       "integration_branch_ref": "integration/parallel-12",
       "repository_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton",
       "baseline_commit_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/commit/f841a25cc2a2279b9b322fd125268efb30f2731c",
@@ -267,6 +279,11 @@
       "integration_commit_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/commit/f841a25cc2a2279b9b322fd125268efb30f2731c",
       "open_pr_urls": [
         "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/pull/8"
+      ],
+      "integration_notes": [
+        "The inspected main tree at 1f8c402f4a2b065c8fe12d17bc6efc2db8664cc3 contains 250 tracked files; no provider/router/adapter implementation path was found.",
+        "The README explicitly states that exact provider API model IDs and live API execution are not independently verified.",
+        "package.json declares Node.js >=18.0.0, below the Node.js 24 runtime baseline; no provider API execution evidence was found."
       ]
     },
     {
@@ -572,7 +589,7 @@
           "url": "https://github.com/AppelJr/DevAssist420/actions/runs/52058378001"
         }
       ],
-      "integration_status": "MAIN_RUNTIME_FAIL_REPAIR_BRANCHES_UNDER_VALIDATION",
+      "integration_status": "BLOCKED_MAIN_RUNTIME_FAIL_TRACKED_NODE_MODULES_AND_PR31_CONFLICT",
       "integration_branch_ref": "integration/parallel-12",
       "repository_url": "https://github.com/AppelJr/DevAssist420",
       "baseline_commit_url": "https://github.com/AppelJr/DevAssist420/commit/64b514be71df347bbee670a3777b396cc6b85711",
@@ -584,6 +601,12 @@
         "https://github.com/AppelJr/DevAssist420/pull/32",
         "https://github.com/AppelJr/DevAssist420/pull/31",
         "https://github.com/AppelJr/DevAssist420/pull/30"
+      ],
+      "integration_notes": [
+        "The main tree at 3c925aa5d4417e452fe6f29047a8ca05eb5fda90 contains 123 tracked files; the manifest-pinned integration/parallel-12 tree at 64b514be71df347bbee670a3777b396cc6b85711 contains 8,228 tracked backend/node_modules entries. No cleanup or deletion was performed.",
+        "Open PR #31 adds a fixed 60-slot pipeline registry (PIPELINE_SLOT_COUNT=60) and removes three workflows, including CodeQL; this branch is not adopted as the federation execution topology.",
+        "Open PR #32 is a clean CI/manifest synchronization branch, but it does not bind the OpenAI, Anthropic, or xAI drivers to the DevAssist420 inference path.",
+        "Remote provider execution remains unbound; local inference remains loopback-only and requires runtime configuration."
       ]
     },
     {
