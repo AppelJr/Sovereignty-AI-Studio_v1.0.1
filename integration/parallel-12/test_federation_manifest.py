@@ -104,7 +104,7 @@ def test_canonical_repository_names_and_current_pr_inventory():
     assert any("8,228 tracked backend/node_modules" in note for note in items["devassist420"]["integration_notes"])
     assert any("60-slot pipeline registry" in note for note in items["devassist420"]["integration_notes"])
     assert items["model-router"]["integration_status"] == "MAIN_CI_PASS_PROVIDER_ROUTER_RUNTIME_UNPROVEN"
-    assert items["git-sovereign"]["ci_status"] == "MIXED"
+    assert items["git-sovereign"]["ci_status"] == "BLOCKED"
     assert items["git-sovereign"]["integration_status"] == "SSDF_WATCHDOG_BLOCKED_42_TASKS_NOT_PASS_PR_RECONCILIATION_REQUIRED"
     assert any(
         item.get("watchdog_result") == "BLOCKED" and item.get("task_not_pass_count") == 42
