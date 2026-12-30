@@ -51,7 +51,15 @@
       "baseline_branch_url": "https://github.com/AppelJr/Genesis/tree/integration%2Fparallel-12",
       "default_branch_url": "https://github.com/AppelJr/Genesis/tree/main",
       "integration_commit_url": "https://github.com/AppelJr/Genesis/commit/1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
-      "open_pr_urls": []
+      "open_pr_urls": [],
+      "integration_notes": [
+        "Canonical Genesis main company-pipes.json is SOVEREIGNTY_COMPANY_PIPES/1.1 with twelve repository members and four provider lanes; the remote OpenAI, Anthropic, and xAI drivers are not yet bound to DevAssist420, and the local adapter requires runtime configuration.",
+        "The separate branch implementation/parallel-12-60-pipe-control-plane-20261229 is not an open PR and is not adopted. Its fixed 60-pipe control-plane model is not the accepted shared dependency-graph topology."
+      ],
+      "integration_evidence_links": [
+        "https://github.com/AppelJr/Genesis/blob/main/integration/sovereignty-pipes/company-pipes.json",
+        "https://github.com/AppelJr/Genesis/tree/implementation/parallel-12-60-pipe-control-plane-20261229"
+      ]
     },
     {
       "id": "gateone",
@@ -172,7 +180,7 @@
       "role": "risk-assurance",
       "default_branch": "main",
       "baseline_ref": "integration/parallel-12",
-      "baseline_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
+      "baseline_sha": "a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
       "integration_branch_present": true,
       "fork": false,
       "parent": null,
@@ -193,7 +201,7 @@
           "name": "Parallel-12 Runtime Assurance CI",
           "branch": "integration/parallel-12",
           "conclusion": "startup_failure",
-          "head_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
+          "head_sha": "a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
           "jobs_started": 0,
           "url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/actions/runs/52639797125"
         },
@@ -202,9 +210,45 @@
           "name": "Parallel-12 Runtime Assurance CI",
           "branch": "integration/parallel-12",
           "conclusion": "startup_failure",
-          "head_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
+          "head_sha": "a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
           "jobs_started": 0,
           "url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/actions/runs/52639819090"
+        },
+        {
+          "run_id": 52644139607,
+          "name": "Parallel-12 Runtime Assurance CI",
+          "branch": "integration/parallel-12",
+          "conclusion": "startup_failure",
+          "head_sha": "a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
+          "jobs_started": 0,
+          "url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/actions/runs/52644139607"
+        },
+        {
+          "run_id": 52644144941,
+          "name": "Rust",
+          "branch": "integration/parallel-12",
+          "conclusion": "startup_failure",
+          "head_sha": "a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
+          "jobs_started": 0,
+          "url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/actions/runs/52644144941"
+        },
+        {
+          "run_id": 52644146319,
+          "name": "Parallel-12 Runtime Assurance CI",
+          "branch": "integration/parallel-12",
+          "conclusion": "startup_failure",
+          "head_sha": "a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
+          "jobs_started": 0,
+          "url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/actions/runs/52644146319"
+        },
+        {
+          "run_id": 52644205483,
+          "name": "Parallel-12 Runtime Assurance CI",
+          "branch": "integration/parallel-12",
+          "conclusion": "startup_failure",
+          "head_sha": "a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
+          "jobs_started": 0,
+          "url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/actions/runs/52644205483"
         }
       ],
       "open_prs": [
@@ -212,15 +256,15 @@
       ],
       "default_branch_protected": true,
       "default_branch_sha": "694b8bcbdad4ae41b8509835380758d043fa4aa1",
-      "integration_branch_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
-      "integration_status": "INTEGRATION_CI_STARTUP_FAILURE_ZERO_JOBS_STARTED",
+      "integration_branch_sha": "a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
+      "integration_status": "INTEGRATION_CI_STARTUP_FAILURE_REPEATED_ZERO_JOBS_STARTED",
       "integration_branch_ref": "integration/parallel-12",
       "default_branch_ci_status": "BLOCKED",
       "repository_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance",
-      "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/commit/bad90b46793032241eee21444c914a2e9f659d8c",
+      "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/commit/a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
       "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/tree/integration%2Fparallel-12",
       "default_branch_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/tree/main",
-      "integration_commit_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/commit/bad90b46793032241eee21444c914a2e9f659d8c",
+      "integration_commit_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/commit/a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
       "open_pr_urls": [
         "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/pull/12"
       ]
@@ -392,6 +436,18 @@
           "branch": "main",
           "conclusion": "failure",
           "url": "https://github.com/AppelJr/mldsa-native/actions/runs/52513852520"
+        },
+        {
+          "run_id": 52249567701,
+          "name": "PR #4 native repository CI (mixed)",
+          "branch": "policy/hash-boundary-20261228-owner-accept",
+          "conclusion": "failure",
+          "successful_checks": 35,
+          "failed_checks": 2,
+          "cancelled_checks": 5,
+          "skipped_checks": 30,
+          "head_sha": "38ed036d79b7aed966e9f31e4a7ca3f3529742bd",
+          "url": "https://github.com/AppelJr/mldsa-native/actions/runs/52249567701"
         }
       ],
       "open_prs": [
@@ -407,6 +463,11 @@
       "default_branch_url": "https://github.com/AppelJr/mldsa-native/tree/main",
       "open_pr_urls": [
         "https://github.com/AppelJr/mldsa-native/pull/4"
+      ],
+      "integration_notes": [
+        "Open PR #4 is documentation-only: it adds docs/standards/SOVEREIGNTY-HASH-BOUNDARY-1.0.0.md and does not modify native implementation code.",
+        "PR #4 workflow run 52249567701 had 35 successful checks, 2 failed lint jobs, 5 cancelled jobs, and 30 skipped jobs. The failed lint jobs report whitespace in the existing test/acvp/acvp_client.py and missing SPDX/copyright headers in existing files; this is not a full green run.",
+        "The upstream pq-code-package/mldsa-native source remains read-only. No upstream writes or native implementation edits were made."
       ]
     },
     {
