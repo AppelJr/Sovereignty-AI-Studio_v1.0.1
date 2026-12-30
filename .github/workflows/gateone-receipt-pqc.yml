@@ -5,6 +5,10 @@ on:
     branches: ["main", "Collaboration"]
     paths:
       - "backend/mcp/**"
+      - "mcp_server.py"
+      - "tests/test_gate_receipt_verifier.py"
+      - "tests/test_mcp_server_gate_receipt.py"
+      - "tests/test_gateone_pqc_verifier_v2.py"
       - "scripts/attest_binding_manifest.py"
       - "sovereign/scar/**"
       - "requirements-pqc.txt"
@@ -58,3 +62,8 @@ jobs:
           python -m compileall -q backend/mcp scripts sovereign/scar
       - name: Confirm PQC runtime module loads
         run: python -c "import oqs; print('ML-DSA runtime module; BUILD_OK')"
+
+      - name: Run GateOne v2 and Genesis v3 receipt conformance tests
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_gateone_pqc_verifier_v2.py tests/test_gate_receipt_verifier.py tests/test_mcp_server_gate_receipt.py

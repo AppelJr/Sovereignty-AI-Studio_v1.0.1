@@ -92,6 +92,11 @@ jobs:
           set -Eeuo pipefail
           python -m compileall -q backend bridge scripts sovereign
 
+      - name: Run Parallel-12 coordinator and manifest tests
+        run: |
+          python -m pip install pytest jsonschema blake3
+          python -m pytest -q integration/parallel-12
+
       - name: Confirm PQC runtime module loads
         run: python -c "import oqs; print('PQC runtime module; BUILD_OK')"
 
@@ -100,3 +105,6 @@ jobs:
 
       - name: Validate application JavaScript build syntax
         run: npm run check
+
+      - name: Run DevAssist420 GateOne v2 integration test
+        run: node --test tests/test_devassist420_gateone_integration.js

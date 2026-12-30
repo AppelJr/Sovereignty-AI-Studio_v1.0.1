@@ -131,13 +131,20 @@ Provider selection is configurable and remains the deployment owner’s choice. 
 
 See [Genesis → GateOne → Studio MCP integration](docs/GENESIS_GATEONE_MCP_INTEGRATION.md).
 
-The local MCP server contains a GateOne v1 receipt verifier, task/capability binding, one-use replay protection, and a durable append-only SCAR evidence ledger using BLAKE3-512 hash-chain records (not an ML-DSA signature). Production workspace access remains fail-closed until the owner supplies the GateOne public key and a local root-of-trust provider through `SOVEREIGN_ROOT_PROVIDER`. The current remediation PR adds mandatory OQS-backed ML-DSA-87 receipt tests and read-only Git invocation guards; see [CI Evidence](docs/CI_EVIDENCE.md).
+The local MCP server verifies Genesis v3 task envelopes and GateOne v2 authorization receipts, including exact task/payload/capability binding and one-use replay protection. It records durable SCAR events with BLAKE3-512 hash-chain integrity; the hash chain is not itself a signature. Production workspace access remains fail-closed until the owner supplies the trusted Genesis and GateOne public keys and a real root-of-trust provider through `SOVEREIGN_ROOT_PROVIDER`. [PR #33](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/pull/33) adds the v3/v2 path and read-only Git invocation guards. Its configured CI checks passed on the code head before this evidence-documentation sync; that does not establish live production key provisioning or a production SCAR signer. See [CI Evidence](docs/CI_EVIDENCE.md).
 
 The separate TPM device-attestation verifier is now public-key-only and uses the v2 BLAKE3-512 + ML-DSA-87 token profile. It does not generate or persist private keys. Its JSONL audit file is not the durable SCAR ledger.
 
 ## CI Evidence
 
-See [CI Evidence](docs/CI_EVIDENCE.md) for the exact main-branch failures, false-positive workflow behavior, and remediation-PR run states. A green workflow is not treated as a pass for capabilities it does not execute.
+See [CI Evidence](docs/CI_EVIDENCE.md) for exact run IDs, commit pins, and scope limits. A green workflow is not treated as a pass for capabilities it does not execute.
+
+### Parallel-12 integration checkpoint — 2026-12-29
+
+- [Studio integration PR #33](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/pull/33) passed all 24 reported PR check-runs on code head `c248c001fc118b2ae49042d38842b2b04d9c8d87`. Key evidence: [Python and Node Build](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340081), [GateOne Receipt and SCAR PQC Build](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340108), [Docker build and contract gate](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340089), and [CodeQL Advanced](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340113).
+- The checks validate the configured Genesis v3 / GateOne v2 tests, receipt replay and payload-binding cases, SCAR availability preflight, and read-only Git guards. They do not prove live production service connectivity, owner-key provisioning, a production SCAR root signer, all-twelve production adapters, or a native iOS build.
+- Federation topology follows the shared dependency graph: only task-required participants are invoked. It is not a fixed 60-pipeline execution model or one pipeline per repository. The [canonical Genesis company-pipes contract](https://github.com/AppelJr/Genesis/blob/main/integration/sovereignty-pipes/company-pipes.json) currently identifies four provider lanes (OpenAI, Anthropic, xAI, and local); the three remote drivers are documented as present but not yet bound to the DevAssist420 inference path.
+- The [federation manifest](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/blob/integration/parallel-12-runtime-wiring-20261229/integration/parallel-12/federation-manifest.json), [registry](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/blob/integration/parallel-12-runtime-wiring-20261229/integration/parallel-12/registry.json), and [crypto profile](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/blob/integration/parallel-12-runtime-wiring-20261229/integration/parallel-12/crypto-profile.json) provide direct links to the twelve-repository pin set, current open PR inventory, CI evidence, and the separate ULPA supporting-repository head. No merge, deployment, or Knowledge Seal is authorized.
 
 
 ## Provider-Machine Accountability Contract — 2026-12-22

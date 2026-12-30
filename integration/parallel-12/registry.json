@@ -27,7 +27,16 @@
       "baseline_sha": "1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
       "integration_branch_present": true,
       "branch_protected": false,
-      "integration_status": "baseline_pinned_not_validated"
+      "integration_status": "OWNER_MERGE_RECORDED_CI_PASS_RUNTIME_FEDERATION_PENDING",
+      "default_branch_sha": "e4a6a9e1ff227e7da670fc28062d21219cc597f1",
+      "integration_branch_sha": "1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
+      "open_prs": [],
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/AppelJr/Genesis",
+      "baseline_commit_url": "https://github.com/AppelJr/Genesis/commit/1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
+      "baseline_branch_url": "https://github.com/AppelJr/Genesis/tree/integration%2Fparallel-12",
+      "open_pr_urls": [],
+      "default_branch_url": "https://github.com/AppelJr/Genesis/tree/main"
     },
     {
       "id": "gateone",
@@ -37,8 +46,23 @@
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
       "integration_branch_present": true,
-      "branch_protected": true,
-      "integration_status": "baseline_pinned_not_validated"
+      "branch_protected": false,
+      "integration_status": "MAIN_CI_PASS_RECEIPT_V2_REPAIR_BRANCH_UNDER_VALIDATION",
+      "default_branch_sha": "54987d11221453469503bbb578294d7930fec260",
+      "integration_branch_sha": "0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
+      "open_prs": [
+        32,
+        30
+      ],
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/AppelJr/gateone",
+      "baseline_commit_url": "https://github.com/AppelJr/gateone/commit/0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
+      "baseline_branch_url": "https://github.com/AppelJr/gateone/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/gateone/pull/32",
+        "https://github.com/AppelJr/gateone/pull/30"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/gateone/tree/main"
     },
     {
       "id": "sovereignty-gate",
@@ -46,43 +70,97 @@
       "type": "authorization-contracts",
       "default_branch": "main",
       "baseline_ref": "integration/parallel-12",
-      "baseline_sha": "999c93274a667553a321b0ce4150e3129da9db67",
+      "baseline_sha": "a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
       "integration_branch_present": true,
       "branch_protected": false,
-      "integration_status": "baseline_pinned_not_validated"
+      "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_BRANCH_OPEN_RUNTIME_RECEIPT_CONSUMER_PENDING",
+      "default_branch_sha": "10eca8789e990a4ce5c66406481655d0b35ddad4",
+      "integration_branch_sha": "a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
+      "open_prs": [
+        11
+      ],
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/AppelJr/Sovereignty-AI-Gate",
+      "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-AI-Gate/commit/a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
+      "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Gate/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/Sovereignty-AI-Gate/pull/11"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Gate/tree/main"
     },
     {
       "id": "risk-engine",
       "repo": "AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance",
       "type": "risk-assurance",
       "default_branch": "main",
-      "baseline_ref": "main",
-      "baseline_sha": "ddc9e82e0e66a132d7aac8f19fffc6dc0d0bd52b",
-      "integration_branch_present": false,
-      "branch_protected": true,
-      "integration_status": "integration_branch_missing_baseline_only"
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
+      "integration_branch_present": true,
+      "branch_protected": false,
+      "integration_status": "RUST_AND_PYTHON_CI_PENDING",
+      "default_branch_sha": "694b8bcbdad4ae41b8509835380758d043fa4aa1",
+      "integration_branch_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
+      "open_prs": [
+        12
+      ],
+      "default_branch_protected": true,
+      "ci_status": "UNPROVEN",
+      "default_branch_ci_status": "BLOCKED",
+      "repository_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance",
+      "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/commit/a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
+      "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/pull/12"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/tree/main"
     },
     {
       "id": "model-router",
-      "repo": "AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1",
+      "repo": "AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton",
       "type": "bounded-model-router",
       "default_branch": "main",
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "f841a25cc2a2279b9b322fd125268efb30f2731c",
       "integration_branch_present": true,
       "branch_protected": false,
-      "integration_status": "baseline_pinned_not_validated"
+      "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
+      "default_branch_sha": "1f8c402f4a2b065c8fe12d17bc6efc2db8664cc3",
+      "integration_branch_sha": "f841a25cc2a2279b9b322fd125268efb30f2731c",
+      "open_prs": [
+        8
+      ],
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton",
+      "baseline_commit_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/commit/f841a25cc2a2279b9b322fd125268efb30f2731c",
+      "baseline_branch_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/pull/8"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/tree/main"
     },
     {
       "id": "iso-unc-ai",
-      "repo": "AppelJr/ISO-UNC-AI-1",
+      "repo": "AppelJr/ISO-UNC-AI",
       "type": "evidence-validator",
       "default_branch": "main",
       "baseline_ref": "integration/parallel-12",
       "baseline_sha": "9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
       "integration_branch_present": true,
       "branch_protected": false,
-      "integration_status": "baseline_pinned_not_validated"
+      "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
+      "default_branch_sha": "848e65065ae69ba65b15a7ef34466ba8d54df74b",
+      "integration_branch_sha": "9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
+      "open_prs": [
+        8
+      ],
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/AppelJr/ISO-UNC-AI",
+      "baseline_commit_url": "https://github.com/AppelJr/ISO-UNC-AI/commit/9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
+      "baseline_branch_url": "https://github.com/AppelJr/ISO-UNC-AI/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/ISO-UNC-AI/pull/8"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/ISO-UNC-AI/tree/main"
     },
     {
       "id": "mldsa-native",
@@ -93,7 +171,20 @@
       "baseline_sha": "1f658652789129ab4faec1bc2f348bfe55b9ae2d",
       "integration_branch_present": false,
       "branch_protected": false,
-      "integration_status": "integration_branch_missing_baseline_only"
+      "integration_status": "MIXED_CI_NATIVE_CONFORMANCE_NOT_FULLY_PROVEN",
+      "default_branch_sha": "1f658652789129ab4faec1bc2f348bfe55b9ae2d",
+      "integration_branch_sha": null,
+      "open_prs": [
+        4
+      ],
+      "default_branch_protected": false,
+      "repository_url": "https://github.com/AppelJr/mldsa-native",
+      "baseline_commit_url": "https://github.com/AppelJr/mldsa-native/commit/1f658652789129ab4faec1bc2f348bfe55b9ae2d",
+      "baseline_branch_url": "https://github.com/AppelJr/mldsa-native/tree/main",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/mldsa-native/pull/4"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/mldsa-native/tree/main"
     },
     {
       "id": "git-sovereign",
@@ -101,10 +192,31 @@
       "type": "governed-git-adapter",
       "default_branch": "main",
       "baseline_ref": "integration/parallel-12",
-      "baseline_sha": "7c49429e657f9867c8ffdd5ddd2f3f754cab9943",
+      "baseline_sha": "c7ef384a8e3aa9ddbdc356fab5e7e46aa03faf2b",
       "integration_branch_present": true,
       "branch_protected": false,
-      "integration_status": "baseline_pinned_not_validated"
+      "integration_status": "MAIN_AND_INTEGRATION_CI_PASS_OPEN_PR_SET_REQUIRES_RECONCILIATION",
+      "default_branch_sha": "2c1a5b440a7c5fc647f15c28a3c23eaa084f21da",
+      "integration_branch_sha": "c7ef384a8e3aa9ddbdc356fab5e7e46aa03faf2b",
+      "open_prs": [
+        20,
+        19,
+        18,
+        11,
+        10
+      ],
+      "default_branch_protected": false,
+      "repository_url": "https://github.com/AppelJr/GitSovereign",
+      "baseline_commit_url": "https://github.com/AppelJr/GitSovereign/commit/c7ef384a8e3aa9ddbdc356fab5e7e46aa03faf2b",
+      "baseline_branch_url": "https://github.com/AppelJr/GitSovereign/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/GitSovereign/pull/20",
+        "https://github.com/AppelJr/GitSovereign/pull/19",
+        "https://github.com/AppelJr/GitSovereign/pull/18",
+        "https://github.com/AppelJr/GitSovereign/pull/11",
+        "https://github.com/AppelJr/GitSovereign/pull/10"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/GitSovereign/tree/main"
     },
     {
       "id": "cloud-sealer",
@@ -115,7 +227,20 @@
       "baseline_sha": "f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
       "integration_branch_present": true,
       "branch_protected": false,
-      "integration_status": "baseline_pinned_not_validated"
+      "integration_status": "MAIN_CI_PASS_REGISTRY_MIRROR_PR_OPEN",
+      "default_branch_sha": "7b642e0d821c08e56a0ea3b9459db13d868d09ff",
+      "integration_branch_sha": "f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
+      "open_prs": [
+        11
+      ],
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/AppelJr/every-cloud-for-everyone",
+      "baseline_commit_url": "https://github.com/AppelJr/every-cloud-for-everyone/commit/f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
+      "baseline_branch_url": "https://github.com/AppelJr/every-cloud-for-everyone/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/every-cloud-for-everyone/pull/11"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/every-cloud-for-everyone/tree/main"
     },
     {
       "id": "devassist420",
@@ -126,18 +251,55 @@
       "baseline_sha": "64b514be71df347bbee670a3777b396cc6b85711",
       "integration_branch_present": true,
       "branch_protected": false,
-      "integration_status": "baseline_pinned_not_validated"
+      "integration_status": "MAIN_RUNTIME_FAIL_REPAIR_BRANCHES_UNDER_VALIDATION",
+      "default_branch_sha": "3c925aa5d4417e452fe6f29047a8ca05eb5fda90",
+      "integration_branch_sha": "64b514be71df347bbee670a3777b396cc6b85711",
+      "open_prs": [
+        33,
+        32,
+        31,
+        30
+      ],
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/AppelJr/DevAssist420",
+      "baseline_commit_url": "https://github.com/AppelJr/DevAssist420/commit/64b514be71df347bbee670a3777b396cc6b85711",
+      "baseline_branch_url": "https://github.com/AppelJr/DevAssist420/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/DevAssist420/pull/33",
+        "https://github.com/AppelJr/DevAssist420/pull/32",
+        "https://github.com/AppelJr/DevAssist420/pull/31",
+        "https://github.com/AppelJr/DevAssist420/pull/30"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/DevAssist420/tree/main"
     },
     {
       "id": "neuralscene-ios",
       "repo": "AppelJr/NeuralScene-iOS",
       "type": "ios-evidence-view",
       "default_branch": "main",
-      "baseline_ref": "main",
-      "baseline_sha": "592c38e973d5801843216a7bfa77df8d85808169",
-      "integration_branch_present": false,
+      "baseline_ref": "integration/parallel-12",
+      "baseline_sha": "0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
+      "integration_branch_present": true,
       "branch_protected": false,
-      "integration_status": "integration_branch_missing_baseline_only"
+      "integration_status": "CORE_PYTHON_RUST_CI_PASS_NATIVE_IOS_BUILD_NOT_RUN",
+      "default_branch_sha": "3ef293565b8f432e0438af1f019399535154a498",
+      "integration_branch_sha": "0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
+      "open_prs": [
+        3,
+        1
+      ],
+      "default_branch_protected": false,
+      "ci_status": "PASS",
+      "core_ci_status": "PASS",
+      "native_ios_build_status": "NOT_RUN",
+      "repository_url": "https://github.com/AppelJr/NeuralScene-iOS",
+      "baseline_commit_url": "https://github.com/AppelJr/NeuralScene-iOS/commit/0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
+      "baseline_branch_url": "https://github.com/AppelJr/NeuralScene-iOS/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/NeuralScene-iOS/pull/3",
+        "https://github.com/AppelJr/NeuralScene-iOS/pull/1"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/NeuralScene-iOS/tree/main"
     },
     {
       "id": "studio",
@@ -148,7 +310,20 @@
       "baseline_sha": "4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
       "integration_branch_present": true,
       "branch_protected": false,
-      "integration_status": "baseline_pinned_not_validated"
+      "integration_status": "NEW_GENESIS_GATEONE_MCP_RUNTIME_BRANCH_CI_PENDING",
+      "default_branch_sha": "83773500df217cd110f5975842d3123a381c9c64",
+      "integration_branch_sha": "4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
+      "open_prs": [
+        33
+      ],
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1",
+      "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/commit/4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
+      "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/pull/33"
+      ],
+      "default_branch_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/tree/Collaboration"
     }
   ],
   "stages": [
@@ -208,5 +383,7 @@
         "studio"
       ]
     }
-  ]
+  ],
+  "manifest_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/blob/integration/parallel-12-runtime-wiring-20261229/integration/parallel-12/federation-manifest.json",
+  "crypto_profile_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/blob/integration/parallel-12-runtime-wiring-20261229/integration/parallel-12/crypto-profile.json"
 }

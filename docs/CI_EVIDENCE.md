@@ -1,7 +1,25 @@
 # CI Evidence — Organization Repository
 
-**Reviewed base branch:** `Collaboration`  
-**Reviewed base HEAD:** `aede1aa5f36985cafeedfb83471c64fd2ee959a2`
+**Current base branch:** `Collaboration`  
+**Current base HEAD:** `83773500df217cd110f5975842d3123a381c9c64`  
+**Historical base review HEAD:** `aede1aa5f36985cafeedfb83471c64fd2ee959a2`
+
+## 2026-12-29 Parallel-12 Studio integration PR #33
+
+- PR: [#33 — Genesis v3 / GateOne v2 Studio MCP integration](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/pull/33)
+- Branch: `integration/parallel-12-runtime-wiring-20261229`
+- Code head checked: `c248c001fc118b2ae49042d38842b2b04d9c8d87`
+- Result: **24/24 PR check-runs completed successfully** on that code head.
+- Key workflow runs:
+  - [Python and Node Build — 52641340081](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340081)
+  - [GateOne Receipt and SCAR PQC Build — 52641340108](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340108)
+  - [Docker build and contract gate — 52641340089](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340089)
+  - [Dependency Health — 52641340106](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340106)
+  - [CodeQL Advanced — 52641340113](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340113)
+  - [Node.js CI — 52641340122](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340122)
+  - [SCAR Evidence Availability Reporting — 52641340087](https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/actions/runs/52641340087)
+
+The branch tests cover Genesis v3 envelope verification, GateOne v2 receipt verification, exact payload/capability binding, replay prevention, durable SCAR availability, and read-only Git inspection. The tests use ephemeral ML-DSA-87 keypairs and a test-only HMAC root for ledger mechanics. They do not provision production keys, prove a production ML-DSA SCAR signer, or establish live cross-repository provider execution. Production workspace operations remain fail-closed until the owner supplies both trusted public keys and a real root-of-trust provider. No merge, deployment, or Knowledge Seal is authorized.
 
 ## Main-branch evidence
 
