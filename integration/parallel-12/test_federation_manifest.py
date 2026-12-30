@@ -100,6 +100,12 @@ def test_canonical_repository_names_and_current_pr_inventory():
     assert items["risk-engine"]["ci_status"] == "UNPROVEN"
     assert items["risk-engine"]["default_branch_ci_status"] == "BLOCKED"
     assert items["devassist420"]["ci_status"] == "FAIL"
+    assert items["devassist420"]["integration_status"] == "BLOCKED_MAIN_RUNTIME_FAIL_TRACKED_NODE_MODULES_AND_PR31_CONFLICT"
+    assert any("8,228 tracked backend/node_modules" in note for note in items["devassist420"]["integration_notes"])
+    assert any("60-slot pipeline registry" in note for note in items["devassist420"]["integration_notes"])
+    assert items["model-router"]["integration_status"] == "MAIN_CI_PASS_PROVIDER_ROUTER_RUNTIME_UNPROVEN"
+    assert items["risk-engine"]["integration_status"] == "INTEGRATION_CI_STARTUP_FAILURE_ZERO_JOBS_STARTED"
+    assert all(item["jobs_started"] == 0 for item in items["risk-engine"]["ci_evidence"] if "jobs_started" in item)
     assert items["neuralscene-ios"]["ci_status"] == "PASS"
     assert items["neuralscene-ios"]["core_ci_status"] == "PASS"
     assert items["neuralscene-ios"]["native_ios_build_status"] == "NOT_RUN"
