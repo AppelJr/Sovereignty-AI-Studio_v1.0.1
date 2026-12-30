@@ -104,6 +104,12 @@ def test_canonical_repository_names_and_current_pr_inventory():
     assert any("8,228 tracked backend/node_modules" in note for note in items["devassist420"]["integration_notes"])
     assert any("60-slot pipeline registry" in note for note in items["devassist420"]["integration_notes"])
     assert items["model-router"]["integration_status"] == "MAIN_CI_PASS_PROVIDER_ROUTER_RUNTIME_UNPROVEN"
+    assert items["git-sovereign"]["ci_status"] == "MIXED"
+    assert items["git-sovereign"]["integration_status"] == "SSDF_WATCHDOG_BLOCKED_42_TASKS_NOT_PASS_PR_RECONCILIATION_REQUIRED"
+    assert any(
+        item.get("watchdog_result") == "BLOCKED" and item.get("task_not_pass_count") == 42
+        for item in items["git-sovereign"]["ci_evidence"]
+    )
     assert items["risk-engine"]["integration_status"] == "INTEGRATION_CI_STARTUP_FAILURE_REPEATED_ZERO_JOBS_STARTED"
     assert all(item["jobs_started"] == 0 for item in items["risk-engine"]["ci_evidence"] if "jobs_started" in item)
     assert items["risk-engine"]["baseline_sha"] == items["risk-engine"]["integration_branch_sha"]
