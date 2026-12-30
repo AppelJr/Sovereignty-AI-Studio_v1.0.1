@@ -31,7 +31,11 @@
       "default_branch_sha": "e4a6a9e1ff227e7da670fc28062d21219cc597f1",
       "integration_branch_sha": "1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
       "open_prs": [],
-      "default_branch_protected": true
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/1591b5ef0bc86b840b1b8dd5334a3cb2b4951ed6",
+      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "open_pr_urls": []
     },
     {
       "id": "gateone",
@@ -49,7 +53,14 @@
         32,
         30
       ],
-      "default_branch_protected": true
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/0d2aa2a56c5c057cdfcaabe368d8331e3a2737ed",
+      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/undefined/pull/32",
+        "https://github.com/undefined/pull/30"
+      ]
     },
     {
       "id": "sovereignty-gate",
@@ -66,7 +77,13 @@
       "open_prs": [
         11
       ],
-      "default_branch_protected": true
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/a3af7eaecc87e5a1a026171c43db3d7c25bc2860",
+      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/undefined/pull/11"
+      ]
     },
     {
       "id": "risk-engine",
@@ -85,7 +102,13 @@
       ],
       "default_branch_protected": true,
       "ci_status": "UNPROVEN",
-      "default_branch_ci_status": "BLOCKED"
+      "default_branch_ci_status": "BLOCKED",
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/bad90b46793032241eee21444c914a2e9f659d8c",
+      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/undefined/pull/12"
+      ]
     },
     {
       "id": "model-router",
@@ -102,7 +125,13 @@
       "open_prs": [
         8
       ],
-      "default_branch_protected": true
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/f841a25cc2a2279b9b322fd125268efb30f2731c",
+      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/undefined/pull/8"
+      ]
     },
     {
       "id": "iso-unc-ai",
@@ -119,7 +148,13 @@
       "open_prs": [
         8
       ],
-      "default_branch_protected": true
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/9b34d6e2d77d8e36de1a5cacdc4e07966013185f",
+      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/undefined/pull/8"
+      ]
     },
     {
       "id": "mldsa-native",
@@ -136,7 +171,13 @@
       "open_prs": [
         4
       ],
-      "default_branch_protected": false
+      "default_branch_protected": false,
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/1f658652789129ab4faec1bc2f348bfe55b9ae2d",
+      "baseline_branch_url": "https://github.com/undefined/tree/main",
+      "open_pr_urls": [
+        "https://github.com/undefined/pull/4"
+      ]
     },
     {
       "id": "git-sovereign",
@@ -157,7 +198,17 @@
         11,
         10
       ],
-      "default_branch_protected": false
+      "default_branch_protected": false,
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/c7ef384a8e3aa9ddbdc356fab5e7e46aa03faf2b",
+      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/undefined/pull/20",
+        "https://github.com/undefined/pull/19",
+        "https://github.com/undefined/pull/18",
+        "https://github.com/undefined/pull/11",
+        "https://github.com/undefined/pull/10"
+      ]
     },
     {
       "id": "cloud-sealer",
@@ -174,7 +225,13 @@
       "open_prs": [
         11
       ],
-      "default_branch_protected": true
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/f55bbab0748b5dda645d4afa0e35b2f7bdc8e04a",
+      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/undefined/pull/11"
+      ]
     },
     {
       "id": "devassist420",
@@ -194,7 +251,16 @@
         31,
         30
       ],
-      "default_branch_protected": true
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/64b514be71df347bbee670a3777b396cc6b85711",
+      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/undefined/pull/33",
+        "https://github.com/undefined/pull/32",
+        "https://github.com/undefined/pull/31",
+        "https://github.com/undefined/pull/30"
+      ]
     },
     {
       "id": "neuralscene-ios",
@@ -215,7 +281,14 @@
       "default_branch_protected": false,
       "ci_status": "PASS",
       "core_ci_status": "PASS",
-      "native_ios_build_status": "NOT_RUN"
+      "native_ios_build_status": "NOT_RUN",
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/0d0dcca5c1369dbb4ae3c44ad817b0a1df854b1a",
+      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/undefined/pull/3",
+        "https://github.com/undefined/pull/1"
+      ]
     },
     {
       "id": "studio",
@@ -232,7 +305,13 @@
       "open_prs": [
         33
       ],
-      "default_branch_protected": true
+      "default_branch_protected": true,
+      "repository_url": "https://github.com/undefined",
+      "baseline_commit_url": "https://github.com/undefined/commit/4ff2b33d91b6bcc5f6b5659abc0173c34d1631b0",
+      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "open_pr_urls": [
+        "https://github.com/undefined/pull/33"
+      ]
     }
   ],
   "stages": [
@@ -292,5 +371,7 @@
         "studio"
       ]
     }
-  ]
+  ],
+  "manifest_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/blob/integration/parallel-12-runtime-wiring-20261229/integration/parallel-12/federation-manifest.json",
+  "crypto_profile_url": "https://github.com/AppelJr/Sovereignty-AI-Studio_v1.0.1/blob/integration/parallel-12-runtime-wiring-20261229/integration/parallel-12/crypto-profile.json"
 }
