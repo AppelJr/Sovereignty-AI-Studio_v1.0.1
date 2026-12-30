@@ -91,7 +91,7 @@
       "type": "risk-assurance",
       "default_branch": "main",
       "baseline_ref": "integration/parallel-12",
-      "baseline_sha": "bad90b46793032241eee21444c914a2e9f659d8c",
+      "baseline_sha": "a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
       "integration_branch_present": true,
       "branch_protected": false,
       "integration_status": "RUST_AND_PYTHON_CI_PENDING",
@@ -104,8 +104,8 @@
       "ci_status": "UNPROVEN",
       "default_branch_ci_status": "BLOCKED",
       "repository_url": "https://github.com/undefined",
-      "baseline_commit_url": "https://github.com/undefined/commit/bad90b46793032241eee21444c914a2e9f659d8c",
-      "baseline_branch_url": "https://github.com/undefined/tree/integration%2Fparallel-12",
+      "baseline_commit_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/commit/a59f5a6fe9a8dde36bc294d20bd11c3d34217f28",
+      "baseline_branch_url": "https://github.com/AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance/tree/integration/parallel-12",
       "open_pr_urls": [
         "https://github.com/undefined/pull/12"
       ]
