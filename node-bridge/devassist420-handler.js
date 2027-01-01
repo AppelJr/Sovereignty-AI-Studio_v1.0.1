@@ -565,6 +565,37 @@ async function updateProviderPolicy(body, proof, verifier = verifyGateOneReceipt
   return { state: 'UPDATED', policy, gateone_authorization_id: gateone.authorization_id, evidence };
 }
 
+function gateOneVerifierStatus() {
+  const required = [
+    "GATEONE_REPO_ROOT",
+    "GATEONE_MLDSA87_PUBLIC_KEY_B64",
+    "GATEONE_TRUST_DB_PATH",
+    "OQS_INSTALL_PATH"
+  ];
+  const missing = required.filter(name => !process.env[name]);
+  if (missing.length) return { state: "NOT_CONFIGURED", missing };
+  try {
+    const root = fs.realpathSync(path.resolve(process.env.GATEONE_REPO_ROOT));
+    const candidate = process.env.GATEONE_RECEIPT_VERIFIER_PATH
+      ? (path.isAbsolute(process.env.GATEONE_RECEIPT_VERIFIER_PATH)
+          ? process.env.GATEONE_RECEIPT_VERIFIER_PATH
+          : path.resolve(root, process.env.GATEONE_RECEIPT_VERIFIER_PATH))
+      : path.join(root, "scripts", "verify_authorization_receipt.py");
+    const stat = fs.lstatSync(candidate);
+    if (!stat.isFile() || stat.isSymbolicLink()) {
+      return { state: "NOT_CONFIGURED", reason: "VERIFIER_FILE_INVALID" };
+    }
+    const script = fs.realpathSync(candidate);
+    const relative = path.relative(root, script);
+    if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
+      return { state: "NOT_CONFIGURED", reason: "VERIFIER_PATH_OUTSIDE_GATEONE_ROOT" };
+    }
+  } catch {
+    return { state: "NOT_CONFIGURED", reason: "VERIFIER_PATH_INVALID" };
+  }
+  return { state: "CONFIGURED_NOT_VERIFIED" };
+}
+
 async function status() {
   const python = await probePythonWebSocket();
   const canonical = loadCanonicalState(STATE_PATH);
@@ -573,6 +604,7 @@ async function status() {
   try { scar = pipeline(canonical.state && canonical.state.owner_id || 'system').scar.verifyChain(); } catch { scar = { ok: false, reason: 'SCAR_UNAVAILABLE' }; }
   try { policy = loadPolicy(); } catch (error) { policy = null; }
   const inference = python.inference || { configured: false, loaded: false, ready: false, providers: {} };
+  const gateOneVerifier = gateOneVerifierStatus();
   const governedPipeline = { state: 'UNWIRED', ready: false, output_authorized: false };
   const scarDetails = scar && scar.ok ? {
     state: 'VALID', reason: scar.reason,
@@ -580,7 +612,7 @@ async function status() {
     legacy_entries_count: scar.legacy_entries_count || 0,
     blake3_entries_count: scar.blake3_entries_count || 0
   } : { state: 'BROKEN', reason: scar && scar.reason };
-  const ready = python.online && canonical.allowed && !!scar && scar.ok && !!policy && inference.ready === true && governedPipeline.ready === true;
+  const ready = python.online && canonical.allowed && !!scar && scar.ok && !!policy && inference.ready === true && gateOneVerifier.state === 'CONFIGURED_NOT_VERIFIED' && governedPipeline.ready === true;
   return {
     status: ready ? 'ready' : 'degraded',
     service: 'DevAssist420',
@@ -594,12 +626,14 @@ async function status() {
       providers: inference.providers || {}
     },
     governed_pipeline: governedPipeline,
+    gateone_verifier: gateOneVerifier,
     provider_policy: { state: policy ? 'VALID' : 'BLOCKED', version: policy && policy.policy_version || null, authority: 'server' },
     scar: scarDetails,
     readiness: { ready, blockers: [
       ...(!canonical.allowed ? [canonical.reason || 'CANONICAL_STATE_BLOCKED'] : []),
       ...(!python.online ? [python.detail || 'PYTHON_WEBSOCKET_OFFLINE'] : []),
       ...(python.online && !inference.ready ? [inference.configured ? 'LOCAL_MODEL_NOT_LOADED' : 'LOCAL_MODEL_UNAVAILABLE'] : []),
+      ...(gateOneVerifier.state !== 'CONFIGURED_NOT_VERIFIED' ? ['SIGNATURE_VERIFIER_NOT_CONFIGURED'] : []),
       ...(!governedPipeline.ready ? ['GOVERNED_CHAIN_NOT_CONNECTED'] : []),
       ...(!scar || !scar.ok ? ['SCAR_CHAIN_INVALID'] : []),
       ...(!policy ? ['PROVIDER_POLICY_INVALID'] : [])

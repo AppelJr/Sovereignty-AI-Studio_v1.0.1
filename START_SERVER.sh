@@ -246,8 +246,6 @@ print(f"DEVASSIST420_STATUS={str(devassist420.get('status', 'UNKNOWN')).upper()}
 print(f"INFERENCE={str(inference.get('state', 'UNKNOWN')).upper()}")
 print(f"DEVASSIST420_READY={bool(readiness.get('ready'))}")
 blockers = list(readiness.get("blockers") or [])
-if "SIGNATURE_VERIFIER_NOT_CONFIGURED" not in blockers:
-    blockers.append("SIGNATURE_VERIFIER_NOT_CONFIGURED")
 
 verify_command = [
     sys.executable, str(checkpoint_script), "verify",
